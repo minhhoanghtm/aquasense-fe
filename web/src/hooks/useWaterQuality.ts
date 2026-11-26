@@ -11,6 +11,13 @@ import {
     type WaterQualityData,
     type WaterQualitySensorReading,
 } from "./waterQualityRealtime";
+import {
+    getErrorMessage,
+    isAbortError,
+    isPondResourceRevocationError,
+    isPondRevoked,
+    reportRevokedPond,
+} from "../services/pondAccessControl";
 
 export {
     MAX_SENSOR_READINGS,
@@ -37,33 +44,56 @@ export const useWaterQuality = (pondId?: string) => {
     useEffect(() => {
         hasLoadedRef.current = false;
 
-        if (!pondId) {
+        if (!pondId || isPondRevoked(pondId)) {
+            setWaterQuality(null);
+            setError(pondId && isPondRevoked(pondId) ? "Bạn không được phân công cho ao nuôi này!" : null);
+            setLoading(false);
             return;
         }
 
         let cancelled = false;
         let requestVersion = 0;
+        let activeController: AbortController | null = null;
+
+        const abortCurrent = () => {
+            if (activeController) {
+                activeController.abort();
+                activeController = null;
+            }
+        };
+
         const fetchWaterQuality = async () => {
+            if (cancelled || isPondRevoked(pondId)) return;
+
             const requestId = ++requestVersion;
+            abortCurrent();
+            const controller = new AbortController();
+            activeController = controller;
             hasLoadedRef.current = false;
+
             try {
                 setError(null);
                 setLoading(true);
                 // Clear data from the prior pond before the new request can resolve.
                 setWaterQuality(null);
 
-                const data = await getCurrentWaterQuality(pondId);
+                const data = await getCurrentWaterQuality(pondId, { signal: controller.signal });
 
-                if (!cancelled && requestId === requestVersion) {
+                if (!cancelled && requestId === requestVersion && !isPondRevoked(pondId)) {
                     hasLoadedRef.current = Array.isArray(data?.sensorReadings);
                     setWaterQuality(data);
                 }
-            } catch (error) {
-                console.error("Lỗi lấy chỉ số nước:", error);
+            } catch (err) {
+                if (isAbortError(err) || controller.signal.aborted) return;
+                console.error("Lỗi lấy chỉ số nước:", err);
                 if (!cancelled && requestId === requestVersion) {
                     hasLoadedRef.current = false;
                     setWaterQuality(null);
-                    setError(error instanceof Error ? error.message : "Không thể tải dữ liệu cảm biến.");
+                    const message = getErrorMessage(err, "Không thể tải dữ liệu cảm biến.");
+                    setError(message);
+                    if (isPondResourceRevocationError(err, "http")) {
+                        reportRevokedPond(pondId, message);
+                    }
                 }
             } finally {
                 if (!cancelled && requestId === requestVersion) setLoading(false);
@@ -71,9 +101,10 @@ export const useWaterQuality = (pondId?: string) => {
         };
 
         void fetchWaterQuality();
+
         const onTelemetryUpdate = (event: Event) => {
             const detail = (event as CustomEvent<TelemetryUpdatedDetail>).detail;
-            if (detail?.pondId !== pondId) return;
+            if (detail?.pondId !== pondId || isPondRevoked(pondId)) return;
 
             if (shouldFallbackTelemetryUpdate(hasLoadedRef.current, pondId, detail)) {
                 void fetchWaterQuality();
@@ -82,10 +113,38 @@ export const useWaterQuality = (pondId?: string) => {
 
             setWaterQuality((prev) => appendTelemetryReading(prev, pondId, detail.data) ?? prev);
         };
+
+        const handlePondRevoked = (event: Event) => {
+            const detail = (event as CustomEvent<{ pondId?: string; message?: string }>).detail;
+            if (detail?.pondId !== pondId) return;
+            hasLoadedRef.current = false;
+            requestVersion += 1;
+            abortCurrent();
+            setWaterQuality(null);
+            setLoading(false);
+            setError(detail?.message || "Bạn không được phân công cho ao nuôi này!");
+        };
+
+        const handleAuthCleared = () => {
+            hasLoadedRef.current = false;
+            requestVersion += 1;
+            abortCurrent();
+            setWaterQuality(null);
+            setError(null);
+            setLoading(false);
+        };
+
         window.addEventListener("telemetry-updated", onTelemetryUpdate);
+        window.addEventListener("pond-access-revoked", handlePondRevoked);
+        window.addEventListener("auth-cleared", handleAuthCleared);
+
         return () => {
             cancelled = true;
+            requestVersion += 1;
+            abortCurrent();
             window.removeEventListener("telemetry-updated", onTelemetryUpdate);
+            window.removeEventListener("pond-access-revoked", handlePondRevoked);
+            window.removeEventListener("auth-cleared", handleAuthCleared);
         };
     }, [pondId]);
 
