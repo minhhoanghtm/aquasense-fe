@@ -39,7 +39,8 @@ export default function CropsManagementPage() {
   const currentUser = getCurrentUser();
   const role = currentUser?.role?.toUpperCase();
   const isManager = role === "MANAGER";
-  const canManageCrops = isManager; // Manager creates, edits, changes status, deletes
+  const isAdmin = role === "ADMIN";
+  const canManageCrops = isManager || isAdmin;
 
   const { ponds } = usePonds();
 
