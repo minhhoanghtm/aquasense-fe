@@ -14,6 +14,7 @@ import {
   Trash2,
   TrendingUp,
   RefreshCw,
+  Unlink,
 } from "lucide-react";
 import type { Devices } from "../../types/Devices";
 import {
@@ -37,6 +38,7 @@ interface DeviceDetailDrawerProps {
   onEditDevice?: (device: Devices) => void;
   onDeleteDevice?: (device: Devices) => void;
   onReportFault?: (device: Devices) => void;
+  onUnassignPond?: (device: Devices) => void;
   farmMap?: Record<string, string>;
 }
 
@@ -48,6 +50,7 @@ export const DeviceDetailDrawer: React.FC<DeviceDetailDrawerProps> = ({
   onEditDevice,
   onDeleteDevice,
   onReportFault,
+  onUnassignPond,
   farmMap = {},
 }) => {
   const [copiedMac, setCopiedMac] = useState(false);
@@ -423,6 +426,21 @@ export const DeviceDetailDrawer: React.FC<DeviceDetailDrawerProps> = ({
               >
                 <AlertTriangle size={15} />
                 <span>Báo cáo sự cố thiết bị</span>
+              </button>
+            )}
+
+            {/* Tháo thiết bị khỏi ao Button (Manager, Admin) */}
+            {canManage && (device.pondId || device.pond) && onUnassignPond && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onUnassignPond(device);
+                }}
+                className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-2xl border border-amber-500/30 bg-amber-950/20 hover:bg-amber-900/40 text-amber-300 font-bold text-xs transition cursor-pointer"
+              >
+                <Unlink size={15} />
+                <span>Tháo thiết bị khỏi vuông nuôi</span>
               </button>
             )}
 

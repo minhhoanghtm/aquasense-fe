@@ -166,19 +166,19 @@ const WaterQualityChart = ({
     hasSignificantGap,
   } = aggregation;
 
+  if (error) {
+    return (
+      <div role="alert" className="flex flex-col items-center justify-center dashboard-card p-10 text-[var(--critical)] min-h-[380px]">
+        <p className="text-sm font-medium">Không thể tải dữ liệu biểu đồ: {error}</p>
+      </div>
+    );
+  }
+
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center dashboard-card p-10 text-[var(--text-muted)] min-h-[380px]">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-teal-400 border-t-transparent mb-3" />
         <p className="text-sm font-medium">Đang tải dữ liệu chất lượng nước...</p>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="flex flex-col items-center justify-center dashboard-card p-10 text-[var(--critical)] min-h-[380px]">
-        <p className="text-sm font-medium">Không thể tải dữ liệu biểu đồ: {error}</p>
       </div>
     );
   }

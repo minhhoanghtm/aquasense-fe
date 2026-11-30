@@ -8,6 +8,7 @@ import {
   Eye,
   UserCheck,
   UserX,
+  UserMinus,
   ShieldCheck,
 } from "lucide-react";
 import type { Farm } from "../../../types/Farm";
@@ -17,10 +18,12 @@ import { getFarmAssignmentSummary } from "../../../utils/assignmentUtils";
 
 interface FarmTableProps {
   farms: Farm[];
+  startIndex?: number;
   onViewPonds: (farm: Farm) => void;
   onEdit?: (farm: Farm) => void;
   onDelete?: (farm: Farm) => void;
   onAssignManager?: (farm: Farm) => void;
+  onRevokeManager?: (farm: Farm) => void;
   canAssignManager?: boolean;
   showAssignmentInfo?: boolean;
   staffList?: User[];
@@ -28,10 +31,12 @@ interface FarmTableProps {
 
 export const FarmTable: React.FC<FarmTableProps> = ({
   farms,
+  startIndex = 0,
   onViewPonds,
   onEdit,
   onDelete,
   onAssignManager,
+  onRevokeManager,
   canAssignManager = false,
   showAssignmentInfo = false,
   staffList = [],
@@ -51,6 +56,7 @@ export const FarmTable: React.FC<FarmTableProps> = ({
         <table className="w-full text-left border-collapse text-xs sm:text-sm">
           <thead>
             <tr className="border-b border-[var(--divider)] bg-[var(--panel-bg-dark)]/80 text-[var(--text-muted)] uppercase text-[11px] tracking-wider font-semibold">
+              <th className="py-3.5 px-3 text-center w-14">STT</th>
               <th className="py-3.5 px-4">Tên trại nuôi</th>
               {showAssignmentInfo && (
                 <th className="py-3.5 px-4">Quản lý phụ trách</th>
@@ -63,7 +69,7 @@ export const FarmTable: React.FC<FarmTableProps> = ({
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--divider)]">
-            {farms.map((farm) => {
+            {farms.map((farm, index) => {
               const pondCount = farm.ponds?.length ?? farm.pondCount ?? 0;
               const summary = showAssignmentInfo
                 ? getFarmAssignmentSummary(farm, staffList)
@@ -74,6 +80,11 @@ export const FarmTable: React.FC<FarmTableProps> = ({
                   key={farm.farmId}
                   className="hover:bg-white/[0.02] transition-colors"
                 >
+                  {/* STT */}
+                  <td className="py-4 px-3 text-center font-medium text-slate-400">
+                    {startIndex + index + 1}
+                  </td>
+
                   {/* Tên trại nuôi */}
                   <td className="py-4 px-4 font-medium text-[var(--text-heading)]">
                     <div className="flex items-center gap-3">
@@ -164,7 +175,18 @@ export const FarmTable: React.FC<FarmTableProps> = ({
                           title="Phân công Quản lý (Manager) phụ trách trại"
                         >
                           <ShieldCheck size={13} />
-                          <span>Phân công Quản lý</span>
+                          <span>{summary?.isManagerAssigned ? "Đổi Quản lý" : "Phân công Quản lý"}</span>
+                        </button>
+                      )}
+                      {canAssignManager && summary?.isManagerAssigned && onRevokeManager && (
+                        <button
+                          type="button"
+                          onClick={() => onRevokeManager(farm)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 hover:text-white text-xs font-semibold transition cursor-pointer"
+                          title="Thu hồi Quản lý (Manager) khỏi trại"
+                        >
+                          <UserMinus size={13} />
+                          <span>Thu hồi QL</span>
                         </button>
                       )}
                       <button

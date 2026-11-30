@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { X, ShieldCheck, UserCheck, Search, Loader2, AlertCircle, Building2 } from "lucide-react";
+import { X, ShieldCheck, UserCheck, UserMinus, Search, Loader2, AlertCircle, Building2 } from "lucide-react";
 import type { Farm } from "../../../types/Farm";
 import type { User } from "../../../types/User";
 import { getStaffList } from "../../../services/staffApi";
-import { assignFarmManager } from "../../../services/farmApi";
+import { assignFarmManager, revokeFarmManager } from "../../../services/farmApi";
 import { useModalZIndex } from "../../../utils/modalStack";
 
 interface AssignFarmManagerModalProps {
@@ -11,6 +11,7 @@ interface AssignFarmManagerModalProps {
   onClose: () => void;
   farm: Farm | null;
   onSuccess: () => Promise<void>;
+  onRevokeSuccess?: () => void;
 }
 
 export const AssignFarmManagerModal: React.FC<AssignFarmManagerModalProps> = ({
@@ -18,11 +19,13 @@ export const AssignFarmManagerModal: React.FC<AssignFarmManagerModalProps> = ({
   onClose,
   farm,
   onSuccess,
+  onRevokeSuccess,
 }) => {
   const [managers, setManagers] = useState<User[]>([]);
   const [loadingManagers, setLoadingManagers] = useState(false);
   const [selectedManagerId, setSelectedManagerId] = useState<string>("");
   const [saving, setSaving] = useState(false);
+  const [revoking, setRevoking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
 
@@ -79,6 +82,25 @@ export const AssignFarmManagerModal: React.FC<AssignFarmManagerModalProps> = ({
     }
   };
 
+  const handleRevoke = async () => {
+    if (!farm) return;
+    setRevoking(true);
+    setError(null);
+    try {
+      await revokeFarmManager(farm.farmId);
+      if (onRevokeSuccess) {
+        onRevokeSuccess();
+      } else {
+        await onSuccess();
+      }
+      onClose();
+    } catch (err: any) {
+      setError(err?.message || "Lỗi khi thu hồi phân công Quản lý!");
+    } finally {
+      setRevoking(false);
+    }
+  };
+
   return (
     <div style={{ zIndex }} className="fixed inset-0 flex items-center justify-center p-4 bg-[#03161e]/85 backdrop-blur-md animate-fadeIn">
       <div className="w-full max-w-lg rounded-3xl border border-[var(--panel-border-strong)] bg-[var(--panel-bg-dark)] p-6 shadow-2xl text-left flex flex-col gap-4 relative max-h-[85vh]">
@@ -117,16 +139,28 @@ export const AssignFarmManagerModal: React.FC<AssignFarmManagerModalProps> = ({
         )}
 
         {/* Current info */}
-        <div className="p-3.5 rounded-2xl bg-[var(--panel-bg)] border border-[var(--panel-border)] flex items-center justify-between text-xs">
-          <div className="flex items-center gap-2">
+        <div className="p-3.5 rounded-2xl bg-[var(--panel-bg)] border border-[var(--panel-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2 flex-wrap">
             <Building2 size={16} className="text-teal-400" />
             <span className="text-[var(--text-muted)]">Quản lý hiện tại:</span>
             <span className="font-semibold text-white">
               {farm.owner?.fullName || "Chưa phân công"}
             </span>
+            {farm.owner?.phoneNumber && (
+              <span className="text-[var(--text-subtle)]">({farm.owner.phoneNumber})</span>
+            )}
           </div>
-          {farm.owner?.phoneNumber && (
-            <span className="text-[var(--text-subtle)]">{farm.owner.phoneNumber}</span>
+          {(farm.ownerId || farm.owner) && (
+            <button
+              type="button"
+              onClick={handleRevoke}
+              disabled={saving || revoking}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 hover:text-white font-semibold transition cursor-pointer disabled:opacity-50 text-xs shrink-0 self-start sm:self-auto"
+              title="Thu hồi quyền Quản lý khỏi trại nuôi này"
+            >
+              {revoking ? <Loader2 size={13} className="animate-spin" /> : <UserMinus size={13} />}
+              <span>Thu hồi Quản lý</span>
+            </button>
           )}
         </div>
 

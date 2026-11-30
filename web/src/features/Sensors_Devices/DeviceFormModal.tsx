@@ -11,7 +11,7 @@ interface DeviceFormModalProps {
   onSubmit: (data: {
     deviceName: string;
     macAddress: string;
-    pondId: string;
+    pondId?: string | null;
     firmwareVersion?: string;
     status?: string;
   }) => Promise<void>;
@@ -35,7 +35,7 @@ export const DeviceFormModal: React.FC<DeviceFormModalProps> = ({
   const [errorMsg, setErrorMsg] = useState("");
 
   const pondOptions = useMemo<DropdownOption[]>(() => {
-    return ponds.map((p) => {
+    const list = ponds.map((p) => {
       const pId = p.pondId || p.id || "";
       const areaDesc =
         p.areaM2 !== undefined
@@ -49,6 +49,10 @@ export const DeviceFormModal: React.FC<DeviceFormModalProps> = ({
         badge: areaDesc,
       };
     });
+    return [
+      { label: "Chưa gán vào ao nào / Tháo khỏi ao", value: "" },
+      ...list,
+    ];
   }, [ponds]);
 
   const statusOptions: DropdownOption[] = [
@@ -65,7 +69,7 @@ export const DeviceFormModal: React.FC<DeviceFormModalProps> = ({
     if (initialData) {
       setDeviceName(initialData.deviceName || initialData.name || "");
       setMacAddress(initialData.macAddress || "");
-      setPondId(initialData.pondId || ponds[0]?.id || "");
+      setPondId(initialData.pondId || "");
       setFirmwareVersion(initialData.firmwareVersion || "");
       setStatus(initialData.status || "");
     } else {
@@ -90,10 +94,6 @@ export const DeviceFormModal: React.FC<DeviceFormModalProps> = ({
       setErrorMsg("Vui lòng nhập địa chỉ MAC của thiết bị.");
       return;
     }
-    if (!pondId) {
-      setErrorMsg("Vui lòng chọn vuông nuôi để gán thiết bị.");
-      return;
-    }
 
     try {
       setSubmitting(true);
@@ -101,7 +101,7 @@ export const DeviceFormModal: React.FC<DeviceFormModalProps> = ({
       await onSubmit({
         deviceName: deviceName.trim(),
         macAddress: macAddress.trim(),
-        pondId,
+        pondId: pondId || null,
         firmwareVersion: firmwareVersion.trim() || undefined,
         status: status || undefined,
       });
@@ -190,7 +190,7 @@ export const DeviceFormModal: React.FC<DeviceFormModalProps> = ({
           {/* Row 2: Assigned Pond */}
           <div className="relative z-30">
             <label className="block text-xs font-semibold text-[var(--text-body)] mb-1.5">
-              Vuông nuôi gắn kết <span className="text-rose-400">*</span>
+              Vuông nuôi gắn kết (để trống nếu tháo khỏi ao)
             </label>
             <Dropdown
               value={pondId}

@@ -1,13 +1,15 @@
 import React, { useState, useEffect } from "react";
-import { X, TestTube, Plus, Trash2, Calendar, AlertCircle, Clock } from "lucide-react";
+import { X, TestTube, Plus, Trash2, Edit2, Calendar, AlertCircle, Clock, Undo2 } from "lucide-react";
 import ConfirmModal from "../../../components/ConfirmModal";
 import SuccessModal from "../../../components/SuccessModal";
 import {
   getManualTestLogsPage,
   createManualTestLog,
+  updateManualTestLog,
   deleteManualTestLog,
   type ManualTestLogItem,
 } from "../../../services/pondApi";
+import { getCurrentUser } from "../../../services/authApi";
 import type { Pond } from "../../../types/Pond";
 import { formatVietnamDateTime } from "../../../utils/date";
 import { useModalZIndex } from "../../../utils/modalStack";
@@ -32,7 +34,12 @@ export const ManualTestLogModal: React.FC<ManualTestLogModalProps> = ({
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
 
+  const currentUser = getCurrentUser();
+  const role = currentUser?.role?.toUpperCase();
+  const canModify = role === "ADMIN" || role === "MANAGER";
+
   // Form state
+  const [editingLog, setEditingLog] = useState<ManualTestLogItem | null>(null);
   const [nh3Value, setNh3Value] = useState<number | "">("");
   const [no2Value, setNo2Value] = useState<number | "">("");
   const [note, setNote] = useState("");
@@ -86,7 +93,7 @@ export const ManualTestLogModal: React.FC<ManualTestLogModalProps> = ({
     }
   }, [isOpen, pondId, page, startDate, endDate]);
 
-  const handleCreate = async (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!pondId) return;
 
@@ -98,27 +105,68 @@ export const ManualTestLogModal: React.FC<ManualTestLogModalProps> = ({
     try {
       setIsSubmitting(true);
       setErrorMsg("");
-      await createManualTestLog(pondId, {
-        nh3Value: Number(nh3Value),
-        no2Value: Number(no2Value),
-        note: note.trim() || undefined,
-        testedAt: new Date(testedAt).toISOString(),
-      });
 
-      setSuccessModal({
-        isOpen: true,
-        title: "Ghi nhận thành công!",
-        message: `Đã lưu kết quả đo thủ công: NH3 (${nh3Value} mg/L), NO2 (${no2Value} mg/L).`,
-      });
+      if (editingLog) {
+        await updateManualTestLog(editingLog.logId, {
+          nh3Value: Number(nh3Value),
+          no2Value: Number(no2Value),
+          note: note.trim() || undefined,
+          testedAt: new Date(testedAt).toISOString(),
+        });
+
+        setSuccessModal({
+          isOpen: true,
+          title: "Cập nhật thành công!",
+          message: `Đã cập nhật kết quả đo: NH3 (${nh3Value} mg/L), NO2 (${no2Value} mg/L).`,
+        });
+        setEditingLog(null);
+      } else {
+        await createManualTestLog(pondId, {
+          nh3Value: Number(nh3Value),
+          no2Value: Number(no2Value),
+          note: note.trim() || undefined,
+          testedAt: new Date(testedAt).toISOString(),
+        });
+
+        setSuccessModal({
+          isOpen: true,
+          title: "Ghi nhận thành công!",
+          message: `Đã lưu kết quả đo thủ công: NH3 (${nh3Value} mg/L), NO2 (${no2Value} mg/L).`,
+        });
+      }
+
       setNh3Value("");
       setNo2Value("");
       setNote("");
+      setTestedAt(new Date().toISOString().slice(0, 16));
       await fetchLogs();
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : "Lỗi khi lưu kết quả đo");
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const handleEditClick = (log: ManualTestLogItem) => {
+    setEditingLog(log);
+    setNh3Value(log.nh3Value != null ? Number(log.nh3Value) : "");
+    setNo2Value(log.no2Value != null ? Number(log.no2Value) : "");
+    setNote(log.note || "");
+    try {
+      setTestedAt(new Date(log.testedAt).toISOString().slice(0, 16));
+    } catch {
+      setTestedAt(new Date().toISOString().slice(0, 16));
+    }
+    setErrorMsg("");
+  };
+
+  const handleCancelEdit = () => {
+    setEditingLog(null);
+    setNh3Value("");
+    setNo2Value("");
+    setNote("");
+    setTestedAt(new Date().toISOString().slice(0, 16));
+    setErrorMsg("");
   };
 
   const handleDeleteClick = (log: ManualTestLogItem) => {
@@ -188,12 +236,24 @@ export const ManualTestLogModal: React.FC<ManualTestLogModalProps> = ({
             </div>
           )}
 
-          {/* New Measurement Log Form */}
-          <form onSubmit={handleCreate} className="p-4 rounded-2xl border border-cyan-900/80 bg-[#051a22] space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
-              <Plus size={13} />
-              Ghi nhận lần đo mới
-            </h4>
+          {/* Measurement Log Form */}
+          <form onSubmit={handleSave} className="p-4 rounded-2xl border border-cyan-900/80 bg-[#051a22] space-y-3">
+            <div className="flex items-center justify-between">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+                {editingLog ? <Edit2 size={13} /> : <Plus size={13} />}
+                <span>{editingLog ? "Chỉnh sửa bản ghi đo" : "Ghi nhận lần đo mới"}</span>
+              </h4>
+              {editingLog && (
+                <button
+                  type="button"
+                  onClick={handleCancelEdit}
+                  className="inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-white transition cursor-pointer"
+                >
+                  <Undo2 size={12} />
+                  <span>Hủy sửa</span>
+                </button>
+              )}
+            </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {/* NH3 Input */}
@@ -258,14 +318,23 @@ export const ManualTestLogModal: React.FC<ManualTestLogModalProps> = ({
               </div>
             </div>
 
-            <div className="flex justify-end pt-1">
+            <div className="flex items-center justify-end gap-2 pt-1">
+              {editingLog && (
+                <button
+                  type="button"
+                  onClick={handleCancelEdit}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer"
+                >
+                  Hủy bỏ
+                </button>
+              )}
               <button
                 type="submit"
                 disabled={isSubmitting}
                 className="flex items-center gap-1.5 px-5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 text-[#041920] text-xs font-bold hover:brightness-110 shadow transition cursor-pointer disabled:opacity-50"
               >
-                <Plus size={14} />
-                <span>{isSubmitting ? "Đang lưu..." : "Lưu bản ghi"}</span>
+                {editingLog ? <Edit2 size={14} /> : <Plus size={14} />}
+                <span>{isSubmitting ? "Đang lưu..." : editingLog ? "Cập nhật bản ghi" : "Lưu bản ghi"}</span>
               </button>
             </div>
           </form>
@@ -327,16 +396,26 @@ export const ManualTestLogModal: React.FC<ManualTestLogModalProps> = ({
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2 self-end sm:self-auto">
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteClick(log)}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition cursor-pointer"
-                          title="Xóa bản ghi"
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
+                      {canModify && (
+                        <div className="flex items-center gap-1.5 self-end sm:self-auto">
+                          <button
+                            type="button"
+                            onClick={() => handleEditClick(log)}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-cyan-300 hover:bg-cyan-500/10 transition cursor-pointer"
+                            title="Chỉnh sửa bản ghi"
+                          >
+                            <Edit2 size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteClick(log)}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition cursor-pointer"
+                            title="Xóa bản ghi"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      )}
                     </div>
                   );
                 })}

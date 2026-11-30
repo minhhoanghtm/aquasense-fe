@@ -8,6 +8,7 @@ import {
   LogOut,
   Settings,
   User,
+  Send,
 } from "lucide-react";
 
 import { Navigation, MobileNavigation } from "./Navigation";
@@ -72,10 +73,7 @@ const Header = () => {
       if (profileRef.current && !profileRef.current.contains(target)) {
         setIsProfileOpen((prev) => (prev ? false : prev));
       }
-      if (
-        mobileButtonRef.current && !mobileButtonRef.current.contains(target) &&
-        (!mobileNavRef.current || !mobileNavRef.current.contains(target))
-      ) {
+      if (mobileNavRef.current && !mobileNavRef.current.contains(target)) {
         setIsOpen((prev) => (prev ? false : prev));
       }
     };
@@ -158,7 +156,10 @@ const Header = () => {
           <div ref={profileRef} className="relative flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setIsProfileOpen((prev) => !prev)}
+              onClick={() => {
+                setIsProfileOpen((prev) => !prev);
+                setIsOpen(false);
+              }}
               className="flex items-center gap-2 rounded-xl p-1 transition hover:bg-[var(--panel-highlight)] cursor-pointer"
             >
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] font-semibold text-[var(--text-on-accent)] text-xs uppercase">
@@ -229,7 +230,17 @@ const Header = () => {
                     className="flex items-center gap-3 px-4 py-3 text-sm text-[var(--text-body)] transition hover:bg-[#092b36] hover:text-[var(--text-heading)]"
                   >
                     <Bell size={17} className="text-[var(--text-muted)]" />
-                    <span>Thông báo & Cảnh báo</span>
+                    <span>Cảnh báo hệ thống</span>
+                  </Link>
+
+                  {/* Notification Delivery History */}
+                  <Link
+                    to="/notifications"
+                    onClick={() => setIsProfileOpen(false)}
+                    className="flex items-center gap-3 px-4 py-3 text-sm text-[var(--text-body)] transition hover:bg-[#092b36] hover:text-[var(--text-heading)]"
+                  >
+                    <Send size={17} className="text-[var(--text-muted)]" />
+                    <span>Lịch sử gửi thông báo</span>
                   </Link>
 
                   {/* Divider */}
@@ -261,16 +272,42 @@ const Header = () => {
             )}
           </div>
 
-          {/* ================= MOBILE MENU BUTTON ================= */}
-          <button
-            ref={mobileButtonRef}
-            type="button"
-            onClick={() => setIsOpen((prev) => !prev)}
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--panel-border)] bg-[var(--panel-bg)] text-[var(--text-muted)] transition hover:bg-[var(--panel-highlight)] hover:text-[var(--text-heading)] lg:hidden cursor-pointer"
-            aria-label="Menu"
-          >
-            {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
+          {/* ================= MOBILE MENU BUTTON & DROPDOWN ================= */}
+          <div ref={mobileNavRef} className="relative lg:hidden">
+            <button
+              ref={mobileButtonRef}
+              type="button"
+              onClick={() => {
+                setIsOpen((prev) => !prev);
+                setIsProfileOpen(false);
+              }}
+              className={`flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--panel-border)] bg-[var(--panel-bg)] text-[var(--text-muted)] transition hover:bg-[var(--panel-highlight)] hover:text-[var(--text-heading)] cursor-pointer ${
+                isOpen ? "border-cyan-500/60 text-cyan-400 bg-[#07242e]" : ""
+              }`}
+              aria-label="Menu"
+            >
+              {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+
+            {/* Mobile Dropdown Menu (Hiển thị ngay dưới icon giống hình 1) */}
+            {isOpen && (
+              <>
+                {/* Lớp nền làm mờ giống hình 1 */}
+                <div
+                  className="fixed inset-0 z-40 bg-black/50 backdrop-blur-[2px] lg:hidden"
+                  onClick={() => setIsOpen(false)}
+                  aria-hidden="true"
+                />
+
+                {/* Khung menu dropdown với viền, bo góc và đổ bóng giống hình 1 */}
+                <div
+                  className="absolute right-0 top-full z-50 mt-2 w-64 max-h-[calc(100vh-100px)] overflow-y-auto rounded-2xl border border-cyan-800/80 bg-[#061c24] p-2 shadow-[0_20px_50px_rgba(0,0,0,0.9)] text-left"
+                >
+                  <MobileNavigation onClose={() => setIsOpen(false)} />
+                </div>
+              </>
+            )}
+          </div>
         </div>
       </div>
 
@@ -285,26 +322,6 @@ const Header = () => {
           />
         </div>
       </div>
-
-      {/* ================= MOBILE NAVIGATION & BACKDROP ================= */}
-      {isOpen && (
-        <>
-          {/* Lớp nền mờ tối che phủ toàn bộ nội dung trang bên dưới để không bị xuyên thấu / nhầm lẫn */}
-          <div
-            className="fixed inset-0 z-40 bg-black/75 backdrop-blur-sm lg:hidden animate-fadeIn"
-            onClick={() => setIsOpen(false)}
-            aria-hidden="true"
-          />
-
-          {/* Khung menu dropdown với màu nền đặc 100%, không bị xuyên thấu */}
-          <div
-            ref={mobileNavRef}
-            className="absolute left-0 right-0 top-full z-50 max-h-[calc(100vh-120px)] overflow-y-auto border-b border-cyan-800/80 bg-[#061c24] p-3.5 shadow-[0_25px_60px_rgba(0,0,0,0.95)] lg:hidden animate-fadeIn"
-          >
-            <MobileNavigation onClose={() => setIsOpen(false)} />
-          </div>
-        </>
-      )}
 
     </header>
   );

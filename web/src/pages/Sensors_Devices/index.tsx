@@ -23,6 +23,7 @@ import {
   updateDevice,
   deleteDevice,
   reportDeviceFault,
+  assignDeviceToPond,
 } from "../../services/deviceApi";
 import { getFarms } from "../../services/farmApi";
 import type { Devices as DeviceType } from "../../types/Devices";
@@ -443,21 +444,49 @@ export default function Devices() {
   const handleSaveDevice = async (data: {
     deviceName: string;
     macAddress: string;
-    pondId: string;
+    pondId?: string | null;
     firmwareVersion?: string;
     status?: string;
   }) => {
     if (editingDevice) {
       const devId = editingDevice.deviceId || editingDevice.id;
       if (!devId) throw new Error("Thiết bị không có ID hợp lệ.");
-      await updateDevice(devId, data);
+      await updateDevice(devId, {
+        deviceName: data.deviceName,
+        macAddress: data.macAddress,
+        firmwareVersion: data.firmwareVersion,
+        status: data.status as any,
+      });
+
+      const currentPondId = editingDevice.pondId || editingDevice.pond?.pondId || null;
+      const targetPondId = data.pondId || null;
+      if (targetPondId !== currentPondId) {
+        await assignDeviceToPond(devId, targetPondId);
+      }
+
       showToast(`Đã cập nhật thiết bị "${data.deviceName}" thành công!`, "success");
     } else {
-      await createDevice(data);
+      await createDevice({
+        ...data,
+        pondId: data.pondId || undefined,
+      });
       showToast(`Đã đăng ký thiết bị mới "${data.deviceName}" thành công!`, "success");
     }
     invalidateDevicesCache();
     refetch();
+  };
+
+  const handleUnassignDevice = async (device: DeviceType) => {
+    const devId = device.deviceId || device.id;
+    if (!devId) return;
+    try {
+      await assignDeviceToPond(devId, null);
+      showToast(`Đã tháo thiết bị "${device.deviceName || device.name}" khỏi vuông nuôi thành công!`, "success");
+      invalidateDevicesCache();
+      refetch();
+    } catch (err: any) {
+      showToast(err.message || "Không thể tháo thiết bị khỏi ao nuôi.", "error");
+    }
   };
 
   return (
@@ -576,11 +605,13 @@ export default function Devices() {
       {viewMode === "table" ? (
         <DeviceTableView
           devices={paginatedDevices}
+          startIndex={(currentPage - 1) * pageSize}
           loading={devicesLoading}
           canManage={canManage}
           onViewDetail={handleViewDetail}
           onEditDevice={canManage ? handleEditDevice : undefined}
           onDeleteDevice={canManage ? handleDeleteDevice : undefined}
+          onUnassignPond={canManage ? handleUnassignDevice : undefined}
           onReportFault={handleOpenReportFault}
           farmMap={farmMap}
         />
@@ -592,6 +623,7 @@ export default function Devices() {
           onViewDetail={handleViewDetail}
           onEditDevice={canManage ? handleEditDevice : undefined}
           onDeleteDevice={canManage ? handleDeleteDevice : undefined}
+          onUnassignPond={canManage ? handleUnassignDevice : undefined}
           onReportFault={handleOpenReportFault}
           farmMap={farmMap}
         />
@@ -624,6 +656,7 @@ export default function Devices() {
         canManage={canManage}
         onEditDevice={handleEditDevice}
         onDeleteDevice={handleDeleteDevice}
+        onUnassignPond={canManage ? handleUnassignDevice : undefined}
         onReportFault={handleOpenReportFault}
         farmMap={farmMap}
       />

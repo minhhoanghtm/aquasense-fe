@@ -13,6 +13,7 @@ import StaffDetailModal from "../../features/Staff_Management/components/StaffDe
 import AssignPondModal from "../../features/Staff_Management/components/AssignPondModal";
 import AssignFarmToManagerModal from "../../features/Staff_Management/components/AssignFarmToManagerModal";
 import ConfirmModal from "../../components/ConfirmModal";
+import Pagination from "../../components/Pagination";
 import type { User, UserStatus } from "../../types/User";
 import type { Pond } from "../../types/Pond";
 import type { Farm } from "../../types/Farm";
@@ -572,6 +573,7 @@ export default function StaffManagement() {
         <div className="relative z-10">
           <StaffTable
             staffList={filteredStaff}
+            startIndex={(pagination.page - 1) * pagination.limit}
             ponds={ponds}
             farms={farms}
             onViewDetail={handleViewDetail}
@@ -638,13 +640,17 @@ export default function StaffManagement() {
         }}
       />
 
-      {pagination.totalPages > 1 && (
-        <div className="flex items-center justify-end gap-3 text-xs text-[var(--text-muted)]">
-          <button type="button" disabled={pagination.page <= 1} onClick={() => setPage(pagination.page - 1)} className="px-3 py-2 rounded-lg border border-[var(--panel-border)] disabled:opacity-50">Trước</button>
-          <span>Trang {pagination.page}/{pagination.totalPages}</span>
-          <button type="button" disabled={pagination.page >= pagination.totalPages} onClick={() => setPage(pagination.page + 1)} className="px-3 py-2 rounded-lg border border-[var(--panel-border)] disabled:opacity-50">Sau</button>
-        </div>
-      )}
+      {/* Phân trang dùng chung đồng bộ với hệ thống */}
+      <Pagination
+        currentPage={pagination.page}
+        totalPages={pagination.totalPages}
+        pageSize={pagination.limit}
+        totalItems={filteredCount}
+        onPageChange={setPage}
+        onPageSizeChange={setLimit}
+        pageSizeOptions={viewMode === "grid" ? [9, 18, 27, 36] : [10, 20, 50, 100]}
+        itemLabel="nhân sự"
+      />
 
       {/* Action Confirmation Modal */}
       <ConfirmModal

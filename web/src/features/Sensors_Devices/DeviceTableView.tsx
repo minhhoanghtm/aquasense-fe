@@ -14,6 +14,7 @@ import {
   Check,
   Building2,
   Layers,
+  Unlink,
 } from "lucide-react";
 import type { Devices } from "../../types/Devices";
 import {
@@ -25,23 +26,27 @@ import {
 
 interface DeviceTableViewProps {
   devices: Devices[];
+  startIndex?: number;
   loading?: boolean;
   canManage?: boolean;
   onViewDetail: (device: Devices) => void;
   onEditDevice?: (device: Devices) => void;
   onDeleteDevice?: (device: Devices) => void;
   onReportFault?: (device: Devices) => void;
+  onUnassignPond?: (device: Devices) => void;
   farmMap?: Record<string, string>;
 }
 
 export const DeviceTableView: React.FC<DeviceTableViewProps> = ({
   devices,
+  startIndex = 0,
   loading = false,
   canManage = false,
   onViewDetail,
   onEditDevice,
   onDeleteDevice,
   onReportFault,
+  onUnassignPond,
   farmMap = {},
 }) => {
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
@@ -76,6 +81,7 @@ export const DeviceTableView: React.FC<DeviceTableViewProps> = ({
           <table className="w-full text-left text-xs text-slate-300">
             <thead className="bg-[#051a24] text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] border-b border-[var(--divider)]">
               <tr>
+                <th className="py-3.5 px-3 text-center w-14">STT</th>
                 <th className="py-3.5 px-4">Thiết bị</th>
                 <th className="py-3.5 px-4">Mã thiết bị</th>
                 <th className="py-3.5 px-4">Trại nuôi</th>
@@ -90,6 +96,7 @@ export const DeviceTableView: React.FC<DeviceTableViewProps> = ({
             <tbody className="divide-y divide-[var(--divider)]">
               {[1, 2, 3, 4, 5, 6].map((i) => (
                 <tr key={i} className="animate-pulse">
+                  <td className="py-4 px-3 text-center"><div className="h-3 w-6 bg-slate-700/50 rounded mx-auto" /></td>
                   <td className="py-4 px-4">
                     <div className="flex items-center gap-3">
                       <div className="h-9 w-9 rounded-xl bg-slate-700/50" />
@@ -139,6 +146,7 @@ export const DeviceTableView: React.FC<DeviceTableViewProps> = ({
           {/* Table Header */}
           <thead className="sticky top-0 z-10 bg-[#051c25] text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] border-b border-[var(--divider)]">
             <tr>
+              <th className="py-3.5 px-3 text-center w-14">STT</th>
               <th className="py-3.5 px-4">Thiết bị</th>
               <th className="py-3.5 px-4">Mã thiết bị</th>
               <th className="py-3.5 px-4 hidden md:table-cell">Trại nuôi</th>
@@ -153,7 +161,7 @@ export const DeviceTableView: React.FC<DeviceTableViewProps> = ({
 
           {/* Table Body */}
           <tbody className="divide-y divide-[var(--divider)]">
-            {devices.map((device) => {
+            {devices.map((device, index) => {
               const devId = device.deviceId || device.id || "";
               const devName = device.name || device.deviceName || "Thiết bị chưa đặt tên";
               const devCode = device.macAddress || device.node_code || devId;
@@ -182,6 +190,11 @@ export const DeviceTableView: React.FC<DeviceTableViewProps> = ({
                   onClick={() => onViewDetail(device)}
                   className="hover:bg-[#072530]/80 transition-colors cursor-pointer group"
                 >
+                  {/* STT */}
+                  <td className="py-4 px-3 text-center font-medium text-slate-400">
+                    {startIndex + index + 1}
+                  </td>
+
                   {/* Cột 1: Thiết bị */}
                   <td className="py-3.5 px-4">
                     <div className="flex items-center gap-3">
@@ -334,6 +347,20 @@ export const DeviceTableView: React.FC<DeviceTableViewProps> = ({
                                   >
                                     <Edit3 size={13} />
                                     <span>Chỉnh sửa thiết bị</span>
+                                  </button>
+                                )}
+
+                                {onUnassignPond && (device.pondId || device.pond) && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setActiveMenuId(null);
+                                      onUnassignPond(device);
+                                    }}
+                                    className="w-full flex items-center gap-2 px-3 py-2 text-amber-300 hover:bg-amber-950/50 transition cursor-pointer"
+                                  >
+                                    <Unlink size={13} />
+                                    <span>Tháo khỏi vuông nuôi</span>
                                   </button>
                                 )}
 

@@ -22,6 +22,7 @@ interface StaffTableProps {
   staffList: User[];
   ponds: Pond[];
   farms?: Farm[];
+  startIndex?: number;
   onViewDetail: (staff: User) => void;
   onEdit: (staff: User) => void;
   onDelete: (staff: User) => void;
@@ -39,6 +40,7 @@ export const StaffTable: React.FC<StaffTableProps> = ({
   staffList,
   ponds,
   farms = [],
+  startIndex = 0,
   onViewDetail,
   onEdit: _onEdit,
   onDelete,
@@ -106,6 +108,7 @@ export const StaffTable: React.FC<StaffTableProps> = ({
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="border-b border-[var(--divider)] bg-[var(--panel-bg-dark)] text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              <th className="py-3.5 px-3 text-center w-14">STT</th>
               <th className="py-3.5 px-4 sm:px-5">Nhân sự</th>
               <th className="py-3.5 px-4">Liên hệ</th>
               <th className="py-3.5 px-4">Vai trò & Phòng ban</th>
@@ -115,7 +118,7 @@ export const StaffTable: React.FC<StaffTableProps> = ({
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--divider)] text-xs text-[var(--text-body)]">
-            {staffList.map((staff) => {
+            {staffList.map((staff, index) => {
               const roleInfo = getRoleBadge(staff.role);
               const mayManage = canManage(staff);
               const statusInfo = getStatusBadge(staff.status);
@@ -142,6 +145,11 @@ export const StaffTable: React.FC<StaffTableProps> = ({
                   key={staff.id}
                   className="transition-colors hover:bg-cyan-950/30"
                 >
+                  {/* STT */}
+                  <td className="py-3.5 px-3 text-center font-medium text-slate-400">
+                    {startIndex + index + 1}
+                  </td>
+
                   {/* Staff Info */}
                   <td className="py-3.5 px-4 sm:px-5">
                     <div className="flex items-center gap-3">

@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   Building2,
   Waves,
+  Sprout,
   Cpu,
   BellRing,
   Brain,
@@ -29,6 +30,11 @@ const navigation = [
     label: "Quản lý vuông nuôi",
     link: "/monitoring",
     icon: Waves,
+  },
+  {
+    label: "Vụ nuôi & Thu hoạch",
+    link: "/crops",
+    icon: Sprout,
   },
   {
     label: "Cảm biến & Thiết bị",
@@ -149,12 +155,13 @@ export const MobileNavigation = memo(({
             to={item.link}
             onClick={onClose}
             className={`
+              group
               flex
               items-center
               gap-3
               rounded-xl
-              px-4
-              py-3
+              px-3.5
+              py-2.5
               text-sm
               font-medium
               transition
@@ -162,13 +169,13 @@ export const MobileNavigation = memo(({
               ${
                 isActive
                   ? "bg-[#0b2f3a] text-cyan-300 font-semibold border border-cyan-500/50 shadow-sm"
-                  : "text-slate-200 hover:bg-[#07242e] hover:text-white border border-transparent"
+                  : "text-[var(--text-body)] hover:bg-[#092b36] hover:text-[var(--text-heading)] border border-transparent"
               }
             `}
           >
             <Icon
-              size={18}
-              className={isActive ? "text-[var(--accent)]" : "text-[var(--text-muted)]"}
+              size={17}
+              className={isActive ? "text-[var(--accent)]" : "text-[var(--text-muted)] group-hover:text-cyan-300 transition-colors"}
             />
 
             <span>{item.label}</span>

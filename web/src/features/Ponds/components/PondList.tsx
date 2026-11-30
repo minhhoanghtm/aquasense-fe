@@ -1,6 +1,7 @@
 import { memo } from "react";
 import PondListItem from "../../../components/PondListItem";
-import { Plus, ChevronLeft, ChevronRight } from "lucide-react";
+import Pagination from "../../../components/Pagination";
+import { Plus } from "lucide-react";
 import type { Pond as PondType } from "../../../types/Pond";
 import type { User } from "../../../types/User";
 import { getPondAssignedFarmers } from "../../../utils/assignmentUtils";
@@ -107,35 +108,16 @@ const PondList = memo(function PondList({
 
             {/* Phân trang đặt trực tiếp bên trong bảng Danh sách ao nuôi */}
             {pagination && pagination.totalPages > 1 && (
-                <div className="mt-4 pt-3.5 border-t border-(--panel-border) flex items-center justify-between gap-2 text-xs text-(--text-muted)">
-                    <span className="text-[11px] text-[var(--text-subtle)]">
-                        Trang <strong className="text-white font-semibold">{pagination.page}</strong> / {pagination.totalPages}
-                    </span>
-
-                    <div className="flex items-center gap-1.5">
-                        <button
-                            type="button"
-                            disabled={pagination.page <= 1}
-                            onClick={() => onPageChange?.(pagination.page - 1)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-(--panel-border) bg-(--panel-bg-dark) text-xs text-(--text-primary) hover:border-teal-400 hover:text-white transition disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
-                            title="Trang trước"
-                        >
-                            <ChevronLeft size={13} />
-                            <span>Trước</span>
-                        </button>
-
-                        <button
-                            type="button"
-                            disabled={pagination.page >= pagination.totalPages}
-                            onClick={() => onPageChange?.(pagination.page + 1)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-(--panel-border) bg-(--panel-bg-dark) text-xs text-(--text-primary) hover:border-teal-400 hover:text-white transition disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
-                            title="Trang sau"
-                        >
-                            <span>Sau</span>
-                            <ChevronRight size={13} />
-                        </button>
-                    </div>
-                </div>
+                <Pagination
+                    currentPage={pagination.page}
+                    totalPages={pagination.totalPages}
+                    pageSize={pagination.limit || 10}
+                    totalItems={pagination.total}
+                    onPageChange={(p) => onPageChange?.(p)}
+                    itemLabel="vuông nuôi"
+                    compact={true}
+                    className="mt-4 pt-3.5 border-t border-(--panel-border)"
+                />
             )}
         </div>
     );

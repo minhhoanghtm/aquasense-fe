@@ -142,6 +142,139 @@ export const triggerActivePondsNow = async (): Promise<{ message: string }> => {
     });
 };
 
+export interface WaterQualityForecastPoint {
+    offsetHours: number;
+    predictedTime: string;
+    predictedDO: number;
+    predictedPH: number;
+    predictedTemperature: number;
+    riskScore: number;
+    riskLevel: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+}
+
+export interface WaterQualityCurrentMetrics {
+    currentDO: number | null;
+    currentPH: number | null;
+    currentTemp: number | null;
+    salinity: number | null;
+    turbidity: number | null;
+    recordedAt: string | null;
+}
+
+export interface WaterQualityForecastSummary {
+    minDO: number;
+    maxDO: number;
+    avgDO: number;
+    minPH: number;
+    maxPH: number;
+    minTemperature: number;
+    maxTemperature: number;
+    peakRiskScore: number;
+    peakRiskOffsetHours: number;
+    peakRiskTime: string;
+}
+
+export interface WaterQualityForecastResponse {
+    predictionId: string;
+    pondId: string;
+    predictionType: string;
+    generatedAt: string;
+    predictedTime: string;
+    horizonHours: number;
+    stepHours: number;
+    cached: boolean;
+    isFallback: boolean;
+    predictionSource: string;
+    riskScore: number;
+    riskLevel: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+    currentMetrics: WaterQualityCurrentMetrics;
+    summary: WaterQualityForecastSummary;
+    series: WaterQualityForecastPoint[];
+    factors: string[];
+    recommendations: string[];
+}
+
+export interface DiseaseRiskItem {
+    diseaseCode: string;
+    diseaseName: string;
+    riskScore: number;
+    riskLevel: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+    indicators: string[];
+    recommendations: string[];
+}
+
+export interface DiseaseRiskInputSnapshot {
+    currentDO: number | null;
+    currentPH: number | null;
+    currentTemp: number | null;
+    salinity: number | null;
+    turbidity: number | null;
+    nh3: number | null;
+    no2: number | null;
+    temperatureDelta24h: number | null;
+    phDelta24h: number | null;
+    minDO24h: number | null;
+    minTemp24h: number | null;
+    maxTemp24h: number | null;
+    daysOfCulture: number | null;
+    shrimpSpecies: string | null;
+    shrimpDensity: number | null;
+}
+
+export interface DiseaseRiskResponse {
+    predictionId: string;
+    pondId: string;
+    predictionType: string;
+    assessedAt: string;
+    validUntil: string;
+    cached: boolean;
+    isFallback: boolean;
+    predictionSource: string;
+    overallRiskScore: number;
+    overallRiskLevel: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+    diseases: DiseaseRiskItem[];
+    inputSnapshot: DiseaseRiskInputSnapshot;
+    recommendations: string[];
+}
+
+/**
+ * Lấy dự báo chất lượng nước đa khung giờ (12h - 24h) cho ao nuôi
+ * GET /predictions/ponds/:pondId/water-quality
+ */
+export const getWaterQualityForecast = async (
+    pondId: string,
+    query?: { horizonHours?: number; stepHours?: number; refresh?: boolean },
+    options?: { signal?: AbortSignal },
+): Promise<WaterQualityForecastResponse> => {
+    const params = new URLSearchParams();
+    if (query?.horizonHours) params.append("horizonHours", String(query.horizonHours));
+    if (query?.stepHours) params.append("stepHours", String(query.stepHours));
+    if (query?.refresh !== undefined) params.append("refresh", String(query.refresh));
+
+    const qs = params.toString();
+    const url = qs ? `/predictions/ponds/${pondId}/water-quality?${qs}` : `/predictions/ponds/${pondId}/water-quality`;
+
+    return api<WaterQualityForecastResponse>(url, options?.signal ? { signal: options.signal } : undefined);
+};
+
+/**
+ * Đánh giá rủi ro dịch bệnh (WSSV & AHPND/EMS) cho ao nuôi
+ * GET /predictions/ponds/:pondId/disease-risk
+ */
+export const getDiseaseRiskAssessment = async (
+    pondId: string,
+    query?: { refresh?: boolean },
+    options?: { signal?: AbortSignal },
+): Promise<DiseaseRiskResponse> => {
+    const params = new URLSearchParams();
+    if (query?.refresh !== undefined) params.append("refresh", String(query.refresh));
+
+    const qs = params.toString();
+    const url = qs ? `/predictions/ponds/${pondId}/disease-risk?${qs}` : `/predictions/ponds/${pondId}/disease-risk`;
+
+    return api<DiseaseRiskResponse>(url, options?.signal ? { signal: options.signal } : undefined);
+};
+
 export const getAIRecommendations = async (pondId?: string): Promise<AIRecommendation[]> => {
     if (!AI_ENDPOINTS_AVAILABLE || !pondId) return [];
     return [];

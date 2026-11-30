@@ -2,6 +2,8 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import Title from "../../components/Title";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import WaterQualityRiskForecast from "../../features/AI_Analysis/components/WaterQualityRiskForecast";
+import WaterQualityForecastMultiHours from "../../features/AI_Analysis/components/WaterQualityForecastMultiHours";
+import DiseaseRiskAssessmentCard from "../../features/AI_Analysis/components/DiseaseRiskAssessmentCard";
 import AnomalyDetectionStream from "../../features/AI_Analysis/components/AnomalyDetectionStream";
 import ParameterHealthCard from "../../features/AI_Analysis/components/ParameterHealthCard";
 import Dropdown, { type DropdownOption } from "../../components/Dropdown";
@@ -76,7 +78,7 @@ export default function AIAnalysis() {
     }, [ponds, pondsLoading, selectedPondId]);
 
     const { pond, device, devices } = usePond(selectedPondId);
-    const { predictions, anomalies, parameterHealth, available } = useAIAnalysis(selectedPondId || undefined);
+    const { predictions, anomalies, parameterHealth } = useAIAnalysis(selectedPondId || undefined);
     const selectedPondDeviceIds = useMemo(
         () => devices.map((d) => d.deviceId || d.id).filter((id): id is string => Boolean(id)),
         [devices],
@@ -273,10 +275,14 @@ export default function AIAnalysis() {
                 )}
             </div>
 
-            {!available && (
-                <div className="rounded-xl border border-amber-500/40 bg-amber-950/30 p-3 text-sm text-amber-100">
-                    Backend hiện chưa công bố API dữ liệu AI; các khối dưới đây chỉ hiển thị trạng thái chưa có dữ liệu.
-                </div>
+            {/* Dự báo chất lượng nước đa khung giờ (12h - 24h) từ mô hình AI */}
+            {selectedPondId && (
+                <WaterQualityForecastMultiHours pondId={selectedPondId} />
+            )}
+
+            {/* Đánh giá rủi ro dịch bệnh (WSSV & AHPND/EMS) */}
+            {selectedPondId && (
+                <DiseaseRiskAssessmentCard pondId={selectedPondId} />
             )}
 
             {/* Top: Dự báo rủi ro chất lượng nước */}

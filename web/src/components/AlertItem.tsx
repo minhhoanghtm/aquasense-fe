@@ -91,22 +91,22 @@ const AlertItem: React.FC<AlertItemProps> = ({
   return (
     <div
       onClick={onClick}
-      className={`w-full bg-(--panel-bg) border border-(--panel-border) rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 transition-all duration-200 hover:border-(--panel-border-strong) text-left ${
+      className={`w-full min-w-0 bg-(--panel-bg) border border-(--panel-border) rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 sm:gap-3 transition-all duration-200 hover:border-(--panel-border-strong) text-left ${
         onClick ? "cursor-pointer" : ""
       } ${className}`}
     >
       {/* Left: Time & Information */}
-      <div className="flex items-center gap-3 sm:gap-6 min-w-0">
+      <div className="w-full sm:flex-1 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-5 min-w-0">
         {/* Timestamp */}
         {time && (
-          <span className="text-xs font-mono text-(--text-muted) tracking-wide whitespace-nowrap shrink-0">
+          <span className="text-[11px] sm:text-xs font-mono text-(--text-muted) tracking-wide whitespace-nowrap shrink-0">
             {time}
           </span>
         )}
 
         {/* Title & Pond location */}
-        <div className="flex flex-col min-w-0">
-          <h4 className="text-xs sm:text-sm font-bold text-(--text-heading) leading-snug truncate">
+        <div className="flex flex-col w-full min-w-0">
+          <h4 className="text-xs sm:text-sm font-bold text-(--text-heading) leading-snug break-words line-clamp-2 sm:line-clamp-none sm:truncate">
             {title}
           </h4>
           {pondName && (
@@ -118,7 +118,7 @@ const AlertItem: React.FC<AlertItemProps> = ({
       </div>
 
       {/* Right: Badges */}
-      <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+      <div className="flex flex-wrap items-center gap-2 shrink-0 self-end sm:self-center max-w-full">
         {/* Value badge */}
         {displayValue && (
           <span

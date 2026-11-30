@@ -14,6 +14,7 @@ import {
   Building2,
   Layers,
   Clock,
+  Unlink,
 } from "lucide-react";
 import type { Devices } from "../../types/Devices";
 import {
@@ -31,6 +32,7 @@ interface DeviceCardViewProps {
   onEditDevice?: (device: Devices) => void;
   onDeleteDevice?: (device: Devices) => void;
   onReportFault?: (device: Devices) => void;
+  onUnassignPond?: (device: Devices) => void;
   farmMap?: Record<string, string>;
 }
 
@@ -42,6 +44,7 @@ export const DeviceCardView: React.FC<DeviceCardViewProps> = ({
   onEditDevice,
   onDeleteDevice,
   onReportFault,
+  onUnassignPond,
   farmMap = {},
 }) => {
   const [copiedMac, setCopiedMac] = useState<string | null>(null);
@@ -248,6 +251,18 @@ export const DeviceCardView: React.FC<DeviceCardViewProps> = ({
                     title="Báo cáo thiết bị hỏng"
                   >
                     <AlertTriangle size={13} />
+                  </button>
+                )}
+
+                {/* Tháo khỏi ao (Manager, Admin) */}
+                {canManage && (device.pondId || device.pond) && onUnassignPond && (
+                  <button
+                    type="button"
+                    onClick={() => onUnassignPond(device)}
+                    className="p-1.5 rounded-xl border border-amber-500/20 bg-amber-950/20 text-amber-300 hover:bg-amber-950/60 transition cursor-pointer"
+                    title="Tháo thiết bị khỏi vuông nuôi"
+                  >
+                    <Unlink size={13} />
                   </button>
                 )}
 

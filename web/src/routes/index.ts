@@ -6,6 +6,8 @@ import Devices from "../pages/Sensors_Devices";
 import AIAnalysis from "../pages/AI_Analysis";
 import StaffManagement from "../pages/Staff_Management";
 import FarmManagement from "../pages/Farm_Management";
+import CropsManagement from "../pages/Crops_Management";
+import NotificationHistory from "../pages/Notification_History";
 import Login from "../pages/Login";
 import ForgotPassword from "../pages/ForgotPassword";
 import {
@@ -97,6 +99,14 @@ export const routes: RouteConfig[] = [
   {
     path: "/ai-analysis",
     element: AIAnalysis,
+  },
+  {
+    path: "/crops",
+    element: CropsManagement,
+  },
+  {
+    path: "/notifications",
+    element: NotificationHistory,
   },
   {
     path: "/staff",

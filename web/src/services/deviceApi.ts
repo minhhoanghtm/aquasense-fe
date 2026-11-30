@@ -12,7 +12,7 @@ export type { LatestTelemetryRecord };
 export interface CreateDevicePayload {
   deviceName: string;
   macAddress: string;
-  pondId: string;
+  pondId?: string;
   firmwareVersion?: string;
   status?: string;
 }

@@ -23,18 +23,18 @@ const PARAM_DISPLAY_TITLES: Record<string, string> = {
 };
 
 const WaterQualityGrid = ({ waterQuality, loading = false, error }: WaterQualityGridProps) => {
-  if (loading) {
+  if (error) {
     return (
-      <div className="w-full my-2 p-5 rounded-2xl border border-[var(--panel-border)] bg-[var(--panel-bg)] text-center text-xs text-[var(--text-muted)]">
-        Đang tải dữ liệu cảm biến đo chất lượng nước...
+      <div role="alert" className="w-full my-2 p-5 rounded-2xl border border-rose-500/30 bg-rose-950/40 text-center text-xs text-[var(--critical)]">
+        Không thể tải dữ liệu cảm biến: {error}
       </div>
     );
   }
 
-  if (error) {
+  if (loading) {
     return (
-      <div className="w-full my-2 p-5 rounded-2xl border border-rose-500/30 bg-rose-950/40 text-center text-xs text-[var(--critical)]">
-        Không thể tải dữ liệu cảm biến: {error}
+      <div className="w-full my-2 p-5 rounded-2xl border border-[var(--panel-border)] bg-[var(--panel-bg)] text-center text-xs text-[var(--text-muted)]">
+        Đang tải dữ liệu cảm biến đo chất lượng nước...
       </div>
     );
   }

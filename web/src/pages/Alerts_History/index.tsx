@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { Link } from "react-router-dom";
 import Title from "../../components/Title";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import WarningSummary from "../../features/Alerts_History/components/WarningSummary";
@@ -14,7 +15,7 @@ import { getCurrentUser } from "../../services/authApi";
 import { formatVietnamDateTime } from "../../utils/date";
 import { useTelemetryRealtime } from "../../hooks/useTelemetryRealtime";
 import { isPondRevoked } from "../../services/pondAccessControl";
-import { CheckCircle2, X, Info } from "lucide-react";
+import { CheckCircle2, X, Info, Send } from "lucide-react";
 
 export default function Alerts() {
     useDocumentTitle("Cảnh báo & Lịch sử");
@@ -186,6 +187,21 @@ export default function Alerts() {
                 device={device}
                 devices={devices}
             />
+
+            {/* Banner liên kết tới Lịch sử thông báo cá nhân */}
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-cyan-800/40 bg-[#07242e]/60 px-4 py-3 text-xs sm:text-sm">
+                <div className="flex items-center gap-2.5 text-slate-300">
+                    <span className="flex h-2 w-2 rounded-full bg-cyan-400 animate-pulse" />
+                    <span>Trang này hiển thị <strong>cảnh báo hệ thống các chỉ số nước</strong>. Để xem <strong>lịch sử gửi thông báo qua SMS, Email, FCM Push</strong> của bạn:</span>
+                </div>
+                <Link
+                    to="/notifications"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-500/50 bg-cyan-500/10 hover:bg-cyan-500/20 px-3 py-1.5 text-xs font-semibold text-cyan-300 transition-colors shadow-sm shrink-0"
+                >
+                    <Send size={14} />
+                    <span>Lịch sử gửi SMS / Email / Push &rarr;</span>
+                </Link>
+            </div>
 
             {toastMessage && (
                 <div className="rounded-xl border border-teal-500/40 bg-teal-950/60 p-3 text-sm text-teal-200 flex items-center gap-2 animate-fadeIn">

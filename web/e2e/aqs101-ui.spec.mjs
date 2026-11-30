@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
+import { getApiUrl } from './loadEnv.mjs';
 
-const apiOrigin = 'http://localhost:3000';
+const apiOrigin = getApiUrl();
 const pondA = { pondId: '11111111-1111-4111-8111-111111111111', pondName: 'AQS-101 Pond A', status: 'ACTIVE' };
 const pondB = { pondId: '22222222-2222-4222-8222-222222222222', pondName: 'AQS-101 Pond B', status: 'ACTIVE' };
 const invalidSeedPond = { pondId: '22222222-2222-2222-2222-222222222203', pondName: 'Ao seed lỗi UUID', status: 'ACTIVE' };
