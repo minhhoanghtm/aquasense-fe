@@ -1,3 +1,5 @@
+import { formatMetricValue } from "../utils/formatNumber";
+
 type ProgressCircleProps = {
   title?: string;
   value: number;
@@ -35,6 +37,15 @@ const ProgressCircle = ({
   };
 
   const offset = circumference - (normalizedProgress / 100) * circumference;
+  const formattedValue = formatMetricValue(value);
+  const valueSizeClass =
+    formattedValue.length >= 7
+      ? "text-lg"
+      : formattedValue.length >= 6
+        ? "text-xl"
+        : formattedValue.length >= 5
+          ? "text-2xl"
+          : "text-[26px]";
 
   return (
     <div className="relative inline-block">
@@ -64,17 +75,24 @@ const ProgressCircle = ({
         />
       </svg>
 
-      {/* Value */}
-      <div className="absolute inset-0 flex flex-col items-center justify-center text-(--text-primary)">
-        <p className="text-4xl font-semibold leading-none">{formatMetricValue(value)}</p>
+      {/* Value & Unit */}
+      <div
+        className="absolute inset-0 flex flex-col items-center justify-center gap-0.5 text-(--text-primary)"
+        style={{ paddingInline: `${strokeWidth + 8}px` }}
+      >
+        <p className={`${valueSizeClass} font-semibold leading-none tabular-nums tracking-tight`}>
+          {formattedValue}
+        </p>
 
-        {title && <p className="pt-3 text-sm text-(--text-muted)">{title}</p>}
+        {title && (
+          <p className="text-xs font-medium leading-tight text-(--text-muted)">
+            {title}
+          </p>
+        )}
       </div>
     </div>
   );
 };
 
 export default ProgressCircle;
-
-import { formatMetricValue } from "../utils/formatNumber";
 

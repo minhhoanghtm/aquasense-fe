@@ -283,11 +283,10 @@ const WaterQualityChart = ({
                 key={t.id}
                 type="button"
                 onClick={() => setSelectedTimeRange(t.id)}
-                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all duration-200 cursor-pointer ${
-                  isSelected
-                    ? "bg-teal-500/25 text-teal-300 border border-teal-400/60 shadow-sm"
-                    : "text-[var(--text-muted)] hover:text-white border border-transparent"
-                }`}
+                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all duration-200 cursor-pointer ${isSelected
+                  ? "bg-teal-500/25 text-teal-300 border border-teal-400/60 shadow-sm"
+                  : "text-[var(--text-muted)] hover:text-white border border-transparent"
+                  }`}
               >
                 {t.label}
               </button>
@@ -312,18 +311,17 @@ const WaterQualityChart = ({
                 style={
                   isActive
                     ? {
-                        borderColor: `${paramColor}88`,
-                        color: paramColor,
-                        backgroundColor: `${paramColor}20`,
-                      }
+                      borderColor: `${paramColor}88`,
+                      color: paramColor,
+                      backgroundColor: `${paramColor}20`,
+                    }
                     : {}
                 }
                 className={`
                   flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-medium transition duration-200 cursor-pointer shrink-0
-                  ${
-                    isActive
-                      ? "font-semibold shadow-sm"
-                      : "border-[var(--panel-border)] text-[var(--text-muted)] bg-[var(--panel-bg-dark)] hover:text-white hover:border-[var(--panel-border-strong)]"
+                  ${isActive
+                    ? "font-semibold shadow-sm"
+                    : "border-[var(--panel-border)] text-[var(--text-muted)] bg-[var(--panel-bg-dark)] hover:text-white hover:border-[var(--panel-border-strong)]"
                   }
                 `}
               >
@@ -379,7 +377,7 @@ const WaterQualityChart = ({
         {/* Card 2: Thấp nhất (Min) */}
         <div className="p-2.5 rounded-xl bg-[var(--panel-bg-dark)]/80 border border-[var(--panel-border)]/70 flex flex-col justify-between">
           <span className="text-[11px] text-[var(--text-muted)] font-medium">
-            Thấp nhất (Min)
+            Thấp nhất
           </span>
           <div className="flex items-baseline gap-1 my-0.5">
             <span className="text-base sm:text-lg font-bold font-mono text-cyan-300">
@@ -397,7 +395,7 @@ const WaterQualityChart = ({
         {/* Card 3: Cao nhất (Max) */}
         <div className="p-2.5 rounded-xl bg-[var(--panel-bg-dark)]/80 border border-[var(--panel-border)]/70 flex flex-col justify-between">
           <span className="text-[11px] text-[var(--text-muted)] font-medium">
-            Cao nhất (Max)
+            Cao nhất
           </span>
           <div className="flex items-baseline gap-1 my-0.5">
             <span className="text-base sm:text-lg font-bold font-mono text-amber-300">
@@ -415,7 +413,7 @@ const WaterQualityChart = ({
         {/* Card 4: Trung bình (Avg) */}
         <div className="p-2.5 rounded-xl bg-[var(--panel-bg-dark)]/80 border border-[var(--panel-border)]/70 flex flex-col justify-between">
           <span className="text-[11px] text-[var(--text-muted)] font-medium">
-            Trung bình (Avg)
+            Trung bình
           </span>
           <div className="flex items-baseline gap-1 my-0.5">
             <span className="text-base sm:text-lg font-bold font-mono text-teal-300">
@@ -438,9 +436,9 @@ const WaterQualityChart = ({
           <div className="my-0.5 font-mono text-xs sm:text-[13px] font-semibold text-white truncate">
             {stats.latestTimestamp
               ? formatVietnamDateTime(new Date(stats.latestTimestamp), {
-                  showSeconds: false,
-                  dateFirst: true,
-                })
+                showSeconds: false,
+                dateFirst: true,
+              })
               : "--"}
           </div>
           <span className="text-[10px] text-[var(--text-subtle)] flex items-center gap-1">

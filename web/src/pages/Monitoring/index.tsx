@@ -1,9 +1,9 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
 import Title from "../../components/Title";
 import PondDevices from "../../features/Ponds/components/PondDevices";
 import { PondInfo } from "../../features/Ponds/components/PondInfo";
 import PondList from "../../features/Ponds/components/PondList";
-import WaterQualitySummary from "../../features/Ponds/components/WaterQualitySummary";
 import PondFormModal from "../../features/Ponds/components/PondFormModal";
 import ThresholdConfigModal from "../../features/Ponds/components/ThresholdConfigModal";
 import ManualTestLogModal from "../../features/Ponds/components/ManualTestLogModal";
@@ -15,11 +15,9 @@ import { usePond } from "../../hooks/usePond";
 import { useWaterQuality } from "../../hooks/useWaterQuality";
 import { useTelemetryRealtime } from "../../hooks/useTelemetryRealtime";
 import {
-  getFeedingSchedules,
   createPond,
   updatePond,
   deletePond,
-  type FeedingScheduleItem,
   type CreatePondPayload,
 } from "../../services/pondApi";
 import { getDevicesByPondId } from "../../services/deviceApi";
@@ -44,13 +42,20 @@ export const Monitoring = () => {
   useDocumentTitle("Quản lý vuông nuôi");
   const currentUser = getCurrentUser();
   const canManage = canManagePonds(currentUser?.role);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const farmIdFromUrl = canManage ? (searchParams.get("farmId") || "") : "";
 
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<PondStatus | "">("");
-  const [farmFilter, setFarmFilter] = useState<string>("");
+  const [farmFilter, setFarmFilter] = useState<string>(() => farmIdFromUrl);
   const [farms, setFarms] = useState<Farm[]>([]);
   const [staffList, setStaffList] = useState<User[]>([]);
+
+  useEffect(() => {
+    setFarmFilter(farmIdFromUrl);
+    setPage(1);
+  }, [farmIdFromUrl]);
 
   useEffect(() => {
     if (!canManage) return;
@@ -106,7 +111,6 @@ export const Monitoring = () => {
   const [selectedPondId, setSelectedPondId] = useState<string>("");
   const [pondDevices, setPondDevices] = useState<Devices[]>([]);
   const [pondDevicesError, setPondDevicesError] = useState<string | null>(null);
-  const [feedingSchedules, setFeedingSchedules] = useState<FeedingScheduleItem[]>([]);
 
   // Modals state
   const [isPondFormOpen, setIsPondFormOpen] = useState(false);
@@ -159,7 +163,6 @@ export const Monitoring = () => {
     const controller = new AbortController();
 
     setPondDevices([]);
-    setFeedingSchedules([]);
     setPondDevicesError(null);
 
     if (!selectedPondId || isPondRevoked(selectedPondId)) {
@@ -171,20 +174,15 @@ export const Monitoring = () => {
 
     void (async () => {
       try {
-        const [devices, schedules] = await Promise.all([
-          getDevicesByPondId(selectedPondId, { signal: controller.signal }),
-          getFeedingSchedules(selectedPondId),
-        ]);
+        const devices = await getDevicesByPondId(selectedPondId, { signal: controller.signal });
 
         if (!cancelled && !isPondRevoked(selectedPondId)) {
           setPondDevices(devices);
-          setFeedingSchedules(schedules);
         }
       } catch (error) {
         if (isAbortError(error) || controller.signal.aborted) return;
         if (!cancelled) {
           setPondDevices([]);
-          setFeedingSchedules([]);
           const message = getErrorMessage(error, `Không thể tải thiết bị cho mã ao ${selectedPondId}.`);
           setPondDevicesError(message);
           if (isPondResourceRevocationError(error, "http")) {
@@ -199,7 +197,6 @@ export const Monitoring = () => {
       if (revokedId !== selectedPondId) return;
       controller.abort();
       setPondDevices([]);
-      setFeedingSchedules([]);
       setPondDevicesError("Bạn không được phân công cho ao nuôi này!");
     };
 
@@ -332,6 +329,13 @@ export const Monitoring = () => {
                 onChange={(val) => {
                   setFarmFilter(val);
                   setPage(1);
+                  const next = new URLSearchParams(searchParams);
+                  if (val) {
+                    next.set("farmId", val);
+                  } else {
+                    next.delete("farmId");
+                  }
+                  setSearchParams(next, { replace: true });
                 }}
                 icon={<Building2 size={14} className="text-cyan-400" />}
                 placeholder="Lọc theo trại nuôi"
@@ -382,7 +386,7 @@ export const Monitoring = () => {
       ) : (
         <>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start min-w-0">
-            {/* Cột trái: Danh sách vuông & Thiết bị kết nối */}
+            {/* Cột trái: Danh sách vuông */}
             <div className="lg:col-span-4 min-w-0 flex flex-col gap-4 sm:gap-5">
               <PondList
                 ponds={ponds}
@@ -395,21 +399,13 @@ export const Monitoring = () => {
                 staffList={staffList}
                 onAssignFarmer={canManage ? handleOpenAssignFarmer : undefined}
               />
-              {pondDevicesError ? (
-                <div role="alert" className="rounded-2xl border border-rose-500/40 bg-rose-950/40 p-4 text-xs text-rose-200">
-                  {pondDevicesError}
-                </div>
-              ) : (
-                <PondDevices devices={pondDevices} />
-              )}
             </div>
 
-            {/* Cột phải: Thông số chi tiết & Thao tác */}
+            {/* Cột phải: Thông số chi tiết, Thiết bị kết nối & Thao tác */}
             <div className="lg:col-span-8 min-w-0 flex flex-col gap-4 sm:gap-5">
               <PondInfo
                 pond={pond}
                 sensorReadings={pondError || waterQualityError ? [] : waterQuality?.sensorReadings}
-                feedingSchedules={pondError ? [] : feedingSchedules}
                 loadingSensors={waterQualityLoading || pondLoading}
                 onEditPond={canManage ? handleEditPond : undefined}
                 onOpenThresholds={handleOpenThresholds}
@@ -419,11 +415,14 @@ export const Monitoring = () => {
                 staffList={staffList}
                 onAssignFarmer={canManage ? handleOpenAssignFarmer : undefined}
               />
+              {pondDevicesError ? (
+                <div role="alert" className="rounded-2xl border border-rose-500/40 bg-rose-950/40 p-4 text-xs text-rose-200">
+                  {pondDevicesError}
+                </div>
+              ) : (
+                <PondDevices devices={pondDevices} />
+              )}
             </div>
-          </div>
-
-          <div>
-            <WaterQualitySummary />
           </div>
         </>
       )}

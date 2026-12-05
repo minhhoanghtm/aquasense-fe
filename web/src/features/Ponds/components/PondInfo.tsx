@@ -1,10 +1,8 @@
 import { memo } from "react";
-import { FlowingWave } from "../../../components/FlowingWave";
 import { SensorCard } from "../../../components/SensorCard";
 import StepProgress from "../../../components/StepProgress";
 import type { Pond } from "../../../types/Pond";
 import type { User } from "../../../types/User";
-import type { FeedingScheduleItem } from "../../../services/pondApi";
 import {
     Edit3,
     Sliders,
@@ -21,7 +19,6 @@ import { getPondAssignedFarmers } from "../../../utils/assignmentUtils";
 interface PondInfoProps {
     pond?: Pond | null;
     sensorReadings?: any[];
-    feedingSchedules?: FeedingScheduleItem[];
     loadingSensors?: boolean;
     onEditPond?: (pond: Pond) => void;
     onOpenThresholds?: (pond: Pond) => void;
@@ -35,7 +32,6 @@ interface PondInfoProps {
 export const PondInfo = memo(({
     pond,
     sensorReadings = [],
-    feedingSchedules = [],
     loadingSensors = false,
     onEditPond,
     onOpenThresholds,
@@ -64,14 +60,6 @@ export const PondInfo = memo(({
             label: m.name === "temperature" ? "Nhiệt độ" : m.name === "pH" ? "Độ pH" : m.name === "dissolvedOxygen" ? "Oxy hòa tan" : m.name === "salinity" ? "Độ mặn" : m.name === "turbidity" ? "Độ đục" : m.name === "waterLevel" ? "Mực nước" : m.name,
             value: m.value,
             unit: m.unit || "",
-        }))
-        : [];
-
-    const displaySchedules = feedingSchedules.length > 0
-        ? feedingSchedules.map((s) => ({
-            time: s.time,
-            title: s.title,
-            description: s.description,
         }))
         : [];
 
@@ -223,22 +211,6 @@ export const PondInfo = memo(({
                     ) : (
                         <p className="col-span-full text-sm text-(--text-muted)">Chưa có dữ liệu cảm biến cho ao này.</p>
                     )}
-                </div>
-            </div>
-
-            <FlowingWave />
-
-            {/* Meal schedule */}
-            <div className="flex flex-col items-start gap-3">
-                <span className="text-xs font-bold uppercase tracking-wider text-(--text-muted)">
-                    LỊCH CHO ĂN
-                </span>
-                <div className="w-full">
-                    {displaySchedules.length > 0 ? <StepProgress
-                        orientation="vertical"
-                        steps={displaySchedules}
-                        currentStep={0}
-                    /> : <p className="text-sm text-(--text-muted)">Chưa có lịch cho ăn cho ao này.</p>}
                 </div>
             </div>
         </div>

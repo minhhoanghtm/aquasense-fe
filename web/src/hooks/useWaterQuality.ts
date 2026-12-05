@@ -62,36 +62,42 @@ export const useWaterQuality = (pondId?: string) => {
             }
         };
 
-        const fetchWaterQuality = async () => {
+        const fetchWaterQuality = async ({ silent = false }: { silent?: boolean } = {}) => {
             if (cancelled || isPondRevoked(pondId)) return;
 
             const requestId = ++requestVersion;
             abortCurrent();
             const controller = new AbortController();
             activeController = controller;
-            hasLoadedRef.current = false;
+            if (!silent) {
+                hasLoadedRef.current = false;
+            }
 
             try {
-                setError(null);
-                setLoading(true);
-                // Clear data from the prior pond before the new request can resolve.
-                setWaterQuality(null);
+                if (!silent) {
+                    setError(null);
+                    setLoading(true);
+                    // Clear data from the prior pond before the new request can resolve.
+                    setWaterQuality(null);
+                }
 
                 const data = await getCurrentWaterQuality(pondId, { signal: controller.signal });
 
                 if (!cancelled && requestId === requestVersion && !isPondRevoked(pondId)) {
                     hasLoadedRef.current = Array.isArray(data?.sensorReadings);
+                    setError(null);
                     setWaterQuality(data);
                 }
             } catch (err) {
                 if (isAbortError(err) || controller.signal.aborted) return;
                 console.error("Lỗi lấy chỉ số nước:", err);
                 if (!cancelled && requestId === requestVersion) {
+                    const isRevoked = isPondResourceRevocationError(err, "http");
+                    const message = getErrorMessage(err, "Không thể tải dữ liệu cảm biến.");
                     hasLoadedRef.current = false;
                     setWaterQuality(null);
-                    const message = getErrorMessage(err, "Không thể tải dữ liệu cảm biến.");
                     setError(message);
-                    if (isPondResourceRevocationError(err, "http")) {
+                    if (isRevoked) {
                         reportRevokedPond(pondId, message);
                     }
                 }
@@ -107,7 +113,7 @@ export const useWaterQuality = (pondId?: string) => {
             if (detail?.pondId !== pondId || isPondRevoked(pondId)) return;
 
             if (shouldFallbackTelemetryUpdate(hasLoadedRef.current, pondId, detail)) {
-                void fetchWaterQuality();
+                void fetchWaterQuality({ silent: hasLoadedRef.current });
                 return;
             }
 

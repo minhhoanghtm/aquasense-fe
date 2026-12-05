@@ -256,8 +256,8 @@ export default function Alerts() {
 
             {/* Modal Giải quyết cảnh báo */}
             {selectedAlertForResolve && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#03161e]/85 animate-fadeIn">
-                    <div className="w-full max-w-md rounded-2xl border border-[var(--panel-border-strong)] bg-[#07242e] p-6 shadow-2xl text-left">
+                <div className="fixed inset-x-0 bottom-0 top-14 sm:top-16 z-50 flex items-center justify-center p-4 bg-[#03161e]/85 animate-fadeIn">
+                    <div className="w-full max-w-md max-h-full overflow-y-auto rounded-2xl border border-[var(--panel-border-strong)] bg-[#07242e] p-6 shadow-2xl text-left">
                         <div className="flex items-center justify-between pb-3 border-b border-[var(--divider)]">
                             <h3 className="text-base font-bold text-[var(--text-heading)]">Xác nhận xử lý cảnh báo</h3>
                             <button

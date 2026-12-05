@@ -10,23 +10,28 @@ export const useAlertsHistory = () => {
     const [error, setError] = useState<string | null>(null);
     const requestVersion = useRef(0);
     const activeController = useRef<AbortController | null>(null);
+    const hasLoadedRef = useRef(false);
 
     useEffect(() => {
-        const fetchAlertsData = async () => {
+        const fetchAlertsData = async ({ silent = false }: { silent?: boolean } = {}) => {
             const requestId = ++requestVersion.current;
             activeController.current?.abort();
             const controller = new AbortController();
             activeController.current = controller;
 
             try {
-                setLoading(true);
-                setError(null);
+                if (!silent) {
+                    setLoading(true);
+                    setError(null);
+                }
                 const [alertsData, rulesData] = await Promise.all([
                     getAlerts(undefined, { signal: controller.signal }),
                     getAlertRules(),
                 ]);
 
                 if (controller.signal.aborted || requestId !== requestVersion.current) return;
+                hasLoadedRef.current = true;
+                setError(null);
                 setAlerts(alertsData);
                 setRules(rulesData);
             } catch (err) {
@@ -41,6 +46,10 @@ export const useAlertsHistory = () => {
 
         void fetchAlertsData();
 
+        const handleSilentRefresh = () => {
+            void fetchAlertsData({ silent: hasLoadedRef.current });
+        };
+
         const handlePondRevoked = (event: Event) => {
             const revokedPondId = (event as CustomEvent<{ pondId?: string }>).detail?.pondId;
             if (!revokedPondId) return;
@@ -48,6 +57,7 @@ export const useAlertsHistory = () => {
         };
 
         const handleAuthCleared = () => {
+            hasLoadedRef.current = false;
             requestVersion.current += 1;
             activeController.current?.abort();
             activeController.current = null;
@@ -57,15 +67,15 @@ export const useAlertsHistory = () => {
             setLoading(false);
         };
 
-        window.addEventListener("alerts-updated", fetchAlertsData);
-        window.addEventListener("ponds-updated", fetchAlertsData);
+        window.addEventListener("alerts-updated", handleSilentRefresh);
+        window.addEventListener("ponds-updated", handleSilentRefresh);
         window.addEventListener("pond-access-revoked", handlePondRevoked);
         window.addEventListener("auth-cleared", handleAuthCleared);
 
         return () => {
             activeController.current?.abort();
-            window.removeEventListener("alerts-updated", fetchAlertsData);
-            window.removeEventListener("ponds-updated", fetchAlertsData);
+            window.removeEventListener("alerts-updated", handleSilentRefresh);
+            window.removeEventListener("ponds-updated", handleSilentRefresh);
             window.removeEventListener("pond-access-revoked", handlePondRevoked);
             window.removeEventListener("auth-cleared", handleAuthCleared);
         };

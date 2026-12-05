@@ -74,6 +74,8 @@ const normalizePond = (p: Pond): Pond => ({
   status: p.status || "",
   userId: p.userId,
   farmId: p.farmId,
+  farm: p.farm ?? null,
+  farmName: p.farm?.farmName ?? p.farm?.name ?? p.farmName ?? null,
   createdAt: p.createdAt,
   updatedAt: p.updatedAt,
 });
@@ -342,19 +344,38 @@ export const getSensorReadings = async (
   const onlineDevices = devices.filter((d) => d.status?.toUpperCase() === "ONLINE" || d.status?.toUpperCase() === "ACTIVE");
   const targetDevices = (onlineDevices.length > 0 ? onlineDevices : devices).slice(0, 3);
 
+  const extractRecords = (res: any) =>
+    Array.isArray(res)
+      ? res
+      : Array.isArray(res?.data)
+        ? res.data
+        : Array.isArray(res?.data?.data)
+          ? res.data.data
+          : [];
+
+  const startDate = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000).toISOString();
+
   const histories = await Promise.all(
     targetDevices.map(async (device) => {
-      const res = await api<any>(
-        `/telemetry/device/${device.id}/history?limit=500`,
+      const firstPageRes = await api<any>(
+        `/telemetry/device/${device.id}/history?limit=1000&page=1&startDate=${encodeURIComponent(startDate)}`,
         options?.signal ? { signal: options.signal } : undefined,
       );
-      const rawData = Array.isArray(res)
-        ? res
-        : Array.isArray(res?.data)
-          ? res.data
-          : Array.isArray(res?.data?.data)
-            ? res.data.data
-            : [];
+      const totalPages = Math.min(Number(firstPageRes?.totalPages) || 1, 3);
+      let rawData = extractRecords(firstPageRes);
+
+      if (totalPages > 1) {
+        const extraPages = await Promise.all(
+          Array.from({ length: totalPages - 1 }, (_, idx) =>
+            api<any>(
+              `/telemetry/device/${device.id}/history?limit=1000&page=${idx + 2}&startDate=${encodeURIComponent(startDate)}`,
+              options?.signal ? { signal: options.signal } : undefined,
+            ).then(extractRecords),
+          ),
+        );
+        rawData = rawData.concat(...extraPages);
+      }
+
       return rawData.map((record: any) => ({
         ...record,
         id: String(record.id ?? record.telemetryId ?? ""),

@@ -175,12 +175,12 @@ export const DeviceTableView: React.FC<DeviceTableViewProps> = ({
               const lastActive = formatLastActiveTime(device.lastActiveAt);
 
               // Farm & Pond display
-              const pondName = device.pond?.pondName || "Chưa gán ao";
+              const pondName = device.pond?.pondName || "-";
               const farmName =
                 device.pond?.farm?.farmName ||
                 (device.pond?.farmId && farmMap[device.pond.farmId]) ||
                 (device.pondId && farmMap[device.pondId]) ||
-                "—";
+                "-";
 
               const isMenuOpen = activeMenuId === devId;
 

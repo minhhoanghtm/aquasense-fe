@@ -89,8 +89,8 @@ export const UnassignedNoticeModal: React.FC<UnassignedNoticeModalProps> = ({
   };
 
   return (
-    <div style={{ zIndex }} className="fixed inset-0 flex items-center justify-center p-4 bg-[#03161e]/85 backdrop-blur-md animate-fadeIn">
-      <div className="w-full max-w-lg rounded-3xl border border-[var(--panel-border-strong)] bg-[var(--panel-bg-dark)]/95 p-6 sm:p-7 shadow-2xl text-left flex flex-col gap-5 relative overflow-hidden backdrop-blur-xl">
+    <div style={{ zIndex }} className="fixed inset-x-0 bottom-0 top-14 sm:top-16 flex items-center justify-center p-4 bg-[#03161e]/85 backdrop-blur-md animate-fadeIn">
+      <div className="w-full max-w-lg max-h-full overflow-y-auto rounded-3xl border border-[var(--panel-border-strong)] bg-[var(--panel-bg-dark)]/95 p-6 sm:p-7 shadow-2xl text-left flex flex-col gap-5 relative backdrop-blur-xl">
         {/* Glow ambient background effects */}
         <div className="absolute -top-24 -right-24 w-48 h-48 bg-teal-500/10 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-24 -left-24 w-48 h-48 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />

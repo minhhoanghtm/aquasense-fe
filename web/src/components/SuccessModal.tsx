@@ -22,8 +22,8 @@ export const SuccessModal: React.FC<SuccessModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div style={{ zIndex }} className="fixed inset-0 flex items-center justify-center p-4 bg-[#03161e]/85 backdrop-blur-sm animate-fadeIn">
-      <div className="w-full max-w-sm rounded-3xl border border-emerald-500/40 bg-[#07242e] p-6 shadow-[0_20px_60px_rgba(0,0,0,0.8),0_0_30px_rgba(16,185,129,0.2)] text-center flex flex-col items-center gap-4 relative animate-scaleUp">
+    <div style={{ zIndex }} className="fixed inset-x-0 bottom-0 top-14 sm:top-16 flex items-center justify-center p-4 bg-[#03161e]/85 backdrop-blur-sm animate-fadeIn">
+      <div className="w-full max-w-sm max-h-full overflow-y-auto rounded-3xl border border-emerald-500/40 bg-[#07242e] p-6 shadow-[0_20px_60px_rgba(0,0,0,0.8),0_0_30px_rgba(16,185,129,0.2)] text-center flex flex-col items-center gap-4 relative animate-scaleUp">
         {/* Close button top right */}
         <button
           type="button"

@@ -450,6 +450,7 @@ export default function FarmManagement() {
           setSelectedFarmForPonds(null);
         }}
         farm={selectedFarmForPonds}
+        onUpdated={fetchFarmsList}
       />
 
       {/* Modal Xác nhận Xóa */}

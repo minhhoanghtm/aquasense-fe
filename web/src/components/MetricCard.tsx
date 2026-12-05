@@ -97,8 +97,8 @@ const MetricCard = ({
             min: normalMin,
             max: normalMax,
           }}
-          size={120}
-          strokeWidth={10}
+          size={132}
+          strokeWidth={9}
           status={level}
       /> : <span className="text-3xl font-semibold text-[var(--text-primary)]">{formatMetricValue(value)} {unit}</span>}
       </div>

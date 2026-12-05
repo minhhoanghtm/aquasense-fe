@@ -207,11 +207,10 @@ export default function PreferencesTab() {
             return (
               <div
                 key={ch.id}
-                className={`p-5 rounded-2xl border transition-all duration-200 flex flex-col justify-between gap-4 ${
-                  anyActive
-                    ? "bg-[var(--panel-bg)] border-[var(--panel-border-strong)] shadow-sm"
-                    : "bg-[var(--panel-bg)]/60 border-[var(--panel-border)]/50 opacity-80"
-                }`}
+                className={`p-5 rounded-2xl border transition-all duration-200 flex flex-col justify-between gap-4 ${anyActive
+                  ? "bg-[var(--panel-bg)] border-[var(--panel-border-strong)] shadow-sm"
+                  : "bg-[var(--panel-bg)]/60 border-[var(--panel-border)]/50 opacity-80"
+                  }`}
               >
                 <div>
                   <div className="flex items-center gap-3 mb-2.5">
@@ -241,19 +240,17 @@ export default function PreferencesTab() {
                   {/* Critical Toggle */}
                   <div className="flex items-center justify-between text-xs">
                     <span className="flex items-center gap-1.5 font-medium text-rose-300">
-                      <ShieldAlert size={14} /> Mức Nguy hiểm (Critical)
+                      <ShieldAlert size={14} /> Mức Nguy hiểm
                     </span>
                     <button
                       type="button"
                       onClick={ch.onToggleCritical}
-                      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${
-                        ch.criticalEnabled ? "bg-rose-500" : "bg-slate-700"
-                      }`}
+                      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${ch.criticalEnabled ? "bg-rose-500" : "bg-slate-700"
+                        }`}
                     >
                       <span
-                        className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                          ch.criticalEnabled ? "translate-x-4" : "translate-x-0"
-                        }`}
+                        className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${ch.criticalEnabled ? "translate-x-4" : "translate-x-0"
+                          }`}
                       />
                     </button>
                   </div>
@@ -261,19 +258,17 @@ export default function PreferencesTab() {
                   {/* Warning Toggle */}
                   <div className="flex items-center justify-between text-xs">
                     <span className="flex items-center gap-1.5 font-medium text-amber-300">
-                      <AlertTriangle size={14} /> Mức Cảnh báo (Warning)
+                      <AlertTriangle size={14} /> Mức Cảnh báo
                     </span>
                     <button
                       type="button"
                       onClick={ch.onToggleWarning}
-                      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${
-                        ch.warningEnabled ? "bg-amber-500" : "bg-slate-700"
-                      }`}
+                      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${ch.warningEnabled ? "bg-amber-500" : "bg-slate-700"
+                        }`}
                     >
                       <span
-                        className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                          ch.warningEnabled ? "translate-x-4" : "translate-x-0"
-                        }`}
+                        className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${ch.warningEnabled ? "translate-x-4" : "translate-x-0"
+                          }`}
                       />
                     </button>
                   </div>
@@ -301,14 +296,12 @@ export default function PreferencesTab() {
           <button
             type="button"
             onClick={() => setSoundAlarm(!soundAlarm)}
-            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${
-              soundAlarm ? "bg-[var(--accent)]" : "bg-slate-700"
-            }`}
+            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${soundAlarm ? "bg-[var(--accent)]" : "bg-slate-700"
+              }`}
           >
             <span
-              className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
-                soundAlarm ? "translate-x-5" : "translate-x-0"
-              }`}
+              className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${soundAlarm ? "translate-x-5" : "translate-x-0"
+                }`}
             />
           </button>
         </div>

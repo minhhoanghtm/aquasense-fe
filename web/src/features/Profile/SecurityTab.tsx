@@ -488,8 +488,8 @@ export default function SecurityTab({ user }: SecurityTabProps) {
 
       {/* Modal OTP */}
       {showOtpModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="bg-[var(--panel-bg)] border border-[var(--panel-border)] rounded-2xl p-6 w-full max-w-sm shadow-2xl relative">
+        <div className="fixed inset-x-0 bottom-0 top-14 sm:top-16 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <div className="bg-[var(--panel-bg)] border border-[var(--panel-border)] rounded-2xl p-6 w-full max-w-sm max-h-full overflow-y-auto shadow-2xl relative">
             <button
               onClick={() => setShowOtpModal(false)}
               className="absolute top-4 right-4 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition"

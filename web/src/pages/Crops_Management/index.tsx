@@ -194,23 +194,23 @@ export default function CropsManagementPage() {
     switch (status) {
       case "ACTIVE":
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-teal-950/80 border border-teal-500/50 text-teal-300">
-            <span className="h-1.5 w-1.5 rounded-full bg-teal-400 animate-pulse" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 border border-emerald-400/50 text-emerald-300">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
             <span>Đang nuôi</span>
           </span>
         );
       case "HARVESTED":
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-950/80 border border-emerald-500/50 text-emerald-300">
-            <CheckCircle2 size={12} />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/15 border border-amber-400/50 text-amber-300">
+            <CheckCircle2 size={12} className="text-amber-300" />
             <span>Đã thu hoạch</span>
           </span>
         );
       case "FAILED":
       default:
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-950/80 border border-rose-500/50 text-rose-300">
-            <XCircle size={12} />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/15 border border-rose-400/50 text-rose-300">
+            <XCircle size={12} className="text-rose-300" />
             <span>Thất bại</span>
           </span>
         );
@@ -271,23 +271,23 @@ export default function CropsManagementPage() {
 
         {/* Active */}
         <div className="p-4 rounded-2xl border border-[var(--panel-border)] bg-[var(--panel-bg)] shadow-md flex items-center gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-teal-500/15 border border-teal-500/30 text-teal-400">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400">
             <Clock size={20} />
           </div>
           <div>
             <div className="text-xs text-[var(--text-muted)] font-medium">Vụ đang nuôi</div>
-            <div className="text-xl font-bold font-mono text-teal-300 mt-0.5">{stats.active}</div>
+            <div className="text-xl font-bold font-mono text-emerald-300 mt-0.5">{stats.active}</div>
           </div>
         </div>
 
         {/* Harvested */}
         <div className="p-4 rounded-2xl border border-[var(--panel-border)] bg-[var(--panel-bg)] shadow-md flex items-center gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400">
             <Scale size={20} />
           </div>
           <div>
             <div className="text-xs text-[var(--text-muted)] font-medium">Đã thu hoạch</div>
-            <div className="text-xl font-bold font-mono text-emerald-300 mt-0.5">{stats.harvested}</div>
+            <div className="text-xl font-bold font-mono text-amber-300 mt-0.5">{stats.harvested}</div>
           </div>
         </div>
 
@@ -425,7 +425,15 @@ export default function CropsManagementPage() {
                       {/* Ngày thả (DOC) */}
                       <td className="py-4 px-4 font-mono text-xs whitespace-nowrap">
                         <div className="text-white">{formatVietnamDate(crop.stockingDate)}</div>
-                        <div className="text-[11px] text-teal-400 font-semibold mt-0.5">
+                        <div
+                          className={`text-[11px] font-semibold mt-0.5 ${
+                            crop.status === "ACTIVE"
+                              ? "text-emerald-400"
+                              : crop.status === "HARVESTED"
+                                ? "text-amber-300/90"
+                                : "text-rose-400"
+                          }`}
+                        >
                           {crop.status === "ACTIVE" ? `Đã nuôi ${doc} ngày` : `Chu kỳ kết thúc`}
                         </div>
                       </td>
@@ -442,7 +450,7 @@ export default function CropsManagementPage() {
 
                       {/* Actions */}
                       <td className="py-4 px-4 text-right whitespace-nowrap">
-                        <div className="flex items-center justify-end gap-1.5">
+                        <div className="inline-flex items-center justify-end gap-1.5">
                           {/* Xem chi tiết & thu hoạch */}
                           <button
                             type="button"
@@ -450,14 +458,15 @@ export default function CropsManagementPage() {
                               setSelectedCropForDetail(crop);
                               setIsDetailOpen(true);
                             }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-teal-500/10 hover:bg-teal-500/20 text-teal-300 border border-teal-500/30 text-xs font-semibold transition cursor-pointer"
+                            className="inline-flex h-8 items-center gap-1.5 px-2.5 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 text-xs font-semibold transition cursor-pointer"
                             title="Xem chi tiết & nhật ký thu hoạch"
+                            aria-label="Xem chi tiết vụ nuôi"
                           >
                             <Eye size={13} />
-                            <span>Thu hoạch</span>
+                            <span>Chi tiết</span>
                           </button>
 
-                          {/* Đổi trạng thái (Manager, khi vụ ACTIVE) */}
+                          {/* Đổi trạng thái (Manager/Admin, khi vụ ACTIVE) */}
                           {canManageCrops && crop.status === "ACTIVE" && (
                             <button
                               type="button"
@@ -465,14 +474,15 @@ export default function CropsManagementPage() {
                                 setSelectedCropForStatus(crop);
                                 setIsStatusModalOpen(true);
                               }}
-                              className="p-1.5 rounded-lg text-emerald-400 hover:bg-emerald-500/15 transition cursor-pointer"
-                              title="Đổi trạng thái vụ nuôi"
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 transition cursor-pointer"
+                              title="Thu hoạch / Đổi trạng thái vụ nuôi"
+                              aria-label="Đổi trạng thái vụ nuôi"
                             >
-                              <CheckCircle2 size={16} />
+                              <CheckCircle2 size={15} />
                             </button>
                           )}
 
-                          {/* Sửa thông tin vụ nuôi (Manager, khi vụ ACTIVE) */}
+                          {/* Sửa thông tin vụ nuôi (Manager/Admin, khi vụ ACTIVE) */}
                           {canManageCrops && crop.status === "ACTIVE" && (
                             <button
                               type="button"
@@ -480,14 +490,15 @@ export default function CropsManagementPage() {
                                 setEditingCrop(crop);
                                 setIsFormOpen(true);
                               }}
-                              className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition cursor-pointer"
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-sky-500/30 bg-sky-500/10 text-sky-300 hover:bg-sky-500/20 transition cursor-pointer"
                               title="Chỉnh sửa vụ nuôi"
+                              aria-label="Chỉnh sửa vụ nuôi"
                             >
-                              <Edit2 size={15} />
+                              <Edit2 size={14} />
                             </button>
                           )}
 
-                          {/* Xóa vụ nuôi (Manager) */}
+                          {/* Xóa vụ nuôi (Manager/Admin) */}
                           {canManageCrops && (
                             <button
                               type="button"
@@ -498,10 +509,11 @@ export default function CropsManagementPage() {
                                   loading: false,
                                 });
                               }}
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition cursor-pointer"
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 transition cursor-pointer"
                               title="Xóa vụ nuôi"
+                              aria-label="Xóa vụ nuôi"
                             >
-                              <Trash2 size={15} />
+                              <Trash2 size={14} />
                             </button>
                           )}
                         </div>

@@ -1,6 +1,6 @@
 import { memo } from "react";
 import type { Pond } from "../types/Pond";
-import { Droplet, MapPin, Calendar } from "lucide-react";
+import { Droplet, Building2, Calendar } from "lucide-react";
 import { formatVietnamDateTime } from "../utils/date";
 import type { Devices } from "../types/Devices";
 import { getPondConnectionStatus } from "../utils/deviceConnection";
@@ -51,9 +51,9 @@ const Title = memo(({
               <span>{pond.name}</span>
             </div>
 
-            <div className="flex items-center gap-1.5 whitespace-nowrap">
-              <MapPin size={13} className="text-[var(--accent)]" />
-              <span>{pond.location || "Chưa cập nhật"}</span>
+            <div className="flex items-center gap-1.5 whitespace-nowrap" title="Trang trại">
+              <Building2 size={13} className="text-[var(--accent)]" />
+              <span>{pond.farm?.farmName || pond.farm?.name || pond.farmName || (pond.farmId ? "Đã thuộc trại" : "Chưa thuộc trại")}</span>
             </div>
 
             <div className="flex items-center gap-1.5 whitespace-nowrap">

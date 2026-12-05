@@ -31,7 +31,7 @@ const PondList = ({
                         Danh sách vuông nuôi
                     </h3>
                     <span className="rounded-full bg-cyan-950/70 border border-cyan-800/60 px-2.5 py-0.5 text-xs text-cyan-300 font-medium">
-                        Vuông nuôi cần chú ý & cập nhật gần nhất
+                        Đang kết nối · Ưu tiên vượt ngưỡng & cảnh báo
                     </span>
                 </div>
                 {totalPondsCount && totalPondsCount > 4 && (
@@ -39,16 +39,17 @@ const PondList = ({
                         to="/monitoring"
                         className="text-xs font-medium text-[var(--accent)] hover:underline flex items-center gap-1 transition-colors"
                     >
-                        Xem tất cả ({totalPondsCount} ao) →
+                        Xem tất cả ({totalPondsCount} ao kết nối) →
                     </Link>
                 )}
             </div>
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4 items-stretch">
                 {displayPonds.map((pond) => {
-                    const pondWithDevices = infoPond.find((item) => item.id === pond.id) || { ...pond, devices: [] };
+                    const pId = pond.id || pond.pondId;
+                    const pondWithDevices = infoPond.find((item) => (item.id || item.pondId) === pId) || { ...pond, devices: pond.devices ?? [] };
                     const pondAlerts = safeAlerts.filter(
-                        (alert) => alert.pondId === pond.id
+                        (alert) => alert.pondId === pId && alert.status?.toUpperCase() !== "RESOLVED"
                     );
 
                     return (

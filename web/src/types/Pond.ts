@@ -1,4 +1,4 @@
-import type { Device } from "./Devices";
+import type { Device, Devices } from "./Devices";
 
 export type PondStatus = "ACTIVE" | "HARVESTED" | "EMPTY";
 
@@ -22,6 +22,12 @@ export interface Pond {
   pondId?: string;
   userId?: string;
   farmId?: string | null;
+  farm?: {
+    farmId?: string;
+    farmName?: string;
+    name?: string;
+  } | null;
+  farmName?: string | null;
   pondName?: string;
   areaM2?: number;
   depthM?: number;
@@ -31,6 +37,7 @@ export interface Pond {
   createdAt?: string;
   updatedAt?: string;
   farmerAssignments?: PondFarmerAssignment[];
+  devices?: Devices[];
 
   // Frontend aliases / backward compat
   id?: string;

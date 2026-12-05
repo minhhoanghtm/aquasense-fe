@@ -2,8 +2,7 @@ import React, { useState, useEffect } from "react";
 import { X, Building2, Check, Loader2, AlertCircle, Search, Waves } from "lucide-react";
 import type { User } from "../../../types/User";
 import type { Farm } from "../../../types/Farm";
-import { assignFarmManager } from "../../../services/farmApi";
-import { getCurrentUser } from "../../../services/authApi";
+import { assignFarmManager, revokeFarmManager } from "../../../services/farmApi";
 import { matchVietnamese } from "../../../utils/textUtils";
 import { useModalZIndex } from "../../../utils/modalStack";
 
@@ -22,7 +21,6 @@ export const AssignFarmToManagerModal: React.FC<AssignFarmToManagerModalProps> =
   farms,
   onSuccess,
 }) => {
-  const currentUser = getCurrentUser();
   const [selectedFarmIds, setSelectedFarmIds] = useState<string[]>([]);
   const [initialFarmIds, setInitialFarmIds] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
@@ -53,18 +51,21 @@ export const AssignFarmToManagerModal: React.FC<AssignFarmToManagerModalProps> =
     );
   };
 
-  const filteredFarms = farms
-    .filter(
-      (f) =>
-        matchVietnamese(f.farmName, search) ||
-        matchVietnamese(f.address, search)
-    )
-    .sort((a, b) => {
-      // Trại đã được phân công cho manager này lên trên cùng
-      const aAssigned = initialFarmIds.includes(a.farmId) ? 0 : 1;
-      const bAssigned = initialFarmIds.includes(b.farmId) ? 0 : 1;
-      return aAssigned - bAssigned;
-    });
+  const query = search.trim();
+  const filteredFarms = (
+    query
+      ? farms.filter(
+        (f) =>
+          matchVietnamese(f.farmName, query) ||
+          matchVietnamese(f.address, query)
+      )
+      : [...farms]
+  ).sort((a, b) => {
+    // Trại đã được phân công cho manager này lên trên cùng
+    const aAssigned = initialFarmIds.includes(a.farmId) ? 0 : 1;
+    const bAssigned = initialFarmIds.includes(b.farmId) ? 0 : 1;
+    return aAssigned - bAssigned;
+  });
 
   const handleSave = async () => {
     try {
@@ -73,7 +74,7 @@ export const AssignFarmToManagerModal: React.FC<AssignFarmToManagerModalProps> =
 
       // Find farms to assign to this manager
       const toAssign = selectedFarmIds.filter((id) => !initialFarmIds.includes(id));
-      // Find farms to unassign from this manager (reassign to current admin)
+      // Find farms to unassign from this manager via dedicated revoke endpoint
       const toUnassign = initialFarmIds.filter((id) => !selectedFarmIds.includes(id));
 
       for (const farmId of toAssign) {
@@ -81,10 +82,7 @@ export const AssignFarmToManagerModal: React.FC<AssignFarmToManagerModalProps> =
       }
 
       for (const farmId of toUnassign) {
-        const adminId = currentUser?.userId || currentUser?.id;
-        if (adminId) {
-          await assignFarmManager(farmId, adminId);
-        }
+        await revokeFarmManager(farmId);
       }
 
       await onSuccess();
@@ -97,8 +95,8 @@ export const AssignFarmToManagerModal: React.FC<AssignFarmToManagerModalProps> =
   };
 
   return (
-    <div style={{ zIndex }} className="fixed inset-0 flex items-center justify-center p-4 bg-[#03161e]/85 backdrop-blur-md animate-fadeIn">
-      <div className="w-full max-w-lg overflow-hidden rounded-3xl border border-[var(--panel-border-strong)] bg-[var(--panel-bg-dark)] shadow-2xl text-left flex flex-col max-h-[85vh]">
+    <div style={{ zIndex }} className="fixed inset-x-0 bottom-0 top-14 sm:top-16 flex items-center justify-center p-4 bg-[#03161e]/85 backdrop-blur-md animate-fadeIn">
+      <div className="w-full max-w-lg overflow-hidden rounded-3xl border border-[var(--panel-border-strong)] bg-[var(--panel-bg-dark)] shadow-2xl text-left flex flex-col max-h-full">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[var(--divider)] px-6 py-4 bg-[var(--panel-bg-dark)]">
           <div className="flex items-center gap-2.5">
@@ -188,19 +186,17 @@ export const AssignFarmToManagerModal: React.FC<AssignFarmToManagerModalProps> =
                 <div
                   key={farm.farmId}
                   onClick={() => toggleFarm(farm.farmId)}
-                  className={`p-3.5 rounded-2xl border transition cursor-pointer flex items-center justify-between gap-3 ${
-                    isChecked
+                  className={`p-3.5 rounded-2xl border transition cursor-pointer flex items-center justify-between gap-3 ${isChecked
                       ? "bg-purple-500/15 border-purple-500/40 text-white shadow-md shadow-purple-500/10"
                       : "bg-[var(--panel-bg)] border-[var(--panel-border)] text-[var(--text-primary)] hover:border-purple-400/30"
-                  }`}
+                    }`}
                 >
                   <div className="flex items-start gap-3">
                     <div
-                      className={`h-5 w-5 mt-0.5 rounded-md border flex items-center justify-center transition shrink-0 ${
-                        isChecked
+                      className={`h-5 w-5 mt-0.5 rounded-md border flex items-center justify-center transition shrink-0 ${isChecked
                           ? "border-purple-400 bg-purple-500 text-white"
                           : "border-[var(--panel-border)] bg-[var(--panel-bg-dark)]"
-                      }`}
+                        }`}
                     >
                       {isChecked && <Check size={13} strokeWidth={3} />}
                     </div>

@@ -68,9 +68,20 @@ export const PondFormModal: React.FC<PondFormModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const currentUser = getCurrentUser();
-    const isManager = currentUser?.role?.toUpperCase() === "MANAGER";
+    const role = currentUser?.role?.toUpperCase();
+    const isManager = role === "MANAGER";
+    const isAdmin = role === "ADMIN";
+    const selectedFarm = farmId ? farms.find((f) => f.farmId === farmId) : undefined;
     if (isManager && !farmId) {
       setErrorMsg("Quản lý bắt buộc phải chọn trang trại phụ trách cho vuông nuôi.");
+      return;
+    }
+    if (!isEditing && isAdmin && selectedFarm && !selectedFarm.ownerId) {
+      setErrorMsg("Trại nuôi này chưa được phân công Quản lý. Vui lòng phân công Quản lý trước khi tạo vuông nuôi thuộc trại.");
+      return;
+    }
+    if (isEditing && initialData?.farmId && farmId && farmId !== initialData.farmId) {
+      setErrorMsg("Vuông nuôi đã thuộc một trang trại khác. Vui lòng gỡ khỏi trại cũ trước khi gán sang trại mới.");
       return;
     }
     if (pondName.trim().length < 2 || pondName.trim().length > 100) {
@@ -97,12 +108,18 @@ export const PondFormModal: React.FC<PondFormModalProps> = ({
     try {
       setSubmitting(true);
       setErrorMsg("");
+      const farmPayload = farmId
+        ? { farmId }
+        : isEditing && initialData?.farmId && !isManager
+          ? { farmId: null }
+          : {};
       await onSubmit({
         pondName: pondName.trim(),
         areaM2: Number(areaM2),
         depthM: Number(depthM),
         shrimpDensity: Number(shrimpDensity),
-        ...(farmId ? { farmId } : {}),
+        ...farmPayload,
+        ...(!isEditing && isAdmin && selectedFarm?.ownerId ? { userId: selectedFarm.ownerId } : {}),
         ...(location.trim() ? { location: location.trim() } : {}),
         ...(capacity !== "" ? { capacity: Number(capacity) } : {}),
         ...(status ? { status } : {}),
@@ -116,8 +133,8 @@ export const PondFormModal: React.FC<PondFormModalProps> = ({
   };
 
   return (
-    <div style={{ zIndex }} className="fixed inset-0 flex items-center justify-center p-4 bg-[#03161e]/85 animate-fadeIn">
-      <div className="w-full max-w-xl overflow-hidden rounded-3xl border border-[var(--panel-border-strong)] bg-[#07242e]/98 shadow-[0_20px_60px_rgba(0,0,0,0.8),0_0_30px_rgba(45,212,195,0.15)] text-left flex flex-col">
+    <div style={{ zIndex }} className="fixed inset-x-0 bottom-0 top-14 sm:top-16 flex items-center justify-center p-4 bg-[#03161e]/85 animate-fadeIn">
+      <div className="w-full max-w-xl max-h-full overflow-y-auto rounded-3xl border border-[var(--panel-border-strong)] bg-[#07242e]/98 shadow-[0_20px_60px_rgba(0,0,0,0.8),0_0_30px_rgba(45,212,195,0.15)] text-left flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[var(--divider)] px-6 py-4 bg-[#051c24]">
           <div className="flex items-center gap-2.5">
@@ -177,13 +194,25 @@ export const PondFormModal: React.FC<PondFormModalProps> = ({
               <Dropdown
                 value={farmId}
                 options={[
-                  { label: "-- Không chọn / Trại riêng --", value: "" },
-                  ...farms.map((f) => ({
-                    label: f.farmName,
-                    description: f.address || undefined,
-                    badge: f.pondCount !== undefined ? `${f.pondCount} ao` : undefined,
-                    value: f.farmId,
-                  })),
+                  ...(getCurrentUser()?.role?.toUpperCase() === "MANAGER"
+                    ? []
+                    : [{ label: "-- Không chọn / Trại riêng --", value: "" }]),
+                  ...farms.map((f) => {
+                    const isLockedByExistingFarm = Boolean(
+                      isEditing && initialData?.farmId && f.farmId !== initialData.farmId,
+                    );
+                    return {
+                      label: f.farmName,
+                      description: f.address || undefined,
+                      badge: isLockedByExistingFarm
+                        ? "Cần gỡ trại cũ"
+                        : f.pondCount !== undefined
+                          ? `${f.pondCount} ao`
+                          : undefined,
+                      value: f.farmId,
+                      disabled: isLockedByExistingFarm,
+                    };
+                  }),
                 ]}
                 onChange={setFarmId}
                 icon={<Building2 size={15} className="text-purple-400" />}

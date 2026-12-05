@@ -62,8 +62,8 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   const style = getVariantStyles();
 
   return (
-    <div style={{ zIndex }} className="fixed inset-0 flex items-center justify-center p-4 bg-[#03161e]/85 animate-fadeIn">
-      <div className="w-full max-w-md rounded-2xl border border-[var(--panel-border-strong)] bg-[var(--panel-bg-dark)] p-6 shadow-2xl text-left flex flex-col gap-4 relative overflow-hidden backdrop-blur-xl">
+    <div style={{ zIndex }} className="fixed inset-x-0 bottom-0 top-14 sm:top-16 flex items-center justify-center p-4 bg-[#03161e]/85 animate-fadeIn">
+      <div className="w-full max-w-md max-h-full overflow-y-auto rounded-2xl border border-[var(--panel-border-strong)] bg-[var(--panel-bg-dark)] p-6 shadow-2xl text-left flex flex-col gap-4 relative backdrop-blur-xl">
         {/* Header Icon + Close */}
         <div className="flex items-start justify-between">
           <div className={`flex h-12 w-12 items-center justify-center rounded-2xl border ${style.iconBg} shadow-md`}>

@@ -102,8 +102,8 @@ export const FarmFormModal: React.FC<FarmFormModalProps> = ({
   };
 
   return (
-    <div style={{ zIndex }} className="fixed inset-0 flex items-center justify-center p-4 bg-[#03161e]/85 backdrop-blur-md animate-fadeIn">
-      <div className="w-full max-w-lg rounded-3xl border border-[var(--panel-border-strong)] bg-[var(--panel-bg-dark)] p-6 sm:p-7 shadow-2xl text-left flex flex-col gap-5 relative">
+    <div style={{ zIndex }} className="fixed inset-x-0 bottom-0 top-14 sm:top-16 flex items-center justify-center p-4 bg-[#03161e]/85 backdrop-blur-md animate-fadeIn">
+      <div className="w-full max-w-lg rounded-3xl border border-[var(--panel-border-strong)] bg-[var(--panel-bg-dark)] p-6 sm:p-7 shadow-2xl text-left flex flex-col gap-5 relative max-h-full overflow-y-auto">
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-[var(--divider)]">
           <div className="flex items-center gap-3">

@@ -23,6 +23,7 @@ export const usePondAlerts = (pondId: string) => {
         }
 
         let cancelled = false;
+        let hasLoaded = false;
         let requestVersion = 0;
         let activeController: AbortController | null = null;
 
@@ -33,7 +34,7 @@ export const usePondAlerts = (pondId: string) => {
             }
         };
 
-        const fetchAlerts = async () => {
+        const fetchAlerts = async ({ silent = false }: { silent?: boolean } = {}) => {
             if (cancelled || isPondRevoked(pondId)) return;
 
             const requestId = ++requestVersion;
@@ -42,23 +43,28 @@ export const usePondAlerts = (pondId: string) => {
             activeController = controller;
 
             try {
-                setError(null);
-                setAlerts([]);
-                setLoading(true);
+                if (!silent) {
+                    setError(null);
+                    setAlerts([]);
+                    setLoading(true);
+                }
 
                 const data = await getAlertPondById(pondId, { signal: controller.signal });
 
                 if (!cancelled && requestId === requestVersion && !isPondRevoked(pondId)) {
+                    hasLoaded = true;
+                    setError(null);
                     setAlerts(data);
                 }
             } catch (err) {
                 if (isAbortError(err) || controller.signal.aborted) return;
                 console.error("Lỗi lấy cảnh báo của ao:", err);
                 if (!cancelled && requestId === requestVersion) {
-                    setAlerts([]);
+                    const isRevoked = isPondResourceRevocationError(err, "http");
                     const message = getErrorMessage(err, "Không thể tải cảnh báo ao.");
+                    setAlerts([]);
                     setError(message);
-                    if (isPondResourceRevocationError(err, "http")) {
+                    if (isRevoked) {
                         reportRevokedPond(pondId, message);
                     }
                 }
@@ -72,13 +78,14 @@ export const usePondAlerts = (pondId: string) => {
         const onAlertsUpdate = (event: Event) => {
             const detail = (event as CustomEvent<{ pondId?: string }>).detail;
             if ((!detail?.pondId || detail.pondId === pondId) && !isPondRevoked(pondId)) {
-                void fetchAlerts();
+                void fetchAlerts({ silent: hasLoaded });
             }
         };
 
         const handlePondRevoked = (event: Event) => {
             const detail = (event as CustomEvent<{ pondId?: string; message?: string }>).detail;
             if (detail?.pondId !== pondId) return;
+            hasLoaded = false;
             requestVersion += 1;
             abortCurrent();
             setAlerts([]);
@@ -87,6 +94,7 @@ export const usePondAlerts = (pondId: string) => {
         };
 
         const handleAuthCleared = () => {
+            hasLoaded = false;
             requestVersion += 1;
             abortCurrent();
             setAlerts([]);

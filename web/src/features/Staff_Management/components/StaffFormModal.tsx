@@ -111,8 +111,8 @@ export const StaffFormModal: React.FC<StaffFormModalProps> = ({
   };
 
   return (
-    <div style={{ zIndex }} className="fixed inset-0 flex items-center justify-center p-4 bg-[#03161e]/85 animate-fadeIn">
-      <div className="w-full max-w-[500px] rounded-[24px] border border-[#134958] bg-[#07242e] shadow-[0_25px_60px_rgba(0,0,0,0.85)] text-left flex flex-col overflow-hidden">
+    <div style={{ zIndex }} className="fixed inset-x-0 bottom-0 top-14 sm:top-16 flex items-center justify-center p-4 bg-[#03161e]/85 animate-fadeIn">
+      <div className="w-full max-w-[500px] max-h-full overflow-y-auto rounded-[24px] border border-[#134958] bg-[#07242e] shadow-[0_25px_60px_rgba(0,0,0,0.85)] text-left flex flex-col">
         {/* Header */}
         <div className="flex items-start justify-between px-6 pt-5 pb-4 border-b border-cyan-900/30 shrink-0">
           <div className="flex items-center gap-3">

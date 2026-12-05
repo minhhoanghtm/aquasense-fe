@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useMemo } from "react";
 import {
   X,
   Waves,
@@ -6,14 +6,29 @@ import {
   Calendar,
   AlertCircle,
   Loader2,
-  ArrowUpRight,
   ExternalLink,
   RefreshCw,
+  Plus,
+  Trash2,
+  Unlink,
+  CheckCircle2,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { Farm } from "../../../types/Farm";
 import type { Pond } from "../../../types/Pond";
-import { getFarmPonds } from "../../../services/farmApi";
+import { getFarmPonds, getFarms } from "../../../services/farmApi";
+import {
+  createPond,
+  deletePond,
+  getAllPondsPage,
+  updatePond,
+  type CreatePondPayload,
+} from "../../../services/pondApi";
+import { getCurrentUser } from "../../../services/authApi";
+import { invalidatePondsCache } from "../../../hooks/usePonds";
+import Dropdown from "../../../components/Dropdown";
+import { ConfirmModal } from "../../../components/ConfirmModal";
+import { PondFormModal } from "../../Ponds/components/PondFormModal";
 import { formatVietnamDate } from "../../../utils/date";
 import { useModalZIndex } from "../../../utils/modalStack";
 
@@ -21,43 +36,204 @@ interface FarmPondsModalProps {
   isOpen: boolean;
   onClose: () => void;
   farm: Farm | null;
+  onUpdated?: () => Promise<void> | void;
 }
 
 export const FarmPondsModal: React.FC<FarmPondsModalProps> = ({
   isOpen,
   onClose,
   farm,
+  onUpdated,
 }) => {
   const [ponds, setPonds] = useState<Pond[]>([]);
+  const [availablePonds, setAvailablePonds] = useState<Pond[]>([]);
+  const [farmNameMap, setFarmNameMap] = useState<Record<string, string>>({});
+  const [selectedPondToAdd, setSelectedPondToAdd] = useState("");
   const [loading, setLoading] = useState(false);
+  const [mutating, setMutating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{ text: string; type: "success" | "error" } | null>(null);
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [confirmAction, setConfirmAction] = useState<{
+    isOpen: boolean;
+    mode: "detach" | "delete";
+    pond: Pond | null;
+    loading: boolean;
+  }>({ isOpen: false, mode: "detach", pond: null, loading: false });
+
+  const role = getCurrentUser()?.role?.toUpperCase();
+  const isAdmin = role === "ADMIN";
+  const isManager = role === "MANAGER";
+  const canManage = isAdmin || isManager;
+  const requiresManagerForAdmin = isAdmin && Boolean(farm && !farm.ownerId);
 
   const fetchPonds = useCallback(async () => {
     if (!farm) return;
     setLoading(true);
     setError(null);
     try {
-      const data = await getFarmPonds(farm.farmId);
-      setPonds(data);
-    } catch (err: any) {
-      setError(err?.message || "Không thể tải danh sách vuông nuôi của trại này.");
+      const [farmPondsData, allPondsPage, farmsPage] = await Promise.all([
+        getFarmPonds(farm.farmId),
+        canManage ? getAllPondsPage().catch(() => null) : Promise.resolve(null),
+        canManage ? getFarms({ limit: 100 }).catch(() => null) : Promise.resolve(null),
+      ]);
+      const nextFarmNameMap: Record<string, string> = { [farm.farmId]: farm.farmName };
+      for (const item of farmsPage?.data ?? []) {
+        if (item.farmId && item.farmName) {
+          nextFarmNameMap[item.farmId] = item.farmName;
+        }
+      }
+      setFarmNameMap(nextFarmNameMap);
+      setPonds(farmPondsData);
+      if (allPondsPage?.data) {
+        setAvailablePonds(
+          allPondsPage.data.filter((p) => p.farmId !== farm.farmId),
+        );
+      } else {
+        setAvailablePonds([]);
+      }
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Không thể tải danh sách vuông nuôi của trại này.");
     } finally {
       setLoading(false);
     }
-  }, [farm]);
+  }, [farm, canManage]);
 
   useEffect(() => {
     if (isOpen && farm) {
+      setSelectedPondToAdd("");
+      setFeedback(null);
       fetchPonds();
     } else {
       setPonds([]);
+      setAvailablePonds([]);
+      setFarmNameMap({});
+      setSelectedPondToAdd("");
       setError(null);
+      setFeedback(null);
+      setIsCreateOpen(false);
+      setConfirmAction({ isOpen: false, mode: "detach", pond: null, loading: false });
     }
   }, [isOpen, farm, fetchPonds]);
 
   const zIndex = useModalZIndex(isOpen, 100);
 
+  const freePondCount = useMemo(
+    () => availablePonds.filter((p) => !p.farmId).length,
+    [availablePonds],
+  );
+
+  const candidateOptions = useMemo(() => {
+    const sorted = [...availablePonds].sort((a, b) => {
+      const aAssigned = a.farmId ? 1 : 0;
+      const bAssigned = b.farmId ? 1 : 0;
+      return aAssigned - bAssigned;
+    });
+
+    return sorted
+      .map((p) => {
+        const id = p.pondId || p.id || "";
+        const label = p.pondName || p.name || "Ao nuôi";
+        const isAssignedElsewhere = Boolean(p.farmId);
+        const currentFarm =
+          p.farm?.farmName ||
+          p.farmName ||
+          (p.farmId ? farmNameMap[p.farmId] : undefined) ||
+          "trang trại khác";
+        return {
+          value: id,
+          label,
+          disabled: isAssignedElsewhere,
+          badge: isAssignedElsewhere ? "Đã có trại" : undefined,
+          description: isAssignedElsewhere
+            ? `Đã thuộc: ${currentFarm} (gỡ khỏi trại cũ trước)`
+            : "Chưa thuộc trại nào — có thể gán",
+        };
+      })
+      .filter((o) => Boolean(o.value));
+  }, [availablePonds, farmNameMap]);
+
+  const selectedCandidate = useMemo(
+    () => availablePonds.find((p) => (p.pondId || p.id) === selectedPondToAdd),
+    [availablePonds, selectedPondToAdd],
+  );
+
   if (!isOpen || !farm) return null;
+
+  const notifyAfterMutation = async (text: string) => {
+    setFeedback({ text, type: "success" });
+    invalidatePondsCache();
+    await Promise.all([fetchPonds(), Promise.resolve(onUpdated?.())]);
+  };
+
+  const handleAssignExistingPond = async () => {
+    if (!selectedPondToAdd || requiresManagerForAdmin) return;
+    const target = availablePonds.find((p) => (p.pondId || p.id) === selectedPondToAdd);
+    if (target?.farmId && target.farmId !== farm.farmId) {
+      const currentFarm =
+        target.farm?.farmName ||
+        target.farmName ||
+        farmNameMap[target.farmId] ||
+        "trang trại khác";
+      setFeedback({
+        text: `Không thể gán: Vuông "${target.pondName || target.name || "này"}" đã thuộc ${currentFarm}. Vui lòng gỡ khỏi trại cũ trước khi gán.`,
+        type: "error",
+      });
+      return;
+    }
+
+    try {
+      setMutating(true);
+      setFeedback(null);
+      await updatePond(selectedPondToAdd, { farmId: farm.farmId });
+      setSelectedPondToAdd("");
+      await notifyAfterMutation(
+        `Đã thêm vuông "${target?.pondName || target?.name || "ao nuôi"}" vào trại ${farm.farmName}!`,
+      );
+    } catch (err: unknown) {
+      setFeedback({
+        text: err instanceof Error ? err.message : "Không thể thêm vuông nuôi vào trại.",
+        type: "error",
+      });
+    } finally {
+      setMutating(false);
+    }
+  };
+
+  const handleCreatePondInFarm = async (payload: CreatePondPayload) => {
+    await createPond({
+      ...payload,
+      farmId: farm.farmId,
+      ...(isAdmin && farm.ownerId ? { userId: farm.ownerId } : {}),
+    });
+    await notifyAfterMutation(`Đã tạo vuông nuôi "${payload.pondName}" trong trại ${farm.farmName}!`);
+  };
+
+  const handleConfirmPondAction = async () => {
+    if (!confirmAction.pond) return;
+    const pondId = confirmAction.pond.pondId || confirmAction.pond.id;
+    const pondLabel = confirmAction.pond.pondName || confirmAction.pond.name || "vuông nuôi";
+    if (!pondId) return;
+
+    setConfirmAction((prev) => ({ ...prev, loading: true }));
+    try {
+      if (confirmAction.mode === "detach") {
+        await updatePond(pondId, { farmId: null });
+        setConfirmAction({ isOpen: false, mode: "detach", pond: null, loading: false });
+        await notifyAfterMutation(`Đã gỡ "${pondLabel}" khỏi trại ${farm.farmName}!`);
+      } else {
+        await deletePond(pondId);
+        setConfirmAction({ isOpen: false, mode: "delete", pond: null, loading: false });
+        await notifyAfterMutation(`Đã xóa vuông nuôi "${pondLabel}" thành công!`);
+      }
+    } catch (err: unknown) {
+      setFeedback({
+        text: err instanceof Error ? err.message : "Thao tác với vuông nuôi thất bại.",
+        type: "error",
+      });
+      setConfirmAction((prev) => ({ ...prev, loading: false }));
+    }
+  };
 
   const getStatusBadge = (status?: string) => {
     switch (status) {
@@ -87,8 +263,8 @@ export const FarmPondsModal: React.FC<FarmPondsModalProps> = ({
   };
 
   return (
-    <div style={{ zIndex }} className="fixed inset-0 flex items-center justify-center p-4 bg-[#03161e]/85 backdrop-blur-md animate-fadeIn">
-      <div className="w-full max-w-3xl overflow-hidden rounded-3xl border border-[var(--panel-border-strong)] bg-[#07242e]/98 shadow-[0_20px_60px_rgba(0,0,0,0.8),0_0_30px_rgba(45,212,195,0.15)] text-left flex flex-col max-h-[88vh]">
+    <div style={{ zIndex }} className="fixed inset-x-0 bottom-0 top-14 sm:top-16 flex items-center justify-center p-4 bg-[#03161e]/85 backdrop-blur-md animate-fadeIn">
+      <div className="w-full max-w-3xl overflow-hidden rounded-3xl border border-[var(--panel-border-strong)] bg-[#07242e]/98 shadow-[0_20px_60px_rgba(0,0,0,0.8),0_0_30px_rgba(45,212,195,0.15)] text-left flex flex-col max-h-full">
         {/* Header - Edge-to-edge */}
         <div className="flex items-center justify-between border-b border-[var(--divider)] px-6 py-4 bg-[#051c24]">
           <div className="flex items-center gap-3">
@@ -127,6 +303,73 @@ export const FarmPondsModal: React.FC<FarmPondsModalProps> = ({
 
         {/* Content body - distinct scroll container with inner padding */}
         <div className="flex-1 overflow-y-auto custom-scrollbar p-6 space-y-4">
+          {feedback && (
+            <div
+              className={`p-3 rounded-xl border text-xs flex items-center gap-2 ${
+                feedback.type === "success"
+                  ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
+                  : "bg-rose-500/10 border-rose-500/30 text-rose-300"
+              }`}
+            >
+              {feedback.type === "success" ? (
+                <CheckCircle2 size={15} className="shrink-0" />
+              ) : (
+                <AlertCircle size={15} className="shrink-0" />
+              )}
+              <span>{feedback.text}</span>
+            </div>
+          )}
+
+          {canManage && (
+            <div className="rounded-2xl border border-cyan-900/70 bg-[#051d27] p-4 space-y-3">
+              {requiresManagerForAdmin && (
+                <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs flex items-start gap-2">
+                  <AlertCircle size={15} className="shrink-0 mt-0.5 text-amber-400" />
+                  <span>
+                    Trại nuôi này chưa được phân công Quản lý phụ trách. Hãy phân công Quản lý cho trại trước khi thêm hoặc chuyển vuông nuôi vào đây.
+                  </span>
+                </div>
+              )}
+
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+                <div className="flex-1 min-w-0">
+                  <Dropdown
+                    value={selectedPondToAdd}
+                    options={candidateOptions}
+                    onChange={setSelectedPondToAdd}
+                    placeholder={
+                      freePondCount > 0
+                        ? "Chọn vuông nuôi chưa thuộc trại để gán..."
+                        : "Không có vuông nuôi trống (chưa thuộc trại nào)"
+                    }
+                    searchPlaceholder="Tìm vuông nuôi..."
+                    disabled={requiresManagerForAdmin || mutating || candidateOptions.length === 0}
+                  />
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleAssignExistingPond}
+                    disabled={!selectedPondToAdd || Boolean(selectedCandidate?.farmId) || requiresManagerForAdmin || mutating}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-200 border border-cyan-500/30 text-xs font-semibold transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                  >
+                    <Plus size={14} />
+                    <span>Gán vào trại</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsCreateOpen(true)}
+                    disabled={requiresManagerForAdmin || mutating}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-[#2dd4c3] to-[#159d96] text-[#041920] text-xs font-bold hover:brightness-110 transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                  >
+                    <Plus size={14} />
+                    <span>Tạo vuông mới</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
           {loading ? (
             <div className="flex flex-col items-center justify-center py-14 text-[var(--text-muted)] gap-3">
               <Loader2 size={28} className="animate-spin text-teal-400" />
@@ -138,7 +381,7 @@ export const FarmPondsModal: React.FC<FarmPondsModalProps> = ({
               <span>{error}</span>
             </div>
           ) : ponds.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
+            <div className="flex flex-col items-center justify-center py-10 text-center">
               <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/5 border border-white/10 text-[var(--text-muted)] mb-3">
                 <Waves size={26} />
               </div>
@@ -146,15 +389,8 @@ export const FarmPondsModal: React.FC<FarmPondsModalProps> = ({
                 Chưa có vuông nuôi nào
               </h4>
               <p className="text-xs text-[var(--text-muted)] max-w-sm mt-1 leading-relaxed">
-                Trại nuôi này hiện chưa có vuông nuôi nào trực thuộc. Bạn có thể tạo vuông nuôi mới và gán vào trại này tại trang Quản lý vuông nuôi.
+                Trại nuôi này hiện chưa có vuông nuôi nào trực thuộc. Bạn có thể chọn vuông nuôi có sẵn hoặc tạo vuông nuôi mới ở thanh công cụ phía trên.
               </p>
-              <Link
-                to="/monitoring"
-                className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-teal-500/15 hover:bg-teal-500/25 text-teal-300 border border-teal-500/30 text-xs font-semibold transition"
-              >
-                <span>Đến Quản lý vuông nuôi</span>
-                <ArrowUpRight size={14} />
-              </Link>
             </div>
           ) : (
             <div className="space-y-3.5">
@@ -163,7 +399,8 @@ export const FarmPondsModal: React.FC<FarmPondsModalProps> = ({
                   Tổng cộng: <strong className="text-white font-semibold">{ponds.length}</strong> vuông nuôi
                 </span>
                 <Link
-                  to="/monitoring"
+                  to={`/monitoring?farmId=${encodeURIComponent(farm.farmId)}`}
+                  onClick={onClose}
                   className="inline-flex items-center gap-1 text-teal-400 hover:text-teal-300 font-medium"
                 >
                   <span>Mở bảng giám sát vuông nuôi</span>
@@ -228,9 +465,49 @@ export const FarmPondsModal: React.FC<FarmPondsModalProps> = ({
                         </div>
                       </div>
 
-                      {pond.location && (
-                        <div className="text-[11px] text-[var(--text-muted)] border-t border-cyan-900/40 pt-2 truncate">
-                          Vị trí: {pond.location}
+                      {(pond.location || canManage) && (
+                        <div className="border-t border-cyan-900/40 pt-2.5 flex items-center justify-between gap-2">
+                          <span className="text-[11px] text-[var(--text-muted)] truncate">
+                            {pond.location ? `Vị trí: ${pond.location}` : ""}
+                          </span>
+                          {canManage && (
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {isAdmin && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setConfirmAction({
+                                      isOpen: true,
+                                      mode: "detach",
+                                      pond,
+                                      loading: false,
+                                    })
+                                  }
+                                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 text-[11px] font-medium transition cursor-pointer"
+                                  title="Gỡ vuông nuôi ra khỏi trại này"
+                                >
+                                  <Unlink size={12} />
+                                  <span>Gỡ</span>
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setConfirmAction({
+                                    isOpen: true,
+                                    mode: "delete",
+                                    pond,
+                                    loading: false,
+                                  })
+                                }
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 text-[11px] font-medium transition cursor-pointer"
+                                title="Xóa vuông nuôi khỏi hệ thống"
+                              >
+                                <Trash2 size={12} />
+                                <span>Xóa</span>
+                              </button>
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>
@@ -252,6 +529,39 @@ export const FarmPondsModal: React.FC<FarmPondsModalProps> = ({
           </button>
         </div>
       </div>
+
+      <PondFormModal
+        isOpen={isCreateOpen}
+        onClose={() => setIsCreateOpen(false)}
+        onSubmit={handleCreatePondInFarm}
+        farms={[farm]}
+      />
+
+      <ConfirmModal
+        isOpen={confirmAction.isOpen}
+        onClose={() => setConfirmAction({ isOpen: false, mode: "detach", pond: null, loading: false })}
+        onConfirm={handleConfirmPondAction}
+        title={confirmAction.mode === "detach" ? "Gỡ vuông nuôi khỏi trại" : "Xóa vuông nuôi"}
+        description={
+          confirmAction.mode === "detach" ? (
+            <span>
+              Bạn có muốn gỡ vuông nuôi{" "}
+              <strong className="text-white">{confirmAction.pond?.pondName || confirmAction.pond?.name}</strong>{" "}
+              khỏi trại <strong className="text-teal-300">{farm.farmName}</strong> không? (Vuông nuôi vẫn được giữ lại trong hệ thống ở trạng thái chưa thuộc trại.)
+            </span>
+          ) : (
+            <span>
+              Bạn có chắc chắn muốn xóa vĩnh viễn vuông nuôi{" "}
+              <strong className="text-white">{confirmAction.pond?.pondName || confirmAction.pond?.name}</strong>{" "}
+              khỏi hệ thống không? Hành động này không thể hoàn tác.
+            </span>
+          )
+        }
+        confirmText={confirmAction.mode === "detach" ? "Gỡ khỏi trại" : "Xóa vuông nuôi"}
+        cancelText="Hủy bỏ"
+        variant={confirmAction.mode === "detach" ? "warning" : "danger"}
+        loading={confirmAction.loading}
+      />
     </div>
   );
 };

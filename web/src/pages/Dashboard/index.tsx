@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Building2, RefreshCw, Waves } from "lucide-react";
+import { Building2, Cpu, RefreshCw, Waves } from "lucide-react";
 import Title from "../../components/Title";
 import WaterQualityGrid from "../../features/Dashboard/components/WaterQualityGrid";
 import WaterQualityChart from "../../features/Dashboard/components/WaterQualityChart";
@@ -15,12 +15,15 @@ import { usePondAlerts } from "../../hooks/usePondAlerts";
 import { useTelemetryRealtime } from "../../hooks/useTelemetryRealtime";
 import { getCurrentUser } from "../../services/authApi";
 import { isPondRevoked, SELECTED_POND_STORAGE_KEY } from "../../services/pondAccessControl";
+import { getPondConnectionStatus } from "../../utils/deviceConnection";
 
 const Dashboard = () => {
   useDocumentTitle("Tổng quan");
 
   const [selectedPondId, setSelectedPondId] = useState("");
-  const { ponds, infoPond, allAlerts, loading: pondsLoading, error: pondsError, alertsError: allAlertsError } = usePonds();
+  const { ponds, infoPond, hasDeviceMetadata, allAlerts, loading: pondsLoading, error: pondsError, alertsError: allAlertsError } = usePonds({
+    includeDevices: true,
+  });
   const currentUser = getCurrentUser();
   const isAdmin = currentUser?.role?.toUpperCase() === "ADMIN";
   const { pond, device, devices, loading: pondLoading, error: pondError } = usePond(selectedPondId);
@@ -53,61 +56,94 @@ const Dashboard = () => {
     });
 }, [alerts, allAlerts, alertsLoading, alertsError, allAlertsError, pondError, ponds, pondsLoading, selectedPondId, pond]);
 
-// Lọc và sắp xếp 4 ao nuôi tiêu biểu: ưu tiên trạng thái đặc biệt (cảnh báo nguy hiểm / cảnh báo vàng / trạng thái khác thường) hoặc cập nhật gần nhất
-const dashboardPonds = useMemo(() => {
+// Chỉ hiển thị các ao đang kết nối (có ít nhất 1 thiết bị ONLINE) và ưu tiên ao vượt ngưỡng, có cảnh báo, hoặc trạng thái bất thường
+const connectedPonds = useMemo(() => {
   if (!ponds || ponds.length === 0) return [];
+  if (!hasDeviceMetadata) return ponds;
 
-  const getPondAlertScore = (p: typeof ponds[0]) => {
+  return ponds.filter((p) => {
     const pId = p.id || p.pondId;
-    const pondAlerts = allAlerts.filter(
-      (a) => a.pondId === pId && a.status?.toUpperCase() !== "RESOLVED"
+    const matched = infoPond.find((item) => (item.id || item.pondId) === pId);
+    const pondDevices = (matched?.devices && matched.devices.length > 0 ? matched.devices : p.devices) ?? [];
+    return getPondConnectionStatus(pondDevices).status === "ONLINE";
+  });
+}, [ponds, infoPond, hasDeviceMetadata]);
+
+const connectedSorted = useMemo(() => {
+  if (connectedPonds.length === 0) return [];
+
+  const getPondAlertScore = (p: typeof connectedPonds[0]) => {
+    const pId = p.id || p.pondId;
+    const activeAlerts = allAlerts.filter(
+      (a) => a.pondId === pId && a.status?.toUpperCase() !== "RESOLVED",
     );
-    if (pondAlerts.some((a) => a.alertLevel === "CRITICAL" || a.alertLevel === "DANGER" || a.level === "CRITICAL" || a.level === "DANGER")) {
-      return 1000;
-    }
-    if (pondAlerts.some((a) => a.alertLevel === "WARNING" || a.level === "WARNING")) {
-      return 500;
-    }
-    if (p.status?.toUpperCase() === "HARVESTED") return 200;
-    return 0;
+
+    let score = 0;
+    const hasCritical = activeAlerts.some(
+      (a) => a.alertLevel === "CRITICAL" || a.alertLevel === "DANGER" || a.level === "CRITICAL" || a.level === "DANGER",
+    );
+    const hasWarning = activeAlerts.some(
+      (a) => a.alertLevel === "WARNING" || a.level === "WARNING",
+    );
+    const hasThresholdBreach = activeAlerts.some((a) => {
+      const metric = (a.metricName || "").toLowerCase();
+      return Boolean(metric) && metric !== "device_status";
+    });
+
+    if (hasCritical) score += 2000;
+    else if (hasWarning) score += 1000;
+    else if (activeAlerts.length > 0) score += 400;
+
+    if (hasThresholdBreach) score += 300;
+    score += Math.min(activeAlerts.length, 20) * 10;
+
+    if (p.status?.toUpperCase() !== "ACTIVE") score += 200;
+
+    return score;
   };
 
-  const getPondTime = (p: typeof ponds[0]) => {
+  const getPondTime = (p: typeof connectedPonds[0]) => {
     const t = p.updatedAt || p.createdAt;
     return t ? new Date(t).getTime() : 0;
   };
 
-  const sorted = [...ponds].sort((a, b) => {
+  return [...connectedPonds].sort((a, b) => {
     const scoreDiff = getPondAlertScore(b) - getPondAlertScore(a);
     if (scoreDiff !== 0) return scoreDiff;
     return getPondTime(b) - getPondTime(a);
   });
+}, [connectedPonds, allAlerts]);
 
-  const top4 = sorted.slice(0, 4);
+const dashboardPonds = useMemo(() => {
+  if (connectedSorted.length === 0) return [];
 
-  // Nếu người dùng đang chọn 1 ao cụ thể và ao đó không nằm trong top 4,
+  const top4 = connectedSorted.slice(0, 4);
+
+  // Nếu người dùng đang chọn 1 ao kết nối cụ thể và ao đó không nằm trong top 4,
   // giữ ao đó ở vị trí thứ 4 để người dùng luôn thấy thẻ của ao đang hiển thị biểu đồ
   if (selectedPondId && !top4.some((p) => (p.id || p.pondId) === selectedPondId)) {
-    const activePond = ponds.find((p) => (p.id || p.pondId) === selectedPondId);
+    const activePond = connectedSorted.find((p) => (p.id || p.pondId) === selectedPondId);
     if (activePond) {
       top4[3] = activePond;
     }
   }
 
   return top4;
-}, [ponds, allAlerts, selectedPondId]);
+}, [connectedSorted, selectedPondId]);
 
 useEffect(() => {
   if (pondsLoading) return;
 
-  if (dashboardPonds.length === 0) {
+  if (connectedSorted.length === 0) {
     setSelectedPondId("");
-    localStorage.removeItem(SELECTED_POND_STORAGE_KEY);
+    if (ponds.length === 0) {
+      localStorage.removeItem(SELECTED_POND_STORAGE_KEY);
+    }
     return;
   }
 
   const allowedPondIds = new Set(
-    dashboardPonds
+    connectedSorted
       .map((p) => p.id || p.pondId)
       .filter((id): id is string => Boolean(id && !isPondRevoked(id))),
   );
@@ -120,18 +156,16 @@ useEffect(() => {
     return;
   }
 
-  // Mặc định chọn ao đầu tiên trong top 4 (ao có cảnh báo nguy cấp nhất hoặc vừa cập nhật nhất)
-  const defaultPondId = dashboardPonds.find((p) => !isPondRevoked(p.id || p.pondId))?.id || "";
+  // Mặc định chọn ao kết nối ưu tiên nhất (vượt ngưỡng / cảnh báo / bất thường hoặc vừa cập nhật nhất)
+  const defaultPondId = connectedSorted.find((p) => !isPondRevoked(p.id || p.pondId))?.id || "";
   if (defaultPondId) {
     localStorage.setItem(SELECTED_POND_STORAGE_KEY, defaultPondId);
-  } else {
-    localStorage.removeItem(SELECTED_POND_STORAGE_KEY);
   }
   setSelectedPondId(defaultPondId);
-}, [dashboardPonds, pondsLoading, selectedPondId]);
+}, [connectedSorted, ponds.length, pondsLoading, selectedPondId]);
 
 const handleSelectPond = (pondId: string) => {
-  if (isPondRevoked(pondId) || !ponds.some((pond) => (pond.id || pond.pondId) === pondId)) return;
+  if (isPondRevoked(pondId) || !connectedPonds.some((pond) => (pond.id || pond.pondId) === pondId)) return;
   localStorage.setItem(SELECTED_POND_STORAGE_KEY, pondId);
   setSelectedPondId(pondId);
 };
@@ -159,6 +193,25 @@ if (ponds.length === 0) {
             <Link to="/monitoring" className="inline-flex items-center gap-2 rounded-xl border border-[var(--panel-border-strong)] px-4 py-2.5 text-sm font-semibold text-[var(--text-body)] hover:bg-[var(--panel-highlight)]"><Waves size={16} />Thêm ao nuôi</Link>
           </>}
           <button type="button" onClick={() => window.dispatchEvent(new Event("ponds-updated"))} className="inline-flex items-center gap-2 rounded-xl border border-[var(--panel-border-strong)] px-4 py-2.5 text-sm font-semibold text-[var(--text-body)] hover:bg-[var(--panel-highlight)]"><RefreshCw size={16} />Kiểm tra lại</button>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+if (ponds.length > 0 && connectedPonds.length === 0) {
+  return (
+    <div className="w-full px-4 py-6 sm:px-6">
+      <section className="dashboard-card mx-auto max-w-2xl p-6 sm:p-8 text-center">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-400/25 bg-amber-400/10 text-amber-300"><Cpu size={28} /></div>
+        <h1 className="mt-4 text-xl font-bold text-[var(--text-heading)]">Hiện chưa có vuông nuôi nào đang kết nối</h1>
+        <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-[var(--text-muted)]">
+          Hệ thống đang có {ponds.length} vuông nuôi nhưng chưa có thiết bị nào trực tuyến (Đã kết nối). Trang Tổng quan chỉ hiển thị các vuông nuôi đang kết nối.
+        </p>
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <Link to="/monitoring" className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-bold text-[var(--text-on-accent)] hover:brightness-110"><Waves size={16} />Quản lý vuông nuôi</Link>
+          <Link to="/devices" className="inline-flex items-center gap-2 rounded-xl border border-[var(--panel-border-strong)] px-4 py-2.5 text-sm font-semibold text-[var(--text-body)] hover:bg-[var(--panel-highlight)]"><Cpu size={16} />Kiểm tra thiết bị</Link>
+          <button type="button" onClick={() => window.dispatchEvent(new Event("ponds-updated"))} className="inline-flex items-center gap-2 rounded-xl border border-[var(--panel-border-strong)] px-4 py-2.5 text-sm font-semibold text-[var(--text-body)] hover:bg-[var(--panel-highlight)] cursor-pointer"><RefreshCw size={16} />Kiểm tra lại</button>
         </div>
       </section>
     </div>
@@ -198,7 +251,7 @@ return (
         <div className="order-3 xl:order-none min-w-0">
           <PondList
             ponds={dashboardPonds}
-            totalPondsCount={ponds.length}
+            totalPondsCount={connectedPonds.length}
             infoPond={infoPond}
             alerts={allAlerts}
             selectedPondId={selectedPondId}

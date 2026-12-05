@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import type { Pond } from "../types/Pond";
 import type { Devices } from "../types/Devices";
 import { getPondDashboard } from "../services/pondApi";
+import { getFarmById } from "../services/farmApi";
+import { getCurrentUser } from "../services/authApi";
+import { canManagePonds } from "../lib/rolePermissions";
 import {
     getErrorMessage,
     isAbortError,
@@ -9,6 +12,8 @@ import {
     isPondRevoked,
     reportRevokedPond,
 } from "../services/pondAccessControl";
+
+const farmNameCache = new Map<string, string>();
 
 export const usePond = (pondId?: string) => {
     const [pond, setPond] = useState<Pond | null>(null);
@@ -28,6 +33,7 @@ export const usePond = (pondId?: string) => {
         }
 
         let cancelled = false;
+        let hasLoaded = false;
         let requestVersion = 0;
         let activeController: AbortController | null = null;
         let intervalId: number | null = null;
@@ -46,7 +52,7 @@ export const usePond = (pondId?: string) => {
             }
         };
 
-        const fetchPond = async () => {
+        const fetchPond = async ({ silent = false }: { silent?: boolean } = {}) => {
             if (cancelled || isPondRevoked(pondId)) return;
 
             const requestId = ++requestVersion;
@@ -55,19 +61,54 @@ export const usePond = (pondId?: string) => {
             activeController = controller;
 
             try {
-                setError(null);
-                setLoading(true);
-                // Never display the previous pond while a new selection is loading.
-                setPond(null);
-                setDevice(null);
-                setDevices([]);
+                if (!silent) {
+                    setError(null);
+                    setLoading(true);
+                    // Never display the previous pond while a new selection is loading.
+                    setPond(null);
+                    setDevice(null);
+                    setDevices([]);
+                }
 
                 const data = await getPondDashboard(pondId, { signal: controller.signal });
+                let resolvedPond = data.pond;
+                const farmId = resolvedPond?.farmId;
+                const existingFarmName =
+                    resolvedPond?.farm?.farmName || resolvedPond?.farm?.name || resolvedPond?.farmName;
+
+                if (
+                    resolvedPond &&
+                    farmId &&
+                    !existingFarmName &&
+                    canManagePonds(getCurrentUser()?.role)
+                ) {
+                    let resolvedFarmName = farmNameCache.get(farmId);
+                    if (!resolvedFarmName) {
+                        const farm = await getFarmById(farmId).catch(() => null);
+                        if (farm?.farmName) {
+                            resolvedFarmName = farm.farmName;
+                            farmNameCache.set(farmId, resolvedFarmName);
+                        }
+                    }
+
+                    if (resolvedFarmName) {
+                        resolvedPond = {
+                            ...resolvedPond,
+                            farmName: resolvedFarmName,
+                            farm: resolvedPond.farm
+                                ? { ...resolvedPond.farm, farmName: resolvedFarmName }
+                                : { farmId, farmName: resolvedFarmName },
+                        };
+                    }
+                }
+
                 const devicesList = Array.isArray(data.devices) ? data.devices : [];
                 const dev = devicesList.length > 0 ? (devicesList[0] as Devices) : null;
 
                 if (!cancelled && requestId === requestVersion && !isPondRevoked(pondId)) {
-                    setPond(data.pond);
+                    hasLoaded = true;
+                    setError(null);
+                    setPond(resolvedPond);
                     setDevice(dev);
                     setDevices(devicesList);
                 }
@@ -75,12 +116,13 @@ export const usePond = (pondId?: string) => {
                 if (isAbortError(err) || controller.signal.aborted) return;
                 console.error("Lỗi lấy thông tin ao:", err);
                 if (!cancelled && requestId === requestVersion) {
+                    const isRevoked = isPondResourceRevocationError(err, "http");
+                    const message = getErrorMessage(err, "Không thể tải thông tin ao.");
                     setDevice(null);
                     setDevices([]);
                     setPond(null);
-                    const message = getErrorMessage(err, "Không thể tải thông tin ao.");
                     setError(message);
-                    if (isPondResourceRevocationError(err, "http")) {
+                    if (isRevoked) {
                         stopPolling();
                         reportRevokedPond(pondId, message);
                     }
@@ -93,18 +135,21 @@ export const usePond = (pondId?: string) => {
         fetchPond();
 
         const handleUpdate = () => {
-            if (!isPondRevoked(pondId)) void fetchPond();
+            if (!isPondRevoked(pondId)) void fetchPond({ silent: hasLoaded });
         };
 
         const handleTelemetryUpdate = (event: Event) => {
             const detail = (event as CustomEvent<{ pondId?: string }>).detail;
-            // The event only triggers a re-fetch; it never decides ONLINE locally.
-            if (detail?.pondId === pondId && !isPondRevoked(pondId)) void fetchPond();
+            // The event only triggers a silent re-fetch; it never decides ONLINE locally.
+            if (detail?.pondId === pondId && !isPondRevoked(pondId)) {
+                void fetchPond({ silent: hasLoaded });
+            }
         };
 
         const handlePondRevoked = (event: Event) => {
             const detail = (event as CustomEvent<{ pondId?: string; message?: string }>).detail;
             if (detail?.pondId !== pondId) return;
+            hasLoaded = false;
             requestVersion += 1;
             stopPolling();
             abortCurrent();
@@ -116,6 +161,8 @@ export const usePond = (pondId?: string) => {
         };
 
         const handleAuthCleared = () => {
+            farmNameCache.clear();
+            hasLoaded = false;
             requestVersion += 1;
             stopPolling();
             abortCurrent();
@@ -133,13 +180,13 @@ export const usePond = (pondId?: string) => {
 
         intervalId = window.setInterval(() => {
             if (document.visibilityState === "visible" && !isPondRevoked(pondId)) {
-                void fetchPond();
+                void fetchPond({ silent: hasLoaded });
             }
         }, 30_000);
 
         const handleVisibilityChange = () => {
             if (document.visibilityState === "visible" && !isPondRevoked(pondId)) {
-                void fetchPond();
+                void fetchPond({ silent: hasLoaded });
             }
         };
         document.addEventListener("visibilitychange", handleVisibilityChange);

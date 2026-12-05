@@ -38,8 +38,8 @@ export const CropStatusModal: React.FC<CropStatusModalProps> = ({
   };
 
   return (
-    <div style={{ zIndex }} className="fixed inset-0 flex items-center justify-center p-4 bg-[#03161e]/85 backdrop-blur-md animate-fadeIn">
-      <div className="w-full max-w-md overflow-hidden rounded-3xl border border-[var(--panel-border-strong)] bg-[#07242e] shadow-2xl text-left flex flex-col">
+    <div style={{ zIndex }} className="fixed inset-x-0 bottom-0 top-14 sm:top-16 flex items-center justify-center p-4 bg-[#03161e]/85 backdrop-blur-md animate-fadeIn">
+      <div className="w-full max-w-md max-h-full overflow-y-auto rounded-3xl border border-[var(--panel-border-strong)] bg-[#07242e] shadow-2xl text-left flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[var(--divider)] px-6 py-4 bg-[#051c24]">
           <h3 className="text-base font-bold text-[var(--text-heading)]">
@@ -75,16 +75,16 @@ export const CropStatusModal: React.FC<CropStatusModalProps> = ({
               onClick={() => setTargetStatus("HARVESTED")}
               className={`p-3.5 rounded-2xl border transition cursor-pointer flex items-center justify-between ${
                 targetStatus === "HARVESTED"
-                  ? "bg-emerald-950/40 border-emerald-500/60 text-white"
-                  : "bg-[#041a22] border-cyan-900/60 text-slate-300 hover:border-emerald-500/30"
+                  ? "bg-amber-950/40 border-amber-500/60 text-white"
+                  : "bg-[#041a22] border-cyan-900/60 text-slate-300 hover:border-amber-500/30"
               }`}
             >
               <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-400">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/20 text-amber-400">
                   <CheckCircle2 size={18} />
                 </div>
                 <div>
-                  <div className="font-bold text-xs sm:text-sm text-emerald-300">
+                  <div className="font-bold text-xs sm:text-sm text-amber-300">
                     Đã thu hoạch (HARVESTED)
                   </div>
                   <div className="text-[11px] text-[var(--text-muted)] mt-0.5">

@@ -118,12 +118,12 @@ export const DeviceDetailDrawer: React.FC<DeviceDetailDrawerProps> = ({
   );
   const lastActive = formatLastActiveTime(device.lastActiveAt);
 
-  const pondName = device.pond?.pondName || "Chưa gán ao";
+  const pondName = device.pond?.pondName || "-";
   const farmName =
     device.pond?.farm?.farmName ||
     (device.pond?.farmId && farmMap[device.pond.farmId]) ||
     (device.pondId && farmMap[device.pondId]) ||
-    "Chưa gán trại";
+    "-";
 
   const handleCopy = () => {
     navigator.clipboard.writeText(devCode);
@@ -192,15 +192,15 @@ export const DeviceDetailDrawer: React.FC<DeviceDetailDrawerProps> = ({
   const range = maxVal - minVal || 1;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden animate-fadeIn text-left">
+    <div className="fixed inset-x-0 bottom-0 top-14 sm:top-16 z-50 overflow-hidden animate-fadeIn text-left">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity"
+        className="fixed inset-x-0 bottom-0 top-14 sm:top-16 bg-black/60 backdrop-blur-xs transition-opacity"
         onClick={onClose}
       />
 
       {/* Slide-out Drawer Panel */}
-      <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
+      <div className="fixed top-14 sm:top-16 bottom-0 right-0 max-w-full flex pl-10">
         <div className="w-screen max-w-lg lg:max-w-xl bg-[#061b24] border-l border-cyan-800/40 shadow-2xl p-6 flex flex-col justify-between overflow-y-auto custom-scrollbar animate-slideLeft">
           {/* Header Section */}
           <div className="space-y-5">

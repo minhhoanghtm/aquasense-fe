@@ -4,8 +4,6 @@ import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import WaterQualityRiskForecast from "../../features/AI_Analysis/components/WaterQualityRiskForecast";
 import WaterQualityForecastMultiHours from "../../features/AI_Analysis/components/WaterQualityForecastMultiHours";
 import DiseaseRiskAssessmentCard from "../../features/AI_Analysis/components/DiseaseRiskAssessmentCard";
-import AnomalyDetectionStream from "../../features/AI_Analysis/components/AnomalyDetectionStream";
-import ParameterHealthCard from "../../features/AI_Analysis/components/ParameterHealthCard";
 import Dropdown, { type DropdownOption } from "../../components/Dropdown";
 import { usePonds } from "../../hooks/usePonds";
 import { usePond } from "../../hooks/usePond";
@@ -27,6 +25,40 @@ import {
     isPondRevoked,
     reportRevokedPond,
 } from "../../services/pondAccessControl";
+
+const formatRiskLevel = (riskLevel?: string) => {
+    switch (riskLevel?.toUpperCase()) {
+        case "CRITICAL":
+            return {
+                label: "Rủi ro nghiêm trọng",
+                className: "bg-rose-950 text-rose-300 border border-rose-500/30",
+            };
+        case "HIGH":
+        case "DANGER":
+            return {
+                label: "Rủi ro cao",
+                className: "bg-rose-950 text-rose-300 border border-rose-500/30",
+            };
+        case "MEDIUM":
+        case "WARNING":
+            return {
+                label: "Rủi ro trung bình",
+                className: "bg-amber-950 text-amber-300 border border-amber-500/30",
+            };
+        case "LOW":
+        case undefined:
+        case "":
+            return {
+                label: "Rủi ro thấp",
+                className: "bg-teal-950 text-teal-300 border border-teal-500/30",
+            };
+        default:
+            return {
+                label: riskLevel,
+                className: "bg-teal-950 text-teal-300 border border-teal-500/30",
+            };
+    }
+};
 
 export default function AIAnalysis() {
     useDocumentTitle("Phân tích AI");
@@ -78,7 +110,7 @@ export default function AIAnalysis() {
     }, [ponds, pondsLoading, selectedPondId]);
 
     const { pond, device, devices } = usePond(selectedPondId);
-    const { predictions, anomalies, parameterHealth } = useAIAnalysis(selectedPondId || undefined);
+    const { predictions } = useAIAnalysis(selectedPondId || undefined, false);
     const selectedPondDeviceIds = useMemo(
         () => devices.map((d) => d.deviceId || d.id).filter((id): id is string => Boolean(id)),
         [devices],
@@ -288,16 +320,6 @@ export default function AIAnalysis() {
             {/* Top: Dự báo rủi ro chất lượng nước */}
             <WaterQualityRiskForecast items={forecastItems} />
 
-            {/* Bottom 2-Column: Luồng phát hiện bất thường (Trái) + Sức khỏe thông số (Phải) */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
-                <div className="lg:col-span-7 xl:col-span-8 flex flex-col">
-                    <AnomalyDetectionStream anomalies={anomalies} className="h-full" />
-                </div>
-                <div className="lg:col-span-5 xl:col-span-4 flex flex-col">
-                    <ParameterHealthCard data={parameterHealth} className="h-full" />
-                </div>
-            </div>
-
             {/* Bảng lịch sử dự báo AI */}
             <div className="dashboard-card p-5 sm:p-6 flex flex-col gap-3.5 shadow-md">
                 <div className="flex items-center justify-between">
@@ -359,17 +381,16 @@ export default function AIAnalysis() {
                                             {h.riskScore != null ? `${(Number(h.riskScore) * 100).toFixed(0)}%` : "--"}
                                         </td>
                                         <td className="py-2.5 px-3">
-                                            <span
-                                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                                                    h.riskLevel === "HIGH"
-                                                        ? "bg-rose-950 text-rose-300 border border-rose-500/30"
-                                                        : h.riskLevel === "MEDIUM"
-                                                        ? "bg-amber-950 text-amber-300 border border-amber-500/30"
-                                                        : "bg-teal-950 text-teal-300 border border-teal-500/30"
-                                                }`}
-                                            >
-                                                {h.riskLevel || "LOW"}
-                                            </span>
+                                            {(() => {
+                                                const risk = formatRiskLevel(h.riskLevel);
+                                                return (
+                                                    <span
+                                                        className={`inline-block whitespace-nowrap px-2 py-0.5 rounded-full text-[10px] font-bold ${risk.className}`}
+                                                    >
+                                                        {risk.label}
+                                                    </span>
+                                                );
+                                            })()}
                                         </td>
                                         <td className="py-2.5 px-3 text-[11px] text-[var(--text-muted)]">
                                             {h.isFallback === true || h.predictionSource === "HEURISTIC_RULE"
