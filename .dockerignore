@@ -1,0 +1,13 @@
+.git
+.github
+web/node_modules
+web/dist
+web/e2e
+web/reports
+web/test-results
+scratch
+*.md
+.env
+.env.*
+web/.env
+web/.env.*
