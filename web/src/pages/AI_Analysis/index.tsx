@@ -31,19 +31,19 @@ const formatRiskLevel = (riskLevel?: string) => {
         case "CRITICAL":
             return {
                 label: "Rủi ro nghiêm trọng",
-                className: "bg-rose-950 text-rose-300 border border-rose-500/30",
+                className: "bg-[var(--danger-subtle)] text-[var(--danger-on-subtle)] border border-rose-500/30",
             };
         case "HIGH":
         case "DANGER":
             return {
                 label: "Rủi ro cao",
-                className: "bg-rose-950 text-rose-300 border border-rose-500/30",
+                className: "bg-[var(--danger-subtle)] text-[var(--danger-on-subtle)] border border-rose-500/30",
             };
         case "MEDIUM":
         case "WARNING":
             return {
                 label: "Rủi ro trung bình",
-                className: "bg-amber-950 text-amber-300 border border-amber-500/30",
+                className: "bg-[var(--warning-subtle)] text-[var(--warning-on-subtle)] border border-amber-500/30",
             };
         case "LOW":
         case undefined:
@@ -259,7 +259,7 @@ export default function AIAnalysis() {
                     className={`rounded-xl border p-3 text-sm flex items-center gap-2 ${
                         toastMessage.type === "success"
                             ? "border-teal-500/40 bg-teal-950/60 text-teal-200"
-                            : "border-rose-500/40 bg-rose-950/60 text-rose-200"
+                            : "border-rose-500/40 bg-[var(--danger-subtle)] text-[var(--danger-on-subtle)]"
                     }`}
                 >
                     {toastMessage.type === "success" ? <CheckCircle2 size={16} /> : <AlertTriangle size={16} />}
@@ -374,7 +374,7 @@ export default function AIAnalysis() {
                                         <td className="py-2.5 px-3 font-semibold text-teal-300">
                                             {h.predictedDO != null ? Number(h.predictedDO).toFixed(2) : "--"}
                                         </td>
-                                        <td className="py-2.5 px-3 font-semibold text-cyan-300">
+                                        <td className="py-2.5 px-3 font-semibold text-[var(--brand-on-subtle)]">
                                             {h.predictedPH != null ? Number(h.predictedPH).toFixed(2) : "--"}
                                         </td>
                                         <td className="py-2.5 px-3">

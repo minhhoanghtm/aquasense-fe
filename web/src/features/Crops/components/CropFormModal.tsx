@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useId } from "react";
 import { X, Sprout, Layers, Hash, Sparkles, Loader2, AlertCircle } from "lucide-react";
 import type { ShrimpBatch, CreateCropPayload, UpdateCropPayload } from "../../../types/Crop";
 import type { Pond } from "../../../types/Pond";
 import Dropdown, { type DropdownOption } from "../../../components/Dropdown";
-import { useModalZIndex } from "../../../utils/modalStack";
+import { useModalEscape, useModalZIndex } from "../../../utils/modalStack";
 
 interface CropFormModalProps {
   isOpen: boolean;
@@ -28,6 +28,8 @@ export const CropFormModal: React.FC<CropFormModalProps> = ({
 }) => {
   const isEditing = !!initialData;
   const zIndex = useModalZIndex(isOpen, 100);
+  const titleId = useId();
+  useModalEscape(isOpen, onClose);
 
   const [pondId, setPondId] = useState("");
   const [stockingDate, setStockingDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -110,16 +112,22 @@ export const CropFormModal: React.FC<CropFormModalProps> = ({
   };
 
   return (
-    <div style={{ zIndex }} className="fixed inset-x-0 bottom-0 top-14 sm:top-16 flex items-center justify-center p-4 bg-[#03161e]/85 backdrop-blur-md animate-fadeIn">
-      <div className="w-full max-w-xl max-h-full overflow-y-auto rounded-3xl border border-[var(--panel-border-strong)] bg-[#07242e]/98 shadow-[0_20px_60px_rgba(0,0,0,0.8),0_0_30px_rgba(45,212,195,0.15)] text-left flex flex-col">
+    <div
+      style={{ zIndex }}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      className="fixed inset-x-0 bottom-0 top-14 sm:top-16 flex items-center justify-center p-4 bg-[var(--bg-overlay)] backdrop-blur-md animate-fadeIn"
+    >
+      <div className="w-full max-w-xl max-h-full overflow-y-auto rounded-2xl border border-[var(--panel-border-strong)] bg-[var(--surface)] shadow-2xl text-left flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[var(--divider)] px-6 py-4 bg-[#051c24]">
+        <div className="flex items-center justify-between border-b border-[var(--divider)] px-6 py-4 bg-[var(--surface)]">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-500/10 text-teal-400 border border-teal-500/30">
               <Sprout size={18} />
             </div>
             <div>
-              <h3 className="text-base sm:text-lg font-bold text-[var(--text-heading)]">
+              <h3 id={titleId} className="text-base sm:text-lg font-bold text-[var(--text-heading)]">
                 {isEditing ? "Cập nhật vụ nuôi" : "Tạo vụ nuôi mới"}
               </h3>
               <p className="text-xs text-[var(--text-muted)]">
@@ -132,6 +140,7 @@ export const CropFormModal: React.FC<CropFormModalProps> = ({
           <button
             type="button"
             onClick={onClose}
+            aria-label="Đóng"
             className="p-1.5 rounded-xl text-[var(--text-muted)] hover:text-white hover:bg-white/10 transition cursor-pointer"
           >
             <X size={18} />
@@ -141,7 +150,7 @@ export const CropFormModal: React.FC<CropFormModalProps> = ({
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {errorMsg && (
-            <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
+            <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-[var(--danger-on-subtle)] text-xs flex items-center gap-2">
               <AlertCircle size={15} className="shrink-0" />
               <span>{errorMsg}</span>
             </div>
@@ -179,7 +188,7 @@ export const CropFormModal: React.FC<CropFormModalProps> = ({
                 value={shrimpSpecies}
                 onChange={(e) => setShrimpSpecies(e.target.value)}
                 placeholder="Nhập tên loài tôm..."
-                className="w-full rounded-xl border border-cyan-800 bg-[#051c24] px-3.5 py-2.5 text-xs text-white outline-none focus:border-teal-400"
+                className="w-full rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-2.5 text-xs text-white outline-none focus:border-teal-400"
                 required
               />
               <div className="flex flex-wrap gap-1.5">
@@ -191,7 +200,7 @@ export const CropFormModal: React.FC<CropFormModalProps> = ({
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition cursor-pointer ${
                       shrimpSpecies === sp
                         ? "bg-teal-500/25 border border-teal-500/40 text-teal-300"
-                        : "bg-slate-800/60 border border-slate-700 text-slate-400 hover:text-white"
+                        : "bg-[var(--surface-sunken)] border border-slate-700 text-slate-400 hover:text-white"
                     }`}
                   >
                     {sp.split(" (")[0]}
@@ -215,7 +224,7 @@ export const CropFormModal: React.FC<CropFormModalProps> = ({
                 value={initialQuantity}
                 onChange={(e) => setInitialQuantity(e.target.value === "" ? "" : Number(e.target.value))}
                 placeholder="Ví dụ: 100000"
-                className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-cyan-800 bg-[#051c24] text-xs text-white outline-none focus:border-teal-400 font-mono"
+                className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] text-xs text-white outline-none focus:border-teal-400 font-mono"
                 required
               />
             </div>
@@ -231,7 +240,7 @@ export const CropFormModal: React.FC<CropFormModalProps> = ({
                 type="date"
                 value={stockingDate}
                 onChange={(e) => setStockingDate(e.target.value)}
-                className="w-full rounded-xl border border-cyan-800 bg-[#051c24] px-3.5 py-2.5 text-xs text-white outline-none focus:border-teal-400"
+                className="w-full rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-2.5 text-xs text-white outline-none focus:border-teal-400"
                 required
               />
             </div>
@@ -244,7 +253,7 @@ export const CropFormModal: React.FC<CropFormModalProps> = ({
                 type="date"
                 value={expectedHarvestDate}
                 onChange={(e) => setExpectedHarvestDate(e.target.value)}
-                className="w-full rounded-xl border border-cyan-800 bg-[#051c24] px-3.5 py-2.5 text-xs text-white outline-none focus:border-teal-400"
+                className="w-full rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-2.5 text-xs text-white outline-none focus:border-teal-400"
               />
             </div>
           </div>

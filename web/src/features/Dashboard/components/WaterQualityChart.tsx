@@ -201,7 +201,7 @@ const WaterQualityChart = ({
           (thresholdMax !== null && data.avg > thresholdMax));
 
       return (
-        <div className="bg-[#03151e]/95 border border-[var(--panel-border-strong)] backdrop-blur-xl p-3.5 rounded-2xl shadow-2xl text-left min-w-[210px] pointer-events-none animate-fadeIn">
+        <div className="bg-[var(--surface-sunken)] border border-[var(--panel-border-strong)] backdrop-blur-xl p-3.5 rounded-2xl shadow-2xl text-left min-w-[210px] pointer-events-none animate-fadeIn">
           <p className="text-[11px] text-[var(--text-muted)] mb-2 flex items-center gap-1.5 font-mono">
             <Calendar size={12} className="text-teal-400" />
             <span>{data.displayTime}</span>
@@ -247,7 +247,7 @@ const WaterQualityChart = ({
                 <span>
                   Dao động: {formatMetricValue(data.min)} - {formatMetricValue(data.max)} {currentParam.unit}
                 </span>
-                <span className="font-mono text-cyan-300">({data.count} mẫu đo)</span>
+                <span className="font-mono text-[var(--brand-on-subtle)]">({data.count} mẫu đo)</span>
               </div>
             ) : (
               <div className="mt-0.5 text-[10px] text-[var(--text-subtle)]">
@@ -380,7 +380,7 @@ const WaterQualityChart = ({
             Thấp nhất
           </span>
           <div className="flex items-baseline gap-1 my-0.5">
-            <span className="text-base sm:text-lg font-bold font-mono text-cyan-300">
+            <span className="text-base sm:text-lg font-bold font-mono text-[var(--brand-on-subtle)]">
               {stats.minValue !== null ? formatMetricValue(stats.minValue) : "--"}
             </span>
             <span className="text-xs text-[var(--text-muted)]">
@@ -398,7 +398,7 @@ const WaterQualityChart = ({
             Cao nhất
           </span>
           <div className="flex items-baseline gap-1 my-0.5">
-            <span className="text-base sm:text-lg font-bold font-mono text-amber-300">
+            <span className="text-base sm:text-lg font-bold font-mono text-[var(--warning-on-subtle)]">
               {stats.maxValue !== null ? formatMetricValue(stats.maxValue) : "--"}
             </span>
             <span className="text-xs text-[var(--text-muted)]">
@@ -449,7 +449,7 @@ const WaterQualityChart = ({
 
       {/* KHU VỰC 4: Data Disruption Banner (Nếu có gián đoạn dữ liệu dài) */}
       {hasSignificantGap && gaps.length > 0 && totalValidSamples > 0 && (
-        <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs mb-3 animate-fadeIn">
+        <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[var(--warning-on-subtle)] text-xs mb-3 animate-fadeIn">
           <AlertTriangle size={15} className="shrink-0 text-amber-400" />
           <span className="font-semibold">Dữ liệu gián đoạn:</span>
           <span className="text-[var(--text-muted)]">
@@ -462,7 +462,7 @@ const WaterQualityChart = ({
       <div className="w-full h-[260px] sm:h-[300px] md:h-[340px] relative overflow-hidden">
         {/* Overlay thông báo khi không có dữ liệu trong khoảng thời gian đã chọn */}
         {totalValidSamples === 0 && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#041920]/85 backdrop-blur-[2px] rounded-2xl p-6 text-center z-10 animate-fadeIn">
+          <div className="absolute inset-0 flex flex-col items-center justify-center bg-[var(--surface-sunken)] backdrop-blur-[2px] rounded-2xl p-6 text-center z-10 animate-fadeIn">
             <Info size={28} className="text-teal-400 mb-2 opacity-85" />
             <p className="text-sm font-semibold text-white">
               Không có dữ liệu trong khoảng {TIME_RANGE_CONFIGS[selectedTimeRange].label}
@@ -622,7 +622,7 @@ const WaterQualityChart = ({
           {hasThreshold && (
             <div className="flex items-center gap-1.5">
               <span className="w-3 h-0.5 border-t border-dashed border-rose-400" />
-              <span className="text-rose-300">
+              <span className="text-[var(--danger-on-subtle)]">
                 Ngưỡng an toàn ({formatMetricValue(thresholdMin)} - {formatMetricValue(thresholdMax)} {currentParam.unit})
               </span>
             </div>

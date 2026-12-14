@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useId } from "react";
 import { X, AlertTriangle, Send } from "lucide-react";
 import type { Devices as DeviceType } from "../../types/Devices";
-import { useModalZIndex } from "../../utils/modalStack";
+import { useModalEscape, useModalZIndex } from "../../utils/modalStack";
 
 interface ReportFaultModalProps {
   isOpen: boolean;
@@ -28,6 +28,8 @@ export const ReportFaultModal: React.FC<ReportFaultModalProps> = ({
   }, [isOpen]);
 
   const zIndex = useModalZIndex(isOpen, 100);
+  const titleId = useId();
+  useModalEscape(isOpen, onClose, submitting);
 
   if (!isOpen || !device) return null;
 
@@ -57,16 +59,22 @@ export const ReportFaultModal: React.FC<ReportFaultModalProps> = ({
   };
 
   return (
-    <div style={{ zIndex }} className="fixed inset-x-0 bottom-0 top-14 sm:top-16 flex items-center justify-center p-4 bg-[#03161e]/85 backdrop-blur-xs animate-fadeIn">
-      <div className="w-full max-w-md max-h-full overflow-y-auto rounded-3xl border border-rose-500/30 bg-[#07242e]/98 shadow-[0_20px_60px_rgba(0,0,0,0.8),0_0_30px_rgba(244,63,94,0.15)] text-left flex flex-col">
+    <div
+      style={{ zIndex }}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      className="fixed inset-x-0 bottom-0 top-14 sm:top-16 flex items-center justify-center p-4 bg-[var(--bg-overlay)] backdrop-blur-xs animate-fadeIn"
+    >
+      <div className="w-full max-w-md max-h-full overflow-y-auto rounded-2xl border border-rose-500/30 bg-[var(--surface)] shadow-2xl text-left flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[var(--divider)] px-6 py-4 bg-[#051c24]">
+        <div className="flex items-center justify-between border-b border-[var(--divider)] px-6 py-4 bg-[var(--surface)]">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-500/15 text-rose-400 border border-rose-500/30">
               <AlertTriangle size={18} />
             </div>
             <div>
-              <h3 className="text-base font-bold text-[var(--text-heading)]">
+              <h3 id={titleId} className="text-base font-bold text-[var(--text-heading)]">
                 Báo cáo thiết bị hỏng
               </h3>
               <p className="text-xs text-[var(--text-muted)]">
@@ -77,7 +85,8 @@ export const ReportFaultModal: React.FC<ReportFaultModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-xl text-[var(--text-muted)] hover:text-white hover:bg-white/10 transition cursor-pointer"
+            aria-label="Đóng"
+            className="p-1.5 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--panel-highlight)] transition cursor-pointer"
           >
             <X size={18} />
           </button>
@@ -86,13 +95,13 @@ export const ReportFaultModal: React.FC<ReportFaultModalProps> = ({
         {/* Content */}
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {errorMsg && (
-            <p className="text-xs text-rose-300 font-semibold p-2.5 rounded-xl bg-rose-950/60 border border-rose-500/40">
+            <p className="text-xs text-[var(--danger-on-subtle)] font-semibold p-2.5 rounded-xl bg-[var(--danger-subtle)] border border-rose-500/40">
               {errorMsg}
             </p>
           )}
 
           {/* Device Info Summary */}
-          <div className="p-3.5 rounded-2xl bg-[#041920] border border-[var(--panel-border)] space-y-1">
+          <div className="p-3.5 rounded-2xl bg-[var(--surface-sunken)] border border-[var(--panel-border)] space-y-1">
             <div className="text-xs text-[var(--text-muted)] font-medium">
               Thiết bị gặp sự cố:
             </div>
@@ -115,7 +124,7 @@ export const ReportFaultModal: React.FC<ReportFaultModalProps> = ({
               placeholder="Ví dụ: Cảm biến pH hiển thị giá trị bất thường, mất kết nối liên tục, hỏng đầu dò, hoặc chập nguồn..."
               rows={4}
               maxLength={500}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#03151d] border border-[var(--panel-border)] text-xs text-white placeholder-[var(--text-subtle)] focus:border-rose-400 focus:outline-none transition resize-none custom-scrollbar"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface-sunken)] border border-[var(--panel-border)] text-xs text-white placeholder-[var(--text-subtle)] focus:border-rose-400 focus:outline-none transition resize-none custom-scrollbar"
             />
             <div className="flex justify-between text-[11px] text-[var(--text-subtle)]">
               <span>Hệ thống sẽ cập nhật trạng thái thiết bị sang Bảo trì và gửi cảnh báo.</span>

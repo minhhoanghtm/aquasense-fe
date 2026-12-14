@@ -24,3 +24,24 @@ export const useModalZIndex = (isOpen: boolean, baseZIndex = 100): number => {
 
   return zIndex;
 };
+
+/**
+ * Closes an open modal when the Escape key is pressed (unless disabled, e.g. submitting).
+ */
+export const useModalEscape = (
+  isOpen: boolean,
+  onClose?: () => void,
+  disabled = false,
+): void => {
+  useEffect(() => {
+    if (!isOpen || !onClose || disabled) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        onClose();
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose, disabled]);
+};

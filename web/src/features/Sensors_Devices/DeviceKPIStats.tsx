@@ -44,7 +44,7 @@ export const DeviceKPIStats: React.FC<DeviceKPIStatsProps> = ({
       icon: <Cpu className="w-5 h-5" />,
       color: "text-cyan-400",
       borderActive: "border-cyan-400/80 shadow-[0_0_20px_rgba(6,182,212,0.25)]",
-      bgActive: "bg-cyan-950/40",
+      bgActive: "bg-[var(--brand-subtle)]",
       iconBg: "bg-cyan-500/15 text-cyan-400 border-cyan-500/30",
       valueColor: "text-white",
     },
@@ -57,7 +57,7 @@ export const DeviceKPIStats: React.FC<DeviceKPIStatsProps> = ({
       icon: <Radio className="w-5 h-5" />,
       color: "text-emerald-400",
       borderActive: "border-emerald-400/80 shadow-[0_0_20px_rgba(16,185,129,0.25)]",
-      bgActive: "bg-emerald-950/40",
+      bgActive: "bg-[var(--success-subtle)]",
       iconBg: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
       valueColor: "text-emerald-400",
     },
@@ -70,9 +70,9 @@ export const DeviceKPIStats: React.FC<DeviceKPIStatsProps> = ({
       icon: <WifiOff className="w-5 h-5" />,
       color: "text-slate-400",
       borderActive: "border-slate-400/80 shadow-[0_0_20px_rgba(148,163,184,0.25)]",
-      bgActive: "bg-slate-900/60",
+      bgActive: "bg-[var(--surface-sunken)]",
       iconBg: "bg-slate-700/30 text-slate-400 border-slate-700/50",
-      valueColor: "text-slate-300",
+      valueColor: "text-[var(--text-body)]",
     },
     {
       id: "ALERT_OR_FAULT",
@@ -83,7 +83,7 @@ export const DeviceKPIStats: React.FC<DeviceKPIStatsProps> = ({
       icon: <AlertTriangle className="w-5 h-5" />,
       color: "text-amber-400",
       borderActive: "border-amber-400/80 shadow-[0_0_20px_rgba(245,158,11,0.25)]",
-      bgActive: "bg-amber-950/40",
+      bgActive: "bg-[var(--warning-subtle)]",
       iconBg: "bg-amber-500/15 text-amber-400 border-amber-500/30",
       valueColor: "text-amber-400",
     },
@@ -102,7 +102,7 @@ export const DeviceKPIStats: React.FC<DeviceKPIStatsProps> = ({
               <div className="h-10 w-10 bg-slate-700/50 rounded-2xl" />
             </div>
             <div className="h-8 w-16 bg-slate-700/50 rounded-lg mt-2" />
-            <div className="h-2.5 w-32 bg-slate-800/60 rounded-md mt-2" />
+            <div className="h-2.5 w-32 bg-[var(--surface-sunken)] rounded-md mt-2" />
           </div>
         ))}
       </div>
@@ -126,12 +126,12 @@ export const DeviceKPIStats: React.FC<DeviceKPIStatsProps> = ({
             className={`p-5 rounded-3xl border text-left transition-all duration-200 cursor-pointer flex flex-col justify-between relative overflow-hidden group ${
               isSelected
                 ? `${item.borderActive} ${item.bgActive} translate-y-[-2px]`
-                : "border-[var(--panel-border)] bg-[var(--panel-bg)] hover:border-cyan-800/70 hover:bg-[#07222c]/90"
+                : "border-[var(--panel-border)] bg-[var(--panel-bg)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-sunken)]"
             }`}
           >
             {/* Header: Label + Icon */}
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] group-hover:text-slate-300 transition-colors">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] group-hover:text-[var(--text-body)] transition-colors">
                 {item.label}
               </span>
               <div
@@ -157,7 +157,7 @@ export const DeviceKPIStats: React.FC<DeviceKPIStatsProps> = ({
                 {item.desc}
               </p>
               {isSelected && (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/20 text-[var(--brand-on-subtle)] border border-cyan-500/30">
                   Đang lọc
                 </span>
               )}

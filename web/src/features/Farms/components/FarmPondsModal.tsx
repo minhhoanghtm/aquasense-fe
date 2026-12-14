@@ -263,12 +263,17 @@ export const FarmPondsModal: React.FC<FarmPondsModalProps> = ({
   };
 
   return (
-    <div style={{ zIndex }} className="fixed inset-x-0 bottom-0 top-14 sm:top-16 flex items-center justify-center p-4 bg-[#03161e]/85 backdrop-blur-md animate-fadeIn">
-      <div className="w-full max-w-3xl overflow-hidden rounded-3xl border border-[var(--panel-border-strong)] bg-[#07242e]/98 shadow-[0_20px_60px_rgba(0,0,0,0.8),0_0_30px_rgba(45,212,195,0.15)] text-left flex flex-col max-h-full">
+    <div
+      style={{ zIndex }}
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-x-0 bottom-0 top-14 sm:top-16 flex items-center justify-center p-4 bg-[var(--bg-overlay)] backdrop-blur-md animate-fadeIn"
+    >
+      <div className="w-full max-w-3xl overflow-hidden rounded-2xl border border-[var(--panel-border-strong)] bg-[var(--surface)] shadow-2xl text-left flex flex-col max-h-full">
         {/* Header - Edge-to-edge */}
-        <div className="flex items-center justify-between border-b border-[var(--divider)] px-6 py-4 bg-[#051c24]">
+        <div className="flex items-center justify-between border-b border-[var(--divider)] px-6 py-4 bg-[var(--surface)]">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-300">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-cyan-500/15 border border-cyan-500/30 text-[var(--brand-on-subtle)]">
               <Waves size={20} />
             </div>
             <div>
@@ -307,8 +312,8 @@ export const FarmPondsModal: React.FC<FarmPondsModalProps> = ({
             <div
               className={`p-3 rounded-xl border text-xs flex items-center gap-2 ${
                 feedback.type === "success"
-                  ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
-                  : "bg-rose-500/10 border-rose-500/30 text-rose-300"
+                  ? "bg-emerald-500/10 border-emerald-500/30 text-[var(--success-on-subtle)]"
+                  : "bg-rose-500/10 border-rose-500/30 text-[var(--danger-on-subtle)]"
               }`}
             >
               {feedback.type === "success" ? (
@@ -321,9 +326,9 @@ export const FarmPondsModal: React.FC<FarmPondsModalProps> = ({
           )}
 
           {canManage && (
-            <div className="rounded-2xl border border-cyan-900/70 bg-[#051d27] p-4 space-y-3">
+            <div className="rounded-2xl border border-[var(--border-strong)] bg-[var(--surface-sunken)] p-4 space-y-3">
               {requiresManagerForAdmin && (
-                <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs flex items-start gap-2">
+                <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[var(--warning-on-subtle)] text-xs flex items-start gap-2">
                   <AlertCircle size={15} className="shrink-0 mt-0.5 text-amber-400" />
                   <span>
                     Trại nuôi này chưa được phân công Quản lý phụ trách. Hãy phân công Quản lý cho trại trước khi thêm hoặc chuyển vuông nuôi vào đây.
@@ -351,7 +356,7 @@ export const FarmPondsModal: React.FC<FarmPondsModalProps> = ({
                     type="button"
                     onClick={handleAssignExistingPond}
                     disabled={!selectedPondToAdd || Boolean(selectedCandidate?.farmId) || requiresManagerForAdmin || mutating}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-200 border border-cyan-500/30 text-xs font-semibold transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-[var(--brand-on-subtle)] border border-cyan-500/30 text-xs font-semibold transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                   >
                     <Plus size={14} />
                     <span>Gán vào trại</span>
@@ -376,7 +381,7 @@ export const FarmPondsModal: React.FC<FarmPondsModalProps> = ({
               <span className="text-xs">Đang tải danh sách vuông nuôi của trại...</span>
             </div>
           ) : error ? (
-            <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-300 text-xs flex items-start gap-2.5 my-2">
+            <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/25 text-[var(--danger-on-subtle)] text-xs flex items-start gap-2.5 my-2">
               <AlertCircle size={16} className="shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>
@@ -431,7 +436,7 @@ export const FarmPondsModal: React.FC<FarmPondsModalProps> = ({
                   return (
                     <div
                       key={pond.pondId || pond.id}
-                      className="p-4 rounded-2xl border border-cyan-900/70 bg-[#051d27] hover:border-cyan-500/50 transition flex flex-col justify-between gap-3 text-left shadow-[0_4px_12px_rgba(0,0,0,0.3)]"
+                      className="p-4 rounded-2xl border border-[var(--border-strong)] bg-[var(--surface-sunken)] hover:border-cyan-500/50 transition flex flex-col justify-between gap-3 text-left shadow-[0_4px_12px_rgba(0,0,0,0.3)]"
                     >
                       <div>
                         <div className="flex items-center justify-between gap-2 mb-2">
@@ -466,7 +471,7 @@ export const FarmPondsModal: React.FC<FarmPondsModalProps> = ({
                       </div>
 
                       {(pond.location || canManage) && (
-                        <div className="border-t border-cyan-900/40 pt-2.5 flex items-center justify-between gap-2">
+                        <div className="border-t border-[var(--border-strong)] pt-2.5 flex items-center justify-between gap-2">
                           <span className="text-[11px] text-[var(--text-muted)] truncate">
                             {pond.location ? `Vị trí: ${pond.location}` : ""}
                           </span>
@@ -483,7 +488,7 @@ export const FarmPondsModal: React.FC<FarmPondsModalProps> = ({
                                       loading: false,
                                     })
                                   }
-                                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 text-[11px] font-medium transition cursor-pointer"
+                                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-amber-500/30 bg-amber-500/10 text-[var(--warning-on-subtle)] hover:bg-amber-500/20 text-[11px] font-medium transition cursor-pointer"
                                   title="Gỡ vuông nuôi ra khỏi trại này"
                                 >
                                   <Unlink size={12} />
@@ -500,7 +505,7 @@ export const FarmPondsModal: React.FC<FarmPondsModalProps> = ({
                                     loading: false,
                                   })
                                 }
-                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 text-[11px] font-medium transition cursor-pointer"
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-rose-500/30 bg-rose-500/10 text-[var(--danger-on-subtle)] hover:bg-rose-500/20 text-[11px] font-medium transition cursor-pointer"
                                 title="Xóa vuông nuôi khỏi hệ thống"
                               >
                                 <Trash2 size={12} />
@@ -519,11 +524,11 @@ export const FarmPondsModal: React.FC<FarmPondsModalProps> = ({
         </div>
 
         {/* Footer - Edge-to-edge */}
-        <div className="border-t border-[var(--divider)] px-6 py-3.5 bg-[#051c24] flex items-center justify-end">
+        <div className="border-t border-[var(--divider)] px-6 py-3.5 bg-[var(--surface)] flex items-center justify-end">
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2 rounded-xl bg-cyan-500/10 text-cyan-300 border border-cyan-500/30 text-xs font-semibold hover:bg-cyan-500/20 transition cursor-pointer"
+            className="px-5 py-2 rounded-xl bg-cyan-500/10 text-[var(--brand-on-subtle)] border border-cyan-500/30 text-xs font-semibold hover:bg-cyan-500/20 transition cursor-pointer"
           >
             Đóng
           </button>

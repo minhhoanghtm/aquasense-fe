@@ -79,7 +79,7 @@ export const FarmCard: React.FC<FarmCardProps> = ({
                       </span>
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] bg-slate-800/60 border border-slate-700 text-slate-400">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] bg-[var(--surface-sunken)] border border-slate-700 text-slate-400">
                       <UserX size={11} className="shrink-0" />
                       <span>Chưa phân công Quản lý</span>
                     </span>
@@ -90,7 +90,7 @@ export const FarmCard: React.FC<FarmCardProps> = ({
           </div>
 
           {/* Badge số lượng ao */}
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-cyan-500/10 border border-cyan-500/25 text-cyan-300 shrink-0">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-cyan-500/10 border border-cyan-500/25 text-[var(--brand-on-subtle)] shrink-0">
             <Waves size={13} />
             <span>{pondCount} vuông</span>
           </span>
@@ -191,7 +191,7 @@ export const FarmCard: React.FC<FarmCardProps> = ({
             <button
               type="button"
               onClick={() => onRevokeManager(farm)}
-              className="inline-flex items-center justify-center gap-1 px-2.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 hover:text-white border border-rose-500/30 text-xs font-semibold transition cursor-pointer"
+              className="inline-flex items-center justify-center gap-1 px-2.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-[var(--danger-on-subtle)] hover:text-white border border-rose-500/30 text-xs font-semibold transition cursor-pointer"
               title="Thu hồi Quản lý (Manager) khỏi trại nuôi"
             >
               <UserMinus size={14} />

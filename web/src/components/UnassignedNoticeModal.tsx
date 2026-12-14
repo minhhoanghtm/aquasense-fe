@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 import {
   Waves,
   Building2,
@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { logout } from "../services/authApi";
 import { useNavigate } from "react-router-dom";
-import { useModalZIndex } from "../utils/modalStack";
+import { useModalEscape, useModalZIndex } from "../utils/modalStack";
 
 export interface UnassignedNoticeModalProps {
   isOpen: boolean;
@@ -42,6 +42,8 @@ export const UnassignedNoticeModal: React.FC<UnassignedNoticeModalProps> = ({
   } | null>(null);
 
   const zIndex = useModalZIndex(isOpen, 100);
+  const titleId = useId();
+  useModalEscape(isOpen, canDismiss ? onClose : undefined);
 
   if (!isOpen) return null;
 
@@ -89,8 +91,14 @@ export const UnassignedNoticeModal: React.FC<UnassignedNoticeModalProps> = ({
   };
 
   return (
-    <div style={{ zIndex }} className="fixed inset-x-0 bottom-0 top-14 sm:top-16 flex items-center justify-center p-4 bg-[#03161e]/85 backdrop-blur-md animate-fadeIn">
-      <div className="w-full max-w-lg max-h-full overflow-y-auto rounded-3xl border border-[var(--panel-border-strong)] bg-[var(--panel-bg-dark)]/95 p-6 sm:p-7 shadow-2xl text-left flex flex-col gap-5 relative backdrop-blur-xl">
+    <div
+      style={{ zIndex }}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      className="fixed inset-x-0 bottom-0 top-14 sm:top-16 flex items-center justify-center p-4 bg-[var(--bg-overlay)] backdrop-blur-md animate-fadeIn"
+    >
+      <div className="w-full max-w-lg max-h-full overflow-y-auto rounded-2xl border border-[var(--panel-border-strong)] bg-[var(--panel-bg-dark)]/95 p-6 sm:p-7 shadow-2xl text-left flex flex-col gap-5 relative backdrop-blur-xl">
         {/* Glow ambient background effects */}
         <div className="absolute -top-24 -right-24 w-48 h-48 bg-teal-500/10 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-24 -left-24 w-48 h-48 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
@@ -115,14 +123,14 @@ export const UnassignedNoticeModal: React.FC<UnassignedNoticeModalProps> = ({
               <span
                 className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold tracking-wide uppercase border ${
                   isManager
-                    ? "bg-cyan-500/10 text-cyan-300 border-cyan-500/30"
+                    ? "bg-cyan-500/10 text-[var(--brand-on-subtle)] border-cyan-500/30"
                     : "bg-teal-500/10 text-teal-300 border-teal-500/30"
                 }`}
               >
                 <Sparkles size={11} />
                 {isManager ? "Vai trò: Quản lý trạm" : "Vai trò: Kỹ thuật viên / Nông dân"}
               </span>
-              <h3 className="text-lg sm:text-xl font-bold text-[var(--text-heading)] tracking-tight leading-snug mt-1">
+              <h3 id={titleId} className="text-lg sm:text-xl font-bold text-[var(--text-heading)] tracking-tight leading-snug mt-1">
                 {isManager ? "Chưa được phân công trạm nuôi" : "Chưa được phân công vuông nuôi"}
               </h3>
             </div>
@@ -132,6 +140,7 @@ export const UnassignedNoticeModal: React.FC<UnassignedNoticeModalProps> = ({
             <button
               type="button"
               onClick={onClose}
+              aria-label="Đóng"
               className="p-1.5 -mr-1.5 rounded-xl text-[var(--text-muted)] hover:text-white hover:bg-white/10 transition cursor-pointer"
               title="Đóng tạm thời"
             >
@@ -202,7 +211,7 @@ export const UnassignedNoticeModal: React.FC<UnassignedNoticeModalProps> = ({
             {/* Email */}
             <a
               href="mailto:support@aquasense.vn?subject=Yêu%20cầu%20phân%20công%20ao%20nuôi&body=Xin%20chào%20Ban%20Quản%20trị,%20tài%20khoản%20của%20tôi%20chưa%20được%20phân%20công%20ao%20nuôi.%20Vui%20lòng%20hỗ%20trợ%20phân%20công."
-              className="flex items-center justify-between p-2 rounded-xl bg-cyan-500/[0.06] hover:bg-cyan-500/[0.12] border border-cyan-500/20 text-cyan-300 transition group sm:col-span-2"
+              className="flex items-center justify-between p-2 rounded-xl bg-cyan-500/[0.06] hover:bg-cyan-500/[0.12] border border-cyan-500/20 text-[var(--brand-on-subtle)] transition group sm:col-span-2"
               title="Gửi email cho bộ phận hỗ trợ"
             >
               <div className="flex items-center gap-2.5 min-w-0">
@@ -211,10 +220,10 @@ export const UnassignedNoticeModal: React.FC<UnassignedNoticeModalProps> = ({
                 </div>
                 <div className="min-w-0">
                   <div className="text-[10px] text-[var(--text-muted)]">Email hỗ trợ kỹ thuật</div>
-                  <div className="font-semibold text-cyan-200 truncate">support@aquasense.vn</div>
+                  <div className="font-semibold text-[var(--brand-on-subtle)] truncate">support@aquasense.vn</div>
                 </div>
               </div>
-              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-lg bg-cyan-500/20 text-cyan-200 group-hover:bg-cyan-500/30 transition shrink-0">
+              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-lg bg-cyan-500/20 text-[var(--brand-on-subtle)] group-hover:bg-cyan-500/30 transition shrink-0">
                 Gửi email
               </span>
             </a>
@@ -235,7 +244,7 @@ export const UnassignedNoticeModal: React.FC<UnassignedNoticeModalProps> = ({
           <div
             className={`p-3 rounded-xl text-xs flex items-center gap-2 animate-fadeIn relative z-10 ${
               feedback.type === "warning"
-                ? "bg-amber-500/15 border border-amber-500/30 text-amber-200"
+                ? "bg-amber-500/15 border border-amber-500/30 text-[var(--warning-on-subtle)]"
                 : "bg-teal-500/15 border border-teal-500/30 text-teal-200"
             }`}
           >
@@ -249,7 +258,7 @@ export const UnassignedNoticeModal: React.FC<UnassignedNoticeModalProps> = ({
           <button
             type="button"
             onClick={handleLogout}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 transition cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-rose-400 hover:text-[var(--danger-on-subtle)] hover:bg-rose-500/10 transition cursor-pointer"
           >
             <LogOut size={15} />
             Đăng xuất

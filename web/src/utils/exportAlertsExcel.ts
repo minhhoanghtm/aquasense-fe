@@ -1,4 +1,3 @@
-import * as XLSX from "xlsx";
 import { formatVietnamDateTime } from "./date";
 
 export interface ExportAlertItem {
@@ -27,11 +26,12 @@ export interface ExportFilterInfo {
   searchKeyword?: string;
 }
 
-export const exportAlertsToExcel = (
+export const exportAlertsToExcel = async (
   alerts: ExportAlertItem[],
   filterInfo?: ExportFilterInfo,
   summary?: { danger: number; warning: number; resolved: number }
-): void => {
+): Promise<void> => {
+  const XLSX = await import("xlsx");
   const wb = XLSX.utils.book_new();
 
   const safeAlerts = Array.isArray(alerts) ? alerts : [];

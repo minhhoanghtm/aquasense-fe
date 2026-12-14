@@ -40,9 +40,16 @@ const AlertsPond = ({
   });
 
   const count = safeAlerts.length;
+  const hasAlerts = !loading && !error && count > 0;
 
   return (
-    <div className={`dashboard-card p-5 sm:p-6 text-left flex flex-col shadow-md w-full flex-[1_1_auto] min-h-0 max-h-[480px] xl:max-h-none overflow-hidden ${className || ""}`}>
+    <div
+      className={`dashboard-card p-5 sm:p-6 text-left flex flex-col shadow-md w-full ${
+        hasAlerts
+          ? "flex-[0_1_auto] min-h-0 max-h-[480px] xl:max-h-none overflow-hidden"
+          : "flex-[0_0_auto]"
+      } ${className || ""}`}
+    >
       {/* Title + action */}
       <div className="flex items-center justify-between gap-2.5 w-full mb-3.5 shrink-0">
         <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -63,17 +70,17 @@ const AlertsPond = ({
             >
               Cảnh báo vuông nuôi
             </h4>
-            <div className="flex items-center gap-1.5 mt-1 min-w-0">
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-1 min-w-0">
               {pondName && (
                 <span
-                  className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-cyan-500/10 text-cyan-300 border border-cyan-500/20 truncate max-w-[120px] sm:max-w-[150px] shrink-0"
+                  className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-cyan-500/10 text-[var(--brand-on-subtle)] border border-cyan-500/20 truncate max-w-[160px]"
                   title={pondName}
                 >
                   {pondName}
                 </span>
               )}
-              <span className="text-[10px] text-[var(--text-muted)] font-semibold tracking-wider uppercase truncate">
-                {count > 0 ? `${count} cảnh báo cần xử lý` : "Không có cảnh báo nào"}
+              <span className="text-[10px] text-[var(--text-muted)] font-semibold tracking-wider uppercase whitespace-nowrap">
+                {count > 0 ? `${count} cảnh báo cần xử lý` : "Không có cảnh báo"}
               </span>
             </div>
           </div>
@@ -92,19 +99,25 @@ const AlertsPond = ({
       </div>
 
       {/* List alert */}
-      <div className="flex-1 min-h-0 flex flex-col w-full overflow-y-auto custom-scrollbar pr-1.5 space-y-2 pb-1">
+      <div
+        className={
+          hasAlerts
+            ? "flex-1 min-h-0 flex flex-col w-full overflow-y-auto custom-scrollbar pr-1.5 space-y-2 pb-1"
+            : "flex flex-col w-full"
+        }
+      >
         {loading && (
-          <p className="text-xs text-[var(--text-muted)] py-4 text-center">
+          <p className="text-xs text-[var(--text-muted)] py-3 text-center">
             Đang tải cảnh báo...
           </p>
         )}
         {error && (
-          <p className="text-xs text-[var(--critical)] py-4 text-center">
+          <p className="text-xs text-[var(--critical)] py-3 text-center">
             Không thể tải cảnh báo: {error}
           </p>
         )}
         {!loading && !error && count === 0 && (
-          <p className="text-xs text-[var(--text-muted)] py-6 text-center">
+          <p className="text-xs text-[var(--text-muted)] py-3 text-center">
             Hiện tại {pondName ? `ao "${pondName}"` : "vuông nuôi"} hoạt động ổn định, không có cảnh báo.
           </p>
         )}
@@ -122,7 +135,7 @@ const AlertsPond = ({
               </p>
 
               <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)] mt-1.5 pt-1 border-t border-[var(--panel-border)]/20">
-                <span className="flex items-center gap-1 font-mono text-[10px] text-cyan-300/80">
+                <span className="flex items-center gap-1 font-mono text-[10px] text-[var(--brand-on-subtle)]/80">
                   <Clock size={11} />
                   {formatVietnamDateTime(alert.createdAt || alert.time, {
                     showSeconds: false,
@@ -138,7 +151,7 @@ const AlertsPond = ({
 
       {/* Subtle footer info when there are multiple alerts */}
       {count > 0 && (
-        <div className="mt-auto pt-2.5 border-t border-[var(--panel-border)]/40 flex items-center justify-between text-[11px] text-[var(--text-muted)] shrink-0">
+        <div className="mt-2.5 pt-2.5 border-t border-[var(--panel-border)]/40 flex items-center justify-between text-[11px] text-[var(--text-muted)] shrink-0">
           <span>Tổng cộng {count} cảnh báo</span>
           <Link
             to="/alerts"

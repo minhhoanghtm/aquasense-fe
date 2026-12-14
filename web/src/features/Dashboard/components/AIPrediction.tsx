@@ -138,7 +138,7 @@ const AIPrediction = ({ pondId, pond, alerts, className }: AIPredictionProps) =>
             <span
               className={`inline-flex items-center justify-center w-4 h-4 rounded-full text-[9px] font-bold ${
                 tab === "alerts" && count > 0
-                  ? "bg-rose-500/20 text-rose-300 border border-rose-500/40"
+                  ? "bg-rose-500/20 text-[var(--danger-on-subtle)] border border-rose-500/40"
                   : "bg-[var(--panel-bg)] text-[var(--text-muted)]"
               }`}
             >
@@ -163,7 +163,7 @@ const AIPrediction = ({ pondId, pond, alerts, className }: AIPredictionProps) =>
                 {prediction.description}
               </p>
               {prediction.isFallback && (
-                <p className="text-xs text-amber-300 border border-amber-500/40 bg-amber-950/30 rounded-lg px-3 py-2 mb-3">
+                <p className="text-xs text-[var(--warning-on-subtle)] border border-amber-500/40 bg-[var(--warning-subtle)] rounded-lg px-3 py-2 mb-3">
                   Kết quả ước tính theo HEURISTIC_RULE — không phải AI model đã được phê duyệt.
                 </p>
               )}
@@ -226,7 +226,7 @@ const AIPrediction = ({ pondId, pond, alerts, className }: AIPredictionProps) =>
                     {alert.message || alert.title || "Cảnh báo chỉ số"}
                   </p>
                   <div className="flex items-center justify-between text-[10px] text-[var(--text-muted)] mt-1.5 pt-1 border-t border-[var(--panel-border)]/20">
-                    <span className="flex items-center gap-1 font-mono text-cyan-300/80">
+                    <span className="flex items-center gap-1 font-mono text-[var(--brand-on-subtle)]/80">
                       <Clock size={10} />
                       {formatVietnamDateTime(alert.createdAt || alert.time, {
                         showSeconds: false,

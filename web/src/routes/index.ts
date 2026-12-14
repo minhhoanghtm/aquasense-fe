@@ -1,22 +1,21 @@
-import type { ComponentType } from "react";
-import Dashboard from "../pages/Dashboard";
-import Monitoring from "../pages/Monitoring";
-import Alerts from "../pages/Alerts_History";
-import Devices from "../pages/Sensors_Devices";
-import AIAnalysis from "../pages/AI_Analysis";
-import StaffManagement from "../pages/Staff_Management";
-import FarmManagement from "../pages/Farm_Management";
-import CropsManagement from "../pages/Crops_Management";
-import NotificationHistory from "../pages/Notification_History";
-import Login from "../pages/Login";
-import ForgotPassword from "../pages/ForgotPassword";
-import {
-  ProfileLayout,
-  PersonalInfoPage,
-  SecurityPage,
-  ManagedPondsPage,
-  PreferencesPage,
-} from "../pages/Profile";
+import { lazy, type ComponentType } from "react";
+
+const Dashboard = lazy(() => import("../pages/Dashboard"));
+const Monitoring = lazy(() => import("../pages/Monitoring"));
+const Alerts = lazy(() => import("../pages/Alerts_History"));
+const Devices = lazy(() => import("../pages/Sensors_Devices"));
+const AIAnalysis = lazy(() => import("../pages/AI_Analysis"));
+const StaffManagement = lazy(() => import("../pages/Staff_Management"));
+const FarmManagement = lazy(() => import("../pages/Farm_Management"));
+const CropsManagement = lazy(() => import("../pages/Crops_Management"));
+const NotificationHistory = lazy(() => import("../pages/Notification_History"));
+const Login = lazy(() => import("../pages/Login"));
+const ForgotPassword = lazy(() => import("../pages/ForgotPassword"));
+const ProfileLayout = lazy(() => import("../pages/Profile/ProfileLayout"));
+const PersonalInfoPage = lazy(() => import("../pages/Profile/PersonalInfoPage"));
+const SecurityPage = lazy(() => import("../pages/Profile/SecurityPage"));
+const ManagedPondsPage = lazy(() => import("../pages/Profile/ManagedPondsPage"));
+const PreferencesPage = lazy(() => import("../pages/Profile/PreferencesPage"));
 
 export interface RouteConfig {
   path?: string;

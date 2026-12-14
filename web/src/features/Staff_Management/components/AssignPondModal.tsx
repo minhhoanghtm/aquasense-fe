@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useId } from "react";
 import { X, Layers, Check, Save, UserMinus, Plus, RotateCcw, Search } from "lucide-react";
 import type { User } from "../../../types/User";
 import type { Pond } from "../../../types/Pond";
 import { matchVietnamese } from "../../../utils/textUtils";
-import { useModalZIndex } from "../../../utils/modalStack";
+import { useModalEscape, useModalZIndex } from "../../../utils/modalStack";
 
 interface AssignPondModalProps {
   isOpen: boolean;
@@ -44,6 +44,8 @@ export const AssignPondModal: React.FC<AssignPondModalProps> = ({
   }, [staff, isOpen, ponds]);
 
   const zIndex = useModalZIndex(isOpen, 100);
+  const titleId = useId();
+  useModalEscape(isOpen, onClose, saving);
 
   if (!isOpen || !staff) return null;
 
@@ -84,16 +86,22 @@ export const AssignPondModal: React.FC<AssignPondModalProps> = ({
   };
 
   return (
-    <div style={{ zIndex }} className="fixed inset-x-0 bottom-0 top-14 sm:top-16 flex items-center justify-center p-4 bg-[#03161e]/85 animate-fadeIn">
-      <div className="w-full max-w-lg max-h-full overflow-y-auto rounded-3xl border border-[var(--panel-border-strong)] bg-[#07242e]/98 shadow-[0_20px_60px_rgba(0,0,0,0.8),0_0_30px_rgba(45,212,195,0.15)] text-left flex flex-col">
+    <div
+      style={{ zIndex }}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      className="fixed inset-x-0 bottom-0 top-14 sm:top-16 flex items-center justify-center p-4 bg-[var(--bg-overlay)] animate-fadeIn"
+    >
+      <div className="w-full max-w-lg max-h-full overflow-y-auto rounded-2xl border border-[var(--panel-border-strong)] bg-[var(--surface)] shadow-2xl text-left flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[var(--divider)] px-6 py-4 bg-[#051c24]">
+        <div className="flex items-center justify-between border-b border-[var(--divider)] px-6 py-4 bg-[var(--surface)]">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-cyan-500/10 text-[var(--accent)] border border-cyan-500/30">
               <Layers size={18} />
             </div>
             <div>
-              <h3 className="text-base font-bold text-[var(--text-heading)]">
+              <h3 id={titleId} className="text-base font-bold text-[var(--text-heading)]">
                 Phân công & Bỏ gán vuông nuôi
               </h3>
               <p className="text-xs text-[var(--text-muted)]">
@@ -113,7 +121,7 @@ export const AssignPondModal: React.FC<AssignPondModalProps> = ({
         {/* Content */}
         <div className="p-6 space-y-4">
           {errorMsg && (
-            <p className="text-xs text-rose-300 font-semibold p-2.5 rounded-xl bg-rose-950/60 border border-rose-500/40">
+            <p className="text-xs text-[var(--danger-on-subtle)] font-semibold p-2.5 rounded-xl bg-[var(--danger-subtle)] border border-rose-500/40">
               {errorMsg}
             </p>
           )}
@@ -125,12 +133,12 @@ export const AssignPondModal: React.FC<AssignPondModalProps> = ({
                 Đã gán: <strong className="text-[var(--accent)] font-semibold">{selectedPondIds.length}</strong> / {ponds.length} ao
               </span>
               {unassignedCount > 0 && (
-                <span className="px-2 py-0.5 rounded-md bg-rose-500/15 border border-rose-500/30 text-rose-300 font-medium">
+                <span className="px-2 py-0.5 rounded-md bg-rose-500/15 border border-rose-500/30 text-[var(--danger-on-subtle)] font-medium">
                   Bỏ gán: {unassignedCount}
                 </span>
               )}
               {addedCount > 0 && (
-                <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-medium">
+                <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-[var(--success-on-subtle)] font-medium">
                   Gán thêm: {addedCount}
                 </span>
               )}
@@ -148,7 +156,7 @@ export const AssignPondModal: React.FC<AssignPondModalProps> = ({
               <button
                 type="button"
                 onClick={handleDeselectAll}
-                className="text-rose-400 hover:text-rose-300 hover:underline cursor-pointer font-medium"
+                className="text-rose-400 hover:text-[var(--danger-on-subtle)] hover:underline cursor-pointer font-medium"
               >
                 Bỏ chọn tất cả
               </button>
@@ -170,7 +178,7 @@ export const AssignPondModal: React.FC<AssignPondModalProps> = ({
           </div>
 
           {/* Search box */}
-          <div className="flex items-center gap-2 rounded-xl border border-cyan-800 bg-[#07252f] px-3 py-2 transition-all hover:border-cyan-600 focus-within:border-cyan-400 focus-within:ring-1 focus-within:ring-cyan-400/40">
+          <div className="flex items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--surface-sunken)] px-3 py-2 transition-all hover:border-cyan-600 focus-within:border-cyan-400 focus-within:ring-1 focus-within:ring-cyan-400/40">
             <Search size={14} className="shrink-0 text-[var(--text-muted)]" />
             <input
               type="text"
@@ -226,10 +234,10 @@ export const AssignPondModal: React.FC<AssignPondModalProps> = ({
                   onClick={() => togglePond(pondKey)}
                   className={`flex items-center justify-between p-3 rounded-2xl border transition cursor-pointer select-none ${
                     isSelected
-                      ? "bg-cyan-950/70 border-[var(--accent)]/80 text-white shadow-sm"
+                      ? "bg-[var(--brand-subtle)] border-[var(--accent)]/80 text-white shadow-sm"
                       : wasInitiallyAssigned
-                      ? "bg-rose-950/20 border-rose-900/40 text-[var(--text-muted)] hover:border-rose-700"
-                      : "bg-[#051c24] border-cyan-900/40 text-[var(--text-muted)] hover:border-cyan-700"
+                      ? "bg-[var(--danger-subtle)] border-rose-900/40 text-[var(--text-muted)] hover:border-rose-700"
+                      : "bg-[var(--surface)] border-[var(--border-strong)] text-[var(--text-muted)] hover:border-cyan-700"
                   }`}
                 >
                   <div className="flex items-center gap-3">
@@ -238,8 +246,8 @@ export const AssignPondModal: React.FC<AssignPondModalProps> = ({
                         isSelected
                           ? "bg-[var(--accent)] text-[#062621] border-[var(--accent)]"
                           : wasInitiallyAssigned
-                          ? "border-rose-800 bg-rose-950/30 text-rose-400"
-                          : "border-cyan-800 bg-transparent"
+                          ? "border-rose-800 bg-[var(--danger-subtle)] text-rose-400"
+                          : "border-[var(--border-strong)] bg-transparent"
                       }`}
                     >
                       {isSelected ? <Check size={14} /> : wasInitiallyAssigned ? <X size={12} /> : null}
@@ -248,7 +256,7 @@ export const AssignPondModal: React.FC<AssignPondModalProps> = ({
                       <div className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-2">
                         <span>{pond.name || pond.pondName}</span>
                         {wasInitiallyAssigned && !isSelected && (
-                          <span className="text-[10px] px-1.5 py-0.2 rounded bg-rose-950/80 border border-rose-500/40 text-rose-300 font-normal">
+                          <span className="text-[10px] px-1.5 py-0.2 rounded bg-[var(--danger-subtle)] border border-rose-500/40 text-[var(--danger-on-subtle)] font-normal">
                             Đang bỏ gán
                           </span>
                         )}
@@ -281,7 +289,7 @@ export const AssignPondModal: React.FC<AssignPondModalProps> = ({
                           togglePond(pondKey);
                         }}
                         title="Bỏ gán ao này"
-                        className="flex items-center gap-1 text-[11px] font-semibold px-2 py-1 rounded-lg bg-rose-950/40 hover:bg-rose-900/60 border border-rose-500/30 text-rose-300 transition cursor-pointer"
+                        className="flex items-center gap-1 text-[11px] font-semibold px-2 py-1 rounded-lg bg-[var(--danger-subtle)] hover:bg-rose-900/60 border border-rose-500/30 text-[var(--danger-on-subtle)] transition cursor-pointer"
                       >
                         <UserMinus size={12} />
                         <span>Bỏ gán</span>
@@ -294,7 +302,7 @@ export const AssignPondModal: React.FC<AssignPondModalProps> = ({
                           togglePond(pondKey);
                         }}
                         title="Gán ao này"
-                        className="flex items-center gap-1 text-[11px] font-semibold px-2 py-1 rounded-lg bg-cyan-950/50 hover:bg-cyan-900/70 border border-cyan-500/30 text-cyan-300 transition cursor-pointer"
+                        className="flex items-center gap-1 text-[11px] font-semibold px-2 py-1 rounded-lg bg-[var(--brand-subtle)] hover:bg-cyan-900/70 border border-cyan-500/30 text-[var(--brand-on-subtle)] transition cursor-pointer"
                       >
                         <Plus size={12} />
                         <span>Gán ao</span>
@@ -309,12 +317,12 @@ export const AssignPondModal: React.FC<AssignPondModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 border-t border-[var(--divider)] bg-[#051c24] flex items-center justify-between">
+        <div className="px-6 py-4 border-t border-[var(--divider)] bg-[var(--surface)] flex items-center justify-between">
           <span className="text-xs text-[var(--text-subtle)]">
             {unassignedCount > 0 ? (
-              <span className="text-rose-300 font-medium">Sẽ thu hồi {unassignedCount} ao nuôi</span>
+              <span className="text-[var(--danger-on-subtle)] font-medium">Sẽ thu hồi {unassignedCount} ao nuôi</span>
             ) : addedCount > 0 ? (
-              <span className="text-emerald-300 font-medium">Sẽ gán mới {addedCount} ao nuôi</span>
+              <span className="text-[var(--success-on-subtle)] font-medium">Sẽ gán mới {addedCount} ao nuôi</span>
             ) : (
               <span>Chưa có thay đổi</span>
             )}

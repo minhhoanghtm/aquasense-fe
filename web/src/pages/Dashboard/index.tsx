@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Building2, Cpu, RefreshCw, Waves } from "lucide-react";
+import { Building2, RefreshCw, Waves, AlertTriangle } from "lucide-react";
 import Title from "../../components/Title";
 import WaterQualityGrid from "../../features/Dashboard/components/WaterQualityGrid";
 import WaterQualityChart from "../../features/Dashboard/components/WaterQualityChart";
@@ -16,6 +16,7 @@ import { useTelemetryRealtime } from "../../hooks/useTelemetryRealtime";
 import { getCurrentUser } from "../../services/authApi";
 import { isPondRevoked, SELECTED_POND_STORAGE_KEY } from "../../services/pondAccessControl";
 import { getPondConnectionStatus } from "../../utils/deviceConnection";
+import { getPondDevicesFrom, sortPondsByPriority } from "../../utils/pondPriority";
 
 const Dashboard = () => {
   useDocumentTitle("Tổng quan");
@@ -56,85 +57,53 @@ const Dashboard = () => {
     });
 }, [alerts, allAlerts, alertsLoading, alertsError, allAlertsError, pondError, ponds, pondsLoading, selectedPondId, pond]);
 
-// Chỉ hiển thị các ao đang kết nối (có ít nhất 1 thiết bị ONLINE) và ưu tiên ao vượt ngưỡng, có cảnh báo, hoặc trạng thái bất thường
+// Ưu tiên các ao đang kết nối (có ít nhất 1 thiết bị ONLINE); nếu chưa có ao nào trực tuyến thì ưu tiên ao có thiết bị kết nối gần nhất
 const connectedPonds = useMemo(() => {
   if (!ponds || ponds.length === 0) return [];
   if (!hasDeviceMetadata) return ponds;
 
   return ponds.filter((p) => {
-    const pId = p.id || p.pondId;
-    const matched = infoPond.find((item) => (item.id || item.pondId) === pId);
-    const pondDevices = (matched?.devices && matched.devices.length > 0 ? matched.devices : p.devices) ?? [];
+    const pondDevices = getPondDevicesFrom(p, infoPond);
     return getPondConnectionStatus(pondDevices).status === "ONLINE";
   });
 }, [ponds, infoPond, hasDeviceMetadata]);
 
-const connectedSorted = useMemo(() => {
-  if (connectedPonds.length === 0) return [];
+const hasConnectedPonds = connectedPonds.length > 0;
 
-  const getPondAlertScore = (p: typeof connectedPonds[0]) => {
-    const pId = p.id || p.pondId;
-    const activeAlerts = allAlerts.filter(
-      (a) => a.pondId === pId && a.status?.toUpperCase() !== "RESOLVED",
-    );
+const eligiblePonds = useMemo(() => {
+  if (!ponds || ponds.length === 0) return [];
+  if (connectedPonds.length > 0) return connectedPonds;
 
-    let score = 0;
-    const hasCritical = activeAlerts.some(
-      (a) => a.alertLevel === "CRITICAL" || a.alertLevel === "DANGER" || a.level === "CRITICAL" || a.level === "DANGER",
-    );
-    const hasWarning = activeAlerts.some(
-      (a) => a.alertLevel === "WARNING" || a.level === "WARNING",
-    );
-    const hasThresholdBreach = activeAlerts.some((a) => {
-      const metric = (a.metricName || "").toLowerCase();
-      return Boolean(metric) && metric !== "device_status";
-    });
+  const pondsWithDevices = ponds.filter((p) => getPondDevicesFrom(p, infoPond).length > 0);
+  return pondsWithDevices.length > 0 ? pondsWithDevices : ponds;
+}, [ponds, infoPond, connectedPonds]);
 
-    if (hasCritical) score += 2000;
-    else if (hasWarning) score += 1000;
-    else if (activeAlerts.length > 0) score += 400;
-
-    if (hasThresholdBreach) score += 300;
-    score += Math.min(activeAlerts.length, 20) * 10;
-
-    if (p.status?.toUpperCase() !== "ACTIVE") score += 200;
-
-    return score;
-  };
-
-  const getPondTime = (p: typeof connectedPonds[0]) => {
-    const t = p.updatedAt || p.createdAt;
-    return t ? new Date(t).getTime() : 0;
-  };
-
-  return [...connectedPonds].sort((a, b) => {
-    const scoreDiff = getPondAlertScore(b) - getPondAlertScore(a);
-    if (scoreDiff !== 0) return scoreDiff;
-    return getPondTime(b) - getPondTime(a);
-  });
-}, [connectedPonds, allAlerts]);
+const prioritizedPonds = useMemo(() => {
+  if (eligiblePonds.length === 0) return [];
+  return sortPondsByPriority(eligiblePonds, infoPond, allAlerts);
+}, [eligiblePonds, infoPond, allAlerts]);
 
 const dashboardPonds = useMemo(() => {
-  if (connectedSorted.length === 0) return [];
+  if (prioritizedPonds.length === 0) return [];
 
-  const top4 = connectedSorted.slice(0, 4);
+  const top4 = prioritizedPonds.slice(0, 4);
 
-  // Nếu người dùng đang chọn 1 ao kết nối cụ thể và ao đó không nằm trong top 4,
+  // Nếu người dùng đang chọn 1 ao cụ thể và ao đó không nằm trong top 4,
   // giữ ao đó ở vị trí thứ 4 để người dùng luôn thấy thẻ của ao đang hiển thị biểu đồ
   if (selectedPondId && !top4.some((p) => (p.id || p.pondId) === selectedPondId)) {
-    const activePond = connectedSorted.find((p) => (p.id || p.pondId) === selectedPondId);
+    const activePond = prioritizedPonds.find((p) => (p.id || p.pondId) === selectedPondId);
     if (activePond) {
       top4[3] = activePond;
     }
   }
 
   return top4;
-}, [connectedSorted, selectedPondId]);
+}, [prioritizedPonds, selectedPondId]);
 
 useEffect(() => {
   if (pondsLoading) return;
 
-  if (connectedSorted.length === 0) {
+  if (prioritizedPonds.length === 0) {
     setSelectedPondId("");
     if (ponds.length === 0) {
       localStorage.removeItem(SELECTED_POND_STORAGE_KEY);
@@ -143,7 +112,7 @@ useEffect(() => {
   }
 
   const allowedPondIds = new Set(
-    connectedSorted
+    prioritizedPonds
       .map((p) => p.id || p.pondId)
       .filter((id): id is string => Boolean(id && !isPondRevoked(id))),
   );
@@ -156,16 +125,16 @@ useEffect(() => {
     return;
   }
 
-  // Mặc định chọn ao kết nối ưu tiên nhất (vượt ngưỡng / cảnh báo / bất thường hoặc vừa cập nhật nhất)
-  const defaultPondId = connectedSorted.find((p) => !isPondRevoked(p.id || p.pondId))?.id || "";
+  // Mặc định chọn ao ưu tiên nhất (trực tuyến vượt ngưỡng/cảnh báo, hoặc kết nối gần nhất)
+  const defaultPondId = prioritizedPonds.find((p) => !isPondRevoked(p.id || p.pondId))?.id || "";
   if (defaultPondId) {
     localStorage.setItem(SELECTED_POND_STORAGE_KEY, defaultPondId);
   }
   setSelectedPondId(defaultPondId);
-}, [connectedSorted, ponds.length, pondsLoading, selectedPondId]);
+}, [prioritizedPonds, ponds.length, pondsLoading, selectedPondId]);
 
 const handleSelectPond = (pondId: string) => {
-  if (isPondRevoked(pondId) || !connectedPonds.some((pond) => (pond.id || pond.pondId) === pondId)) return;
+  if (isPondRevoked(pondId) || !eligiblePonds.some((pond) => (pond.id || pond.pondId) === pondId)) return;
   localStorage.setItem(SELECTED_POND_STORAGE_KEY, pondId);
   setSelectedPondId(pondId);
 };
@@ -175,14 +144,28 @@ if (pondsLoading) {
 }
 
 if (pondsError) {
-  return <div className="w-full p-6 text-sm text-[var(--critical)]">Không thể tải danh sách ao nuôi: {pondsError}</div>;
+  return (
+    <div className="w-full px-4 py-6 sm:px-6">
+      <div className="dashboard-card mx-auto max-w-xl p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-[var(--danger-on-subtle)]/30 bg-[var(--danger-subtle)] text-[var(--danger-on-subtle)]">
+        <div className="text-sm font-medium">Không thể tải danh sách ao nuôi: {pondsError}</div>
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new Event("ponds-updated"))}
+          className="shrink-0 inline-flex items-center gap-2 rounded-lg bg-[var(--danger-bg)] px-4 py-2 text-xs font-bold text-[var(--danger-fg)] hover:opacity-90 transition cursor-pointer"
+        >
+          <RefreshCw size={14} />
+          Thử lại
+        </button>
+      </div>
+    </div>
+  );
 }
 
 if (ponds.length === 0) {
   return (
     <div className="w-full px-4 py-6 sm:px-6">
       <section className="dashboard-card mx-auto max-w-2xl p-6 sm:p-8 text-center">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-teal-400/25 bg-teal-400/10 text-teal-300"><Waves size={28} /></div>
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl border border-[var(--panel-border-strong)] bg-[var(--brand-subtle)] text-[var(--brand)]"><Waves size={28} /></div>
         <h1 className="mt-4 text-xl font-bold text-[var(--text-heading)]">{isAdmin ? "Chưa có dữ liệu trại hoặc ao nuôi" : "Chưa có ao nuôi để hiển thị"}</h1>
         <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-[var(--text-muted)]">
           {isAdmin ? "Bạn vẫn có thể sử dụng hệ thống. Hãy kiểm tra lại danh sách trại, hoặc tạo trại và ao nuôi đầu tiên để bắt đầu theo dõi vận hành." : "Dữ liệu ao nuôi hiện chưa sẵn sàng. Vui lòng kiểm tra lại sau."}
@@ -193,25 +176,6 @@ if (ponds.length === 0) {
             <Link to="/monitoring" className="inline-flex items-center gap-2 rounded-xl border border-[var(--panel-border-strong)] px-4 py-2.5 text-sm font-semibold text-[var(--text-body)] hover:bg-[var(--panel-highlight)]"><Waves size={16} />Thêm ao nuôi</Link>
           </>}
           <button type="button" onClick={() => window.dispatchEvent(new Event("ponds-updated"))} className="inline-flex items-center gap-2 rounded-xl border border-[var(--panel-border-strong)] px-4 py-2.5 text-sm font-semibold text-[var(--text-body)] hover:bg-[var(--panel-highlight)]"><RefreshCw size={16} />Kiểm tra lại</button>
-        </div>
-      </section>
-    </div>
-  );
-}
-
-if (ponds.length > 0 && connectedPonds.length === 0) {
-  return (
-    <div className="w-full px-4 py-6 sm:px-6">
-      <section className="dashboard-card mx-auto max-w-2xl p-6 sm:p-8 text-center">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-400/25 bg-amber-400/10 text-amber-300"><Cpu size={28} /></div>
-        <h1 className="mt-4 text-xl font-bold text-[var(--text-heading)]">Hiện chưa có vuông nuôi nào đang kết nối</h1>
-        <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-[var(--text-muted)]">
-          Hệ thống đang có {ponds.length} vuông nuôi nhưng chưa có thiết bị nào trực tuyến (Đã kết nối). Trang Tổng quan chỉ hiển thị các vuông nuôi đang kết nối.
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <Link to="/monitoring" className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-bold text-[var(--text-on-accent)] hover:brightness-110"><Waves size={16} />Quản lý vuông nuôi</Link>
-          <Link to="/devices" className="inline-flex items-center gap-2 rounded-xl border border-[var(--panel-border-strong)] px-4 py-2.5 text-sm font-semibold text-[var(--text-body)] hover:bg-[var(--panel-highlight)]"><Cpu size={16} />Kiểm tra thiết bị</Link>
-          <button type="button" onClick={() => window.dispatchEvent(new Event("ponds-updated"))} className="inline-flex items-center gap-2 rounded-xl border border-[var(--panel-border-strong)] px-4 py-2.5 text-sm font-semibold text-[var(--text-body)] hover:bg-[var(--panel-highlight)] cursor-pointer"><RefreshCw size={16} />Kiểm tra lại</button>
         </div>
       </section>
     </div>
@@ -230,8 +194,30 @@ return (
       />
     </div>
     {allAlertsError && (
-      <div className="rounded-xl border border-rose-500/40 bg-rose-950/40 p-3 text-sm text-rose-200">
+      <div className="rounded-xl border border-[var(--danger-on-subtle)]/30 bg-[var(--danger-subtle)] p-3 text-sm text-[var(--danger-on-subtle)]">
         Không thể tải cảnh báo: {allAlertsError}
+      </div>
+    )}
+    {allAlerts.some((a) => {
+      const lvl = (a.alertLevel || a.level || "").toUpperCase();
+      return (lvl === "DANGER" || lvl === "CRITICAL") && !a.resolvedAt;
+    }) && (
+      <div
+        role="alert"
+        className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-[var(--danger-on-subtle)]/40 bg-[var(--danger-subtle)] px-4 py-3 text-[var(--danger-on-subtle)]"
+      >
+        <div className="flex items-center gap-2.5">
+          <AlertTriangle className="h-5 w-5 shrink-0" />
+          <div className="text-sm font-semibold">
+            Cảnh báo khẩn cấp: Có vuông nuôi đang vượt ngưỡng sinh học nguy hiểm. Kiểm tra ngay để tránh thiệt hại!
+          </div>
+        </div>
+        <Link
+          to="/alerts"
+          className="shrink-0 inline-flex items-center justify-center rounded-lg bg-[var(--danger-bg)] px-3.5 py-2 text-xs font-bold text-[var(--danger-fg)] hover:opacity-90 transition"
+        >
+          Xem cảnh báo ngay
+        </Link>
       </div>
     )}
     <div>
@@ -251,7 +237,8 @@ return (
         <div className="order-3 xl:order-none min-w-0">
           <PondList
             ponds={dashboardPonds}
-            totalPondsCount={connectedPonds.length}
+            totalPondsCount={eligiblePonds.length}
+            hasConnectedPonds={hasConnectedPonds}
             infoPond={infoPond}
             alerts={allAlerts}
             selectedPondId={selectedPondId}
@@ -274,7 +261,6 @@ return (
           pondName={pond?.name || pond?.pondName}
           loading={alertsLoading}
           error={alertsError}
-          className="flex-[1_1_auto] min-h-0 overflow-hidden"
         />
       </div>
     </div>

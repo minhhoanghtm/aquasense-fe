@@ -267,20 +267,18 @@ export const Dropdown: React.FC<DropdownProps> = ({
             }}
             className={`
               overflow-hidden
-              rounded-2xl
+              rounded-xl
               border
-              border-[var(--panel-border-strong)]
-              bg-[#051c24]
-              shadow-[0_20px_50px_rgba(0,0,0,0.95)]
-              ring-1
-              ring-cyan-500/40
+              border-[var(--border-strong)]
+              bg-[var(--surface)]
+              shadow-xl
               animate-fadeIn
               ${menuClassName}
             `}
           >
           {/* Ô tìm kiếm tích hợp trong dropdown */}
           {searchable && (
-            <div className="p-2 border-b border-[var(--divider)]/60 bg-[#04161d]">
+            <div className="p-2 border-b border-[var(--border)] bg-[var(--surface-sunken)]">
               <div className="relative flex items-center">
                 <Search
                   size={13}
@@ -301,14 +299,12 @@ export const Dropdown: React.FC<DropdownProps> = ({
                     text-xs
                     rounded-lg
                     border
-                    border-[var(--panel-border)]
-                    bg-[#07242e]
+                    border-[var(--border-control)]
+                    bg-[var(--surface)]
                     text-[var(--text-primary)]
                     placeholder:text-[var(--text-muted)]
                     outline-none
-                    focus:border-[var(--accent)]
-                    focus:ring-1
-                    focus:ring-[var(--accent)]/30
+                    focus:border-[var(--brand)]
                     transition-colors
                   "
                 />
@@ -319,8 +315,9 @@ export const Dropdown: React.FC<DropdownProps> = ({
                       setSearch('');
                       searchInputRef.current?.focus();
                     }}
-                    className="absolute right-2 p-0.5 text-[var(--text-muted)] hover:text-white cursor-pointer"
+                    className="absolute right-2 p-0.5 text-[var(--text-muted)] hover:text-[var(--text-heading)] cursor-pointer"
                     title="Xóa tìm kiếm"
+                    aria-label="Xóa tìm kiếm"
                   >
                     <X size={12} />
                   </button>
@@ -356,8 +353,8 @@ export const Dropdown: React.FC<DropdownProps> = ({
                       cursor-pointer
                       ${
                         isSelected
-                          ? 'bg-teal-500/20 text-teal-200 font-semibold border border-teal-500/40'
-                          : 'text-[var(--text-body)] hover:bg-cyan-950/50 hover:text-white'
+                          ? 'bg-[var(--brand-subtle)] text-[var(--brand-on-subtle)] font-semibold border border-[var(--panel-border-strong)]'
+                          : 'text-[var(--text-body)] hover:bg-[var(--panel-highlight)] hover:text-[var(--text-heading)] border border-transparent'
                       }
                       ${option.disabled ? 'opacity-40 cursor-not-allowed' : ''}
                     `}
@@ -380,12 +377,12 @@ export const Dropdown: React.FC<DropdownProps> = ({
 
                     <div className="flex items-center gap-1.5 shrink-0 ml-2">
                       {option.badge && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-cyan-950 border border-cyan-800 text-cyan-300">
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--brand-subtle)] border border-[var(--panel-border-strong)] text-[var(--brand-on-subtle)]">
                           {option.badge}
                         </span>
                       )}
                       {isSelected && (
-                        <Check size={14} className="text-teal-400 shrink-0" />
+                        <Check size={14} className="text-[var(--brand)] shrink-0" />
                       )}
                     </div>
                   </button>

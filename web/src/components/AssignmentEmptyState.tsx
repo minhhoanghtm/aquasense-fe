@@ -30,9 +30,9 @@ export default function AssignmentEmptyState({ user, onRefresh }: AssignmentEmpt
     <main className="flex-1 w-full flex items-center justify-center p-4 sm:p-6">
       <section className="dashboard-card w-full max-w-2xl p-6 sm:p-8 text-left border border-[var(--panel-border-strong)] bg-[var(--panel-bg)]/70">
         <div className="flex items-start gap-4">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-cyan-500/30 bg-cyan-500/10 text-cyan-300"><Icon size={24} /></div>
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-cyan-500/30 bg-cyan-500/10 text-[var(--brand-on-subtle)]"><Icon size={24} /></div>
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-cyan-300">{isManager ? "Tài khoản quản lý" : "Tài khoản nông hộ"}</p>
+            <p className="text-xs font-bold uppercase tracking-wider text-[var(--brand-on-subtle)]">{isManager ? "Tài khoản quản lý" : "Tài khoản nông hộ"}</p>
             <h1 className="mt-1 text-xl font-bold text-[var(--text-heading)]">{isManager ? "Bạn chưa được phân công trại nuôi" : "Bạn chưa được phân công ao nuôi"}</h1>
             <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">
               {user?.fullName ? `${user.fullName}, ` : ""}

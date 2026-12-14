@@ -8,6 +8,8 @@ import PondFormModal from "../../features/Ponds/components/PondFormModal";
 import ThresholdConfigModal from "../../features/Ponds/components/ThresholdConfigModal";
 import ManualTestLogModal from "../../features/Ponds/components/ManualTestLogModal";
 import AssignFarmerToPondModal from "../../features/Ponds/components/AssignFarmerToPondModal";
+import ReportFaultModal from "../../features/Sensors_Devices/ReportFaultModal";
+import { ConfirmModal } from "../../components/ConfirmModal";
 import Dropdown, { type DropdownOption } from "../../components/Dropdown";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { usePonds, invalidatePondsCache } from "../../hooks/usePonds";
@@ -20,7 +22,8 @@ import {
   deletePond,
   type CreatePondPayload,
 } from "../../services/pondApi";
-import { getDevicesByPondId } from "../../services/deviceApi";
+import { getDevicesByPondId, reportDeviceFault } from "../../services/deviceApi";
+import { invalidateDevicesCache } from "../../hooks/useDevices";
 import { getFarms } from "../../services/farmApi";
 import { getStaffList } from "../../services/staffApi";
 import type { Farm } from "../../types/Farm";
@@ -29,19 +32,22 @@ import type { Pond, PondStatus } from "../../types/Pond";
 import type { User } from "../../types/User";
 import { CheckCircle2, AlertCircle, Search, Plus, Building2 } from "lucide-react";
 import { getCurrentUser } from "../../services/authApi";
-import { canManagePonds } from "../../lib/rolePermissions";
+import { canManagePonds, canReportBrokenDevice } from "../../lib/rolePermissions";
 import {
   getErrorMessage,
   isAbortError,
   isPondResourceRevocationError,
   isPondRevoked,
   reportRevokedPond,
+  SELECTED_POND_STORAGE_KEY,
 } from "../../services/pondAccessControl";
+import { sortPondsByPriority } from "../../utils/pondPriority";
 
 export const Monitoring = () => {
   useDocumentTitle("Quản lý vuông nuôi");
   const currentUser = getCurrentUser();
   const canManage = canManagePonds(currentUser?.role);
+  const canReportFault = canReportBrokenDevice(currentUser?.role);
   const [searchParams, setSearchParams] = useSearchParams();
   const farmIdFromUrl = canManage ? (searchParams.get("farmId") || "") : "";
 
@@ -101,13 +107,41 @@ export const Monitoring = () => {
     []
   );
 
-  const { ponds, pagination, refetch, loading: pondsLoading, error: pondsError } = usePonds({
-    page,
-    limit: 10,
+  const PAGE_SIZE = 10;
+  const {
+    ponds,
+    infoPond,
+    allAlerts,
+    refetch,
+    loading: pondsLoading,
+    error: pondsError,
+  } = usePonds({
+    allPages: true,
+    includeDevices: true,
     search,
     status: statusFilter || undefined,
     farmId: farmFilter || undefined,
   });
+
+  const sortedPonds = useMemo(
+    () => sortPondsByPriority(ponds, infoPond, allAlerts),
+    [ponds, infoPond, allAlerts],
+  );
+  const totalPages = Math.max(1, Math.ceil(sortedPonds.length / PAGE_SIZE));
+  const effectivePage = Math.min(page, totalPages);
+  const pagedPonds = useMemo(
+    () => sortedPonds.slice((effectivePage - 1) * PAGE_SIZE, effectivePage * PAGE_SIZE),
+    [sortedPonds, effectivePage],
+  );
+  const pagination = useMemo(
+    () => ({
+      page: effectivePage,
+      totalPages,
+      total: sortedPonds.length,
+      limit: PAGE_SIZE,
+    }),
+    [effectivePage, totalPages, sortedPonds.length],
+  );
   const [selectedPondId, setSelectedPondId] = useState<string>("");
   const [pondDevices, setPondDevices] = useState<Devices[]>([]);
   const [pondDevicesError, setPondDevicesError] = useState<string | null>(null);
@@ -124,6 +158,13 @@ export const Monitoring = () => {
 
   const [isAssignFarmerOpen, setIsAssignFarmerOpen] = useState(false);
   const [selectedPondForAssign, setSelectedPondForAssign] = useState<Pond | null>(null);
+  const [faultDevice, setFaultDevice] = useState<Devices | null>(null);
+  const [isFaultModalOpen, setIsFaultModalOpen] = useState(false);
+  const [deleteConfirm, setDeleteConfirm] = useState<{
+    isOpen: boolean;
+    pond: Pond | null;
+    loading: boolean;
+  }>({ isOpen: false, pond: null, loading: false });
 
   // Toast notification state
   const [toastMessage, setToastMessage] = useState<{
@@ -140,15 +181,24 @@ export const Monitoring = () => {
 
   useEffect(() => {
     if (pondsLoading) return;
-    const validPonds = ponds.filter((p) => !isPondRevoked(p.id || p.pondId));
+    const validPonds = sortedPonds.filter((p) => !isPondRevoked(p.id || p.pondId));
     if (validPonds.length === 0) {
       setSelectedPondId("");
       return;
     }
     if (!selectedPondId || isPondRevoked(selectedPondId) || !validPonds.some((p) => (p.id || p.pondId) === selectedPondId)) {
-      setSelectedPondId(validPonds[0].id || validPonds[0].pondId || "");
+      const savedPondId =
+        !search && !statusFilter && !farmFilter
+          ? localStorage.getItem(SELECTED_POND_STORAGE_KEY)
+          : null;
+      const validPagePonds = pagedPonds.filter((p) => !isPondRevoked(p.id || p.pondId));
+      const matchedOnPage = savedPondId
+        ? validPagePonds.find((p) => (p.id || p.pondId) === savedPondId)
+        : undefined;
+      const preferred = matchedOnPage || validPonds[0];
+      setSelectedPondId(preferred.id || preferred.pondId || "");
     }
-  }, [ponds, selectedPondId, pondsLoading]);
+  }, [sortedPonds, pagedPonds, selectedPondId, pondsLoading, search, statusFilter, farmFilter]);
 
   const { pond, device, loading: pondLoading, error: pondError } = usePond(selectedPondId);
   const { waterQuality, loading: waterQualityLoading, error: waterQualityError } = useWaterQuality(selectedPondId);
@@ -235,23 +285,45 @@ export const Monitoring = () => {
     setIsAssignFarmerOpen(true);
   }, []);
 
-  const handleDeletePond = useCallback(async (p: Pond) => {
+  const handleOpenReportFault = useCallback((dev: Devices) => {
+    setFaultDevice(dev);
+    setIsFaultModalOpen(true);
+  }, []);
+
+  const handleSubmitReportFault = useCallback(async (deviceId: string, reason: string) => {
+    const updated = await reportDeviceFault(deviceId, reason);
+    setPondDevices((prev) =>
+      prev.map((d) => ((d.deviceId || d.id) === deviceId ? { ...d, ...updated, status: "MAINTENANCE" } : d))
+    );
+    invalidateDevicesCache();
+    showToast("Đã gửi báo cáo thiết bị hỏng và chuyển sang trạng thái Bảo trì!", "success");
+  }, [showToast]);
+
+  const handleDeletePond = useCallback((p: Pond) => {
     const pondId = p.pondId || p.id;
     if (!pondId) {
       showToast("Không xác định được ao nuôi cần xóa.", "error");
       return;
     }
-    if (window.confirm(`Bạn có chắc chắn muốn xóa vuông nuôi "${p.name}"?`)) {
-      try {
-        await deletePond(pondId);
-        showToast(`Đã xóa vuông nuôi "${p.name}" thành công!`, "success");
-        invalidatePondsCache();
-        refetch();
-      } catch (err: any) {
-        showToast(err.message || "Không thể xóa ao nuôi", "error");
-      }
+    setDeleteConfirm({ isOpen: true, pond: p, loading: false });
+  }, [showToast]);
+
+  const handleConfirmDeletePond = useCallback(async () => {
+    const p = deleteConfirm.pond;
+    const pondId = p?.pondId || p?.id;
+    if (!p || !pondId) return;
+    setDeleteConfirm((prev) => ({ ...prev, loading: true }));
+    try {
+      await deletePond(pondId);
+      showToast(`Đã xóa vuông nuôi "${p.name || p.pondName}" thành công!`, "success");
+      setDeleteConfirm({ isOpen: false, pond: null, loading: false });
+      invalidatePondsCache();
+      refetch();
+    } catch (err: any) {
+      showToast(err.message || "Không thể xóa ao nuôi", "error");
+      setDeleteConfirm((prev) => ({ ...prev, loading: false }));
     }
-  }, [refetch, showToast]);
+  }, [deleteConfirm.pond, refetch, showToast]);
 
   const handleSavePond = async (data: CreatePondPayload) => {
     if (editingPond) {
@@ -280,10 +352,10 @@ export const Monitoring = () => {
         <div
           className={`fixed top-20 right-6 z-50 flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-2xl border text-xs sm:text-sm font-semibold animate-slideDown backdrop-blur-md ${
             toastMessage.type === "success"
-              ? "bg-emerald-950/90 text-emerald-200 border-emerald-500/50"
+              ? "bg-[var(--success-subtle)] text-[var(--success-on-subtle)] border-emerald-500/50"
               : toastMessage.type === "error"
-              ? "bg-rose-950/90 text-rose-200 border-rose-500/50"
-              : "bg-cyan-950/90 text-cyan-200 border-cyan-500/50"
+              ? "bg-[var(--danger-subtle)] text-[var(--danger-on-subtle)] border-rose-500/50"
+              : "bg-[var(--brand-subtle)] text-[var(--brand-on-subtle)] border-cyan-500/50"
           }`}
         >
           {toastMessage.type === "success" ? (
@@ -376,7 +448,7 @@ export const Monitoring = () => {
           Đang tải danh sách vuông nuôi...
         </div>
       ) : pondsError ? (
-        <div role="alert" className="dashboard-card border-rose-900/50 p-6 text-sm text-rose-300 text-center">
+        <div role="alert" className="dashboard-card border-rose-900/50 p-6 text-sm text-[var(--danger-on-subtle)] text-center">
           Không thể tải danh sách vuông nuôi: {pondsError}
         </div>
       ) : ponds.length === 0 ? (
@@ -389,10 +461,16 @@ export const Monitoring = () => {
             {/* Cột trái: Danh sách vuông */}
             <div className="lg:col-span-4 min-w-0 flex flex-col gap-4 sm:gap-5">
               <PondList
-                ponds={ponds}
+                ponds={pagedPonds}
+                infoPond={infoPond}
                 selectedId={selectedPondId}
                 loading={pondsLoading}
-                onSelect={(id) => setSelectedPondId(id)}
+                onSelect={(id) => {
+                  setSelectedPondId(id);
+                  if (id && !isPondRevoked(id)) {
+                    localStorage.setItem(SELECTED_POND_STORAGE_KEY, id);
+                  }
+                }}
                 pagination={pagination}
                 onPageChange={setPage}
                 showAssignmentInfo={canManage}
@@ -406,6 +484,7 @@ export const Monitoring = () => {
               <PondInfo
                 pond={pond}
                 sensorReadings={pondError || waterQualityError ? [] : waterQuality?.sensorReadings}
+                thresholds={pondError || waterQualityError ? [] : waterQuality?.thresholds}
                 loadingSensors={waterQualityLoading || pondLoading}
                 onEditPond={canManage ? handleEditPond : undefined}
                 onOpenThresholds={handleOpenThresholds}
@@ -416,11 +495,14 @@ export const Monitoring = () => {
                 onAssignFarmer={canManage ? handleOpenAssignFarmer : undefined}
               />
               {pondDevicesError ? (
-                <div role="alert" className="rounded-2xl border border-rose-500/40 bg-rose-950/40 p-4 text-xs text-rose-200">
+                <div role="alert" className="rounded-2xl border border-rose-500/40 bg-[var(--danger-subtle)] p-4 text-xs text-[var(--danger-on-subtle)]">
                   {pondDevicesError}
                 </div>
               ) : (
-                <PondDevices devices={pondDevices} />
+                <PondDevices
+                  devices={pondDevices}
+                  onReportFault={canReportFault ? handleOpenReportFault : undefined}
+                />
               )}
             </div>
           </div>
@@ -468,6 +550,27 @@ export const Monitoring = () => {
           }}
         />
       )}
+
+      <ReportFaultModal
+        isOpen={isFaultModalOpen}
+        onClose={() => {
+          setIsFaultModalOpen(false);
+          setFaultDevice(null);
+        }}
+        device={faultDevice}
+        onSubmit={handleSubmitReportFault}
+      />
+
+      <ConfirmModal
+        isOpen={deleteConfirm.isOpen}
+        onClose={() => setDeleteConfirm({ isOpen: false, pond: null, loading: false })}
+        onConfirm={handleConfirmDeletePond}
+        title="Xác nhận xóa vuông nuôi"
+        description={`Bạn có chắc chắn muốn xóa vuông nuôi "${deleteConfirm.pond?.name || deleteConfirm.pond?.pondName || ""}"? Hành động này không thể hoàn tác.`}
+        confirmText="Xóa vuông nuôi"
+        variant="danger"
+        loading={deleteConfirm.loading}
+      />
     </div>
   );
 };

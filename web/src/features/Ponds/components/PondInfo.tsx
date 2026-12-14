@@ -15,10 +15,12 @@ import {
 } from "lucide-react";
 import { formatVietnamDateTime } from "../../../utils/date";
 import { getPondAssignedFarmers } from "../../../utils/assignmentUtils";
+import { findThresholdForMetric } from "../../../utils/metricStatus";
 
 interface PondInfoProps {
     pond?: Pond | null;
     sensorReadings?: any[];
+    thresholds?: any[];
     loadingSensors?: boolean;
     onEditPond?: (pond: Pond) => void;
     onOpenThresholds?: (pond: Pond) => void;
@@ -32,6 +34,7 @@ interface PondInfoProps {
 export const PondInfo = memo(({
     pond,
     sensorReadings = [],
+    thresholds = [],
     loadingSensors = false,
     onEditPond,
     onOpenThresholds,
@@ -55,12 +58,24 @@ export const PondInfo = memo(({
         : null;
 
     const sensorCardsData = latestReading?.metrics && latestReading.metrics.length > 0
-        ? latestReading.metrics.map((m: any, idx: number) => ({
-            id: String(idx + 1),
-            label: m.name === "temperature" ? "Nhiệt độ" : m.name === "pH" ? "Độ pH" : m.name === "dissolvedOxygen" ? "Oxy hòa tan" : m.name === "salinity" ? "Độ mặn" : m.name === "turbidity" ? "Độ đục" : m.name === "waterLevel" ? "Mực nước" : m.name,
-            value: m.value,
-            unit: m.unit || "",
-        }))
+        ? latestReading.metrics.map((m: any, idx: number) => {
+            const matchedThreshold = findThresholdForMetric(thresholds, m.name);
+            return {
+                id: String(idx + 1),
+                parameter: m.name,
+                label: m.name === "temperature" ? "Nhiệt độ" : m.name === "pH" ? "Độ pH" : m.name === "dissolvedOxygen" ? "Oxy hòa tan" : m.name === "salinity" ? "Độ mặn" : m.name === "turbidity" ? "Độ đục" : m.name === "waterLevel" ? "Mực nước" : m.name,
+                value: m.value,
+                unit: m.unit || "",
+                threshold: matchedThreshold
+                    ? {
+                        normalMin: matchedThreshold.normalMin ?? matchedThreshold.minValue,
+                        normalMax: matchedThreshold.normalMax ?? matchedThreshold.maxValue,
+                        dangerMin: matchedThreshold.dangerMin,
+                        dangerMax: matchedThreshold.dangerMax,
+                    }
+                    : null,
+            };
+        })
         : [];
 
     const currentGrowthStage = pond.growthStage;
@@ -84,14 +99,14 @@ export const PondInfo = memo(({
                         <div className="flex flex-wrap items-center gap-1.5 mt-1">
                             {assignedFarmers.length > 0 ? (
                                 <>
-                                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 rounded-lg">
+                                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--success-on-subtle)] bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 rounded-lg">
                                         <UserCheck size={13} className="text-emerald-400" />
                                         <span>Đã phân công Farmer:</span>
                                     </span>
                                     {assignedFarmers.map((f) => (
                                         <span
                                             key={f.userId}
-                                            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-cyan-950/80 border border-cyan-700/50 text-cyan-200"
+                                            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-[var(--brand-subtle)] border border-cyan-700/50 text-[var(--brand-on-subtle)]"
                                             title={f.phoneNumber ? `${f.fullName} · ${f.phoneNumber}` : f.fullName}
                                         >
                                             <span>{f.fullName}</span>
@@ -99,7 +114,7 @@ export const PondInfo = memo(({
                                     ))}
                                 </>
                             ) : (
-                                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-300 bg-slate-800/60 border border-slate-700/60 px-2.5 py-0.5 rounded-lg">
+                                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-body)] bg-[var(--surface-sunken)] border border-slate-700/60 px-2.5 py-0.5 rounded-lg">
                                     <UserX size={13} className="text-slate-400" />
                                     <span>Chưa phân công Farmer phụ trách</span>
                                 </span>
@@ -109,7 +124,7 @@ export const PondInfo = memo(({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-xl border border-cyan-700/50 bg-cyan-950/60 px-3 py-1.5 text-xs text-cyan-200">{pondStatusLabel}</span>
+                    <span className="rounded-xl border border-cyan-700/50 bg-[var(--brand-subtle)] px-3 py-1.5 text-xs text-[var(--brand-on-subtle)]">{pondStatusLabel}</span>
 
                     {/* Nút phân công Farmer ngay tại vuông đang chọn (Chỉ dành cho Admin / Manager) */}
                     {showAssignmentInfo && pond && onAssignFarmer && (
@@ -128,7 +143,7 @@ export const PondInfo = memo(({
                         <button
                             type="button"
                             onClick={() => onOpenThresholds(pond)}
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-cyan-800 bg-[#07242e] text-cyan-300 hover:bg-cyan-900/50 hover:text-white text-xs font-semibold transition cursor-pointer"
+                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--brand-on-subtle)] hover:bg-cyan-900/50 hover:text-white text-xs font-semibold transition cursor-pointer"
                             title="Cấu hình ngưỡng cảnh báo"
                         >
                             <Sliders size={13} />
@@ -140,7 +155,7 @@ export const PondInfo = memo(({
                         <button
                             type="button"
                             onClick={() => onOpenManualLogs(pond)}
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-amber-800/80 bg-amber-950/40 text-amber-300 hover:bg-amber-900/60 hover:text-amber-200 text-xs font-semibold transition cursor-pointer"
+                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-amber-800/80 bg-[var(--warning-subtle)] text-[var(--warning-on-subtle)] hover:bg-amber-900/60 hover:text-[var(--warning-on-subtle)] text-xs font-semibold transition cursor-pointer"
                             title="Ghi nhận nhật ký đo khí độc thủ công"
                         >
                             <TestTube size={13} />
@@ -152,7 +167,7 @@ export const PondInfo = memo(({
                         <button
                             type="button"
                             onClick={() => onEditPond(pond)}
-                            className="p-1.5 rounded-xl border border-cyan-800 bg-[#07242e] text-cyan-300 hover:bg-cyan-900/50 hover:text-white transition cursor-pointer"
+                            className="p-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--brand-on-subtle)] hover:bg-cyan-900/50 hover:text-white transition cursor-pointer"
                             title="Chỉnh sửa thông số ao"
                         >
                             <Edit3 size={14} />
@@ -163,7 +178,7 @@ export const PondInfo = memo(({
                         <button
                             type="button"
                             onClick={() => onDeletePond(pond)}
-                            className="p-1.5 rounded-xl border border-rose-900/60 bg-rose-950/40 text-rose-400 hover:bg-rose-900/60 hover:text-rose-200 transition cursor-pointer"
+                            className="p-1.5 rounded-xl border border-rose-900/60 bg-[var(--danger-subtle)] text-rose-400 hover:bg-rose-900/60 hover:text-[var(--danger-on-subtle)] transition cursor-pointer"
                             title="Xóa ao nuôi"
                         >
                             <Trash2 size={14} />
@@ -189,7 +204,7 @@ export const PondInfo = memo(({
                         THÔNG SỐ MÔI TRƯỜNG NƯỚC
                     </span>
                     {latestReading?.timestamp && (
-                        <span className="flex items-center gap-1 font-mono text-[11px] text-cyan-300/80">
+                        <span className="flex items-center gap-1 font-mono text-[11px] text-[var(--brand-on-subtle)]/80">
                             <Clock size={11} />
                             Đo lúc: {formatVietnamDateTime(latestReading.timestamp)}
                         </span>
@@ -199,7 +214,14 @@ export const PondInfo = memo(({
                 <div className={`grid grid-cols-2 md:grid-cols-3 gap-4 transition-opacity duration-200 ${loadingSensors ? "opacity-60" : "opacity-100"}`}>
                     {sensorCardsData.length > 0 ? (
                         sensorCardsData.map((item: any) => (
-                            <SensorCard key={item.id} label={item.label} value={item.value} unit={item.unit} />
+                            <SensorCard
+                                key={item.id}
+                                label={item.label}
+                                parameter={item.parameter}
+                                value={item.value}
+                                unit={item.unit}
+                                threshold={item.threshold}
+                            />
                         ))
                     ) : loadingSensors ? (
                         [1, 2, 3, 4, 5, 6].map((idx) => (

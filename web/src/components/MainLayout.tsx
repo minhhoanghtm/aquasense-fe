@@ -9,6 +9,8 @@ import { SELECTED_POND_STORAGE_KEY } from "../services/pondAccessControl";
 import { useTelemetrySession } from "../hooks/useTelemetryRealtime";
 import { Waves } from "lucide-react";
 import type { User } from "../types/User";
+import { WaterRippleOverlay } from "./PageTransition";
+import { usePageTransition } from "../hooks/usePageTransition";
 
 const MainLayout = memo(function MainLayout() {
   const location = useLocation();
@@ -16,6 +18,10 @@ const MainLayout = memo(function MainLayout() {
   const [isUnassigned, setIsUnassigned] = useState(false);
   const [checked, setChecked] = useState(false);
   const checkVersionRef = useRef(0);
+  const pageContainerRef = useRef<HTMLDivElement | null>(null);
+  const rippleOverlayRef = useRef<HTMLDivElement | null>(null);
+
+  usePageTransition(location.pathname, pageContainerRef, rippleOverlayRef);
 
   useTelemetrySession(Boolean(currentUser && checked && !isUnassigned));
 
@@ -123,8 +129,9 @@ const MainLayout = memo(function MainLayout() {
 
   return (
     <>
+      <WaterRippleOverlay ref={rippleOverlayRef} />
       <Header />
-      <div className="flex-1 w-full flex flex-col">
+      <div ref={pageContainerRef} className="flex-1 w-full flex flex-col">
         {isUnassigned && !location.pathname.startsWith("/profile") ? (
           <AssignmentEmptyState user={currentUser} onRefresh={handleRefreshAssignments} />
         ) : (

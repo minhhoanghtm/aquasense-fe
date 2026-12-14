@@ -46,7 +46,7 @@ export const StaffStats: React.FC<StaffStatsProps> = ({ stats }) => {
       subtext: "Chăm sóc ao & theo dõi tôm",
       icon: <Sprout className="w-5 h-5" />,
       colorClass: "bg-emerald-500/10 text-emerald-400 border-emerald-500/30",
-      valueColor: "text-emerald-300",
+      valueColor: "text-[var(--success-on-subtle)]",
     },
   ];
 

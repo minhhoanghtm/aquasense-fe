@@ -27,7 +27,7 @@ const getRiskConfig = (risk?: string) => {
   if (upper === "MEDIUM" || upper === "TRUNG BÌNH" || upper === "RỦI RO TRUNG BÌNH") {
     return {
       label: "Rủi ro trung bình",
-      badge: "bg-amber-950/70 text-amber-400 border-amber-500/30",
+      badge: "bg-[var(--warning-subtle)] text-amber-400 border-amber-500/30",
       dot: "bg-amber-400",
       barColor: "bg-gradient-to-r from-amber-400 to-yellow-300",
     };
@@ -35,7 +35,7 @@ const getRiskConfig = (risk?: string) => {
   if (upper === "HIGH" || upper === "CAO" || upper === "RỦI RO CAO" || upper === "DANGER") {
     return {
       label: "Rủi ro cao",
-      badge: "bg-rose-950/70 text-rose-400 border-rose-500/30",
+      badge: "bg-[var(--danger-subtle)] text-rose-400 border-rose-500/30",
       dot: "bg-rose-400",
       barColor: "bg-gradient-to-r from-rose-500 to-red-400",
     };

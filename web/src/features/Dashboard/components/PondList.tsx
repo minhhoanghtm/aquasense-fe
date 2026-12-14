@@ -6,6 +6,7 @@ import type { Alerts } from "../../../types/Alerts";
 interface PondListProps {
     ponds: Pond[];
     totalPondsCount?: number;
+    hasConnectedPonds?: boolean;
     infoPond: PondWithDevices[];
     alerts?: Alerts[];
     selectedPondId: string;
@@ -15,6 +16,7 @@ interface PondListProps {
 const PondList = ({
     ponds,
     totalPondsCount,
+    hasConnectedPonds = true,
     infoPond,
     alerts = [],
     selectedPondId,
@@ -26,12 +28,18 @@ const PondList = ({
     return (
         <div className="flex flex-col gap-3.5 w-full">
             <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5">
+                <div className="flex flex-wrap items-center gap-2.5">
                     <h3 className="text-base sm:text-lg font-bold text-[var(--text-heading)] m-0">
                         Danh sách vuông nuôi
                     </h3>
-                    <span className="rounded-full bg-cyan-950/70 border border-cyan-800/60 px-2.5 py-0.5 text-xs text-cyan-300 font-medium">
-                        Đang kết nối · Ưu tiên vượt ngưỡng & cảnh báo
+                    <span
+                        className={`rounded-full px-2.5 py-0.5 text-xs font-medium border ${
+                            hasConnectedPonds
+                                ? "bg-[var(--brand-subtle)] border-[var(--border-strong)] text-[var(--brand-on-subtle)]"
+                                : "bg-amber-500/10 border-amber-500/30 text-[var(--warning-on-subtle)]"
+                        }`}
+                    >
+                        {hasConnectedPonds ? "Đang kết nối" : "Kết nối gần nhất · Chưa có thiết bị trực tuyến"}
                     </span>
                 </div>
                 {totalPondsCount && totalPondsCount > 4 && (
@@ -39,7 +47,7 @@ const PondList = ({
                         to="/monitoring"
                         className="text-xs font-medium text-[var(--accent)] hover:underline flex items-center gap-1 transition-colors"
                     >
-                        Xem tất cả ({totalPondsCount} ao kết nối) →
+                        Xem tất cả ({totalPondsCount} {hasConnectedPonds ? "ao kết nối" : "vuông nuôi"}) →
                     </Link>
                 )}
             </div>

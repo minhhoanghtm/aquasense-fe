@@ -265,7 +265,7 @@ export const ForgotPassword: React.FC = () => {
 
       {/* Center Main Form Card */}
       <main className="flex-1 flex items-center justify-center px-4 py-8 z-10">
-        <div className="w-full max-w-[430px] rounded-[28px] border border-[var(--panel-border-strong)] bg-[#051c23]/92 backdrop-blur-2xl px-6 py-5 sm:px-7 sm:py-5 shadow-[0_20px_50px_rgba(0,0,0,0.7)] text-center transition-all my-auto">
+        <div className="w-full max-w-[430px] rounded-[28px] border border-[var(--panel-border-strong)] bg-[var(--surface)] backdrop-blur-2xl px-6 py-5 sm:px-7 sm:py-5 shadow-[0_20px_50px_rgba(0,0,0,0.7)] text-center transition-all my-auto">
 
           {/* ========================================================
               STEP 1: KHÔI PHỤC MẬT KHẨU (GỬI OTP)
@@ -286,7 +286,7 @@ export const ForgotPassword: React.FC = () => {
               </p>
 
               {/* Method Switcher Tabs: Phone vs Email */}
-              <div className="grid grid-cols-2 gap-1 p-1 mb-3 rounded-full bg-[#03151c] border border-cyan-900/50">
+              <div className="grid grid-cols-2 gap-1 p-1 mb-3 rounded-full bg-[var(--surface-sunken)] border border-[var(--border-strong)]">
                 <button
                   type="button"
                   onClick={() => {
@@ -319,7 +319,7 @@ export const ForgotPassword: React.FC = () => {
 
               {/* Error Message */}
               {errorMessage && (
-                <div className="mb-2.5 flex items-center gap-2 p-2 rounded-xl bg-rose-950/60 border border-rose-500/40 text-rose-300 text-xs text-left animate-fade-in">
+                <div className="mb-2.5 flex items-center gap-2 p-2 rounded-xl bg-[var(--danger-subtle)] border border-rose-500/40 text-[var(--danger-on-subtle)] text-xs text-left animate-fade-in">
                   <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
                   <span>{errorMessage}</span>
                 </div>
@@ -420,13 +420,13 @@ export const ForgotPassword: React.FC = () => {
 
               {/* Feedback messages */}
               {errorMessage && (
-                <div className="mb-2.5 flex items-center gap-2 p-2 rounded-xl bg-rose-950/60 border border-rose-500/40 text-rose-300 text-xs text-left animate-fade-in">
+                <div className="mb-2.5 flex items-center gap-2 p-2 rounded-xl bg-[var(--danger-subtle)] border border-rose-500/40 text-[var(--danger-on-subtle)] text-xs text-left animate-fade-in">
                   <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
                   <span>{errorMessage}</span>
                 </div>
               )}
               {successMessage && (
-                <div className="mb-2.5 flex items-center gap-2 p-2 rounded-xl bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 text-xs text-left animate-fade-in">
+                <div className="mb-2.5 flex items-center gap-2 p-2 rounded-xl bg-[var(--success-subtle)] border border-emerald-500/40 text-[var(--success-on-subtle)] text-xs text-left animate-fade-in">
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
                   <span>{successMessage}</span>
                 </div>
@@ -547,7 +547,7 @@ export const ForgotPassword: React.FC = () => {
 
               {/* Error Message */}
               {errorMessage && (
-                <div className="mb-2.5 flex items-center gap-2 p-2 rounded-xl bg-rose-950/60 border border-rose-500/40 text-rose-300 text-xs text-left animate-fade-in">
+                <div className="mb-2.5 flex items-center gap-2 p-2 rounded-xl bg-[var(--danger-subtle)] border border-rose-500/40 text-[var(--danger-on-subtle)] text-xs text-left animate-fade-in">
                   <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
                   <span>{errorMessage}</span>
                 </div>
@@ -649,7 +649,7 @@ export const ForgotPassword: React.FC = () => {
              ======================================================== */}
           {step === 4 && (
             <div className="py-2">
-              <div className="mx-auto mb-3 flex h-13 w-13 items-center justify-center rounded-full bg-emerald-950/70 border border-emerald-500/40 text-emerald-400 shadow-[0_0_20px_rgba(16,185,129,0.3)]">
+              <div className="mx-auto mb-3 flex h-13 w-13 items-center justify-center rounded-full bg-[var(--success-subtle)] border border-emerald-500/40 text-emerald-400 shadow-[0_0_20px_rgba(16,185,129,0.3)]">
                 <CheckCircle2 size={28} />
               </div>
 

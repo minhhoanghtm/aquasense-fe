@@ -6,9 +6,56 @@ export interface MetricThreshold {
   dangerMin: number;
   dangerMax: number;
 }
+const CANONICAL_METRIC_MAP: Record<string, string> = {
+  do: "dissolvedoxygen",
+  dissolvedoxygen: "dissolvedoxygen",
+  temp: "temperature",
+  temperature: "temperature",
+  ph: "ph",
+  salinity: "salinity",
+  turbidity: "turbidity",
+  water_level: "waterlevel",
+  waterlevel: "waterlevel",
+};
+
+export const normalizeMetricKey = (name?: string | null): string => {
+  const key = (name || "").trim().toLowerCase();
+  return CANONICAL_METRIC_MAP[key] || key;
+};
+
+export interface ThresholdConfigLike {
+  metricName?: string;
+  parameterId?: string;
+  isActive?: boolean;
+  minValue?: number;
+  maxValue?: number;
+  normalMin?: number;
+  normalMax?: number;
+  dangerMin?: number;
+  dangerMax?: number;
+}
+
+export const findThresholdForMetric = <
+  T extends ThresholdConfigLike = ThresholdConfigLike,
+>(
+  thresholds: T[] | null | undefined,
+  metricName?: string | null,
+): T | undefined => {
+  if (!Array.isArray(thresholds) || thresholds.length === 0 || !metricName) {
+    return undefined;
+  }
+  const targetKey = normalizeMetricKey(metricName);
+  const matches = thresholds.filter((item) => {
+    const itemKey = normalizeMetricKey(item.metricName || item.parameterId);
+    return itemKey === targetKey;
+  });
+  return matches.find((item) => item.isActive !== false) ?? matches[0];
+};
+
 export const getMetricStatus = (
   value: number,
   threshold?: Partial<MetricThreshold> | null,
+  parameter?: string,
 ): MertricsStatus => {
   if (!threshold) {
     return "normal";
@@ -19,14 +66,36 @@ export const getMetricStatus = (
   if (typeof normalMin !== "number" || typeof normalMax !== "number") {
     return "normal";
   }
-  const dangerMin = threshold.dangerMin ?? normalMin;
-  const dangerMax = threshold.dangerMax ?? normalMax;
 
-  if (value < dangerMin || value > dangerMax) {
+  const hasExplicitDanger =
+    typeof threshold.dangerMin === "number" || typeof threshold.dangerMax === "number";
+  if (hasExplicitDanger) {
+    const dangerMin = threshold.dangerMin ?? normalMin;
+    const dangerMax = threshold.dangerMax ?? normalMax;
+    if (value < dangerMin || value > dangerMax) {
+      return "danger";
+    }
+    if (value < normalMin || value > normalMax) {
+      return "warning";
+    }
+    return "normal";
+  }
+
+  if (value >= normalMin && value <= normalMax) {
+    return "normal";
+  }
+
+  const metricKey = normalizeMetricKey(parameter);
+  if (metricKey === "dissolvedoxygen" && value < 3.0) {
     return "danger";
   }
-  if (value < normalMin || value > normalMax) {
-    return "warning";
+  if (metricKey === "ph" && (value < 6.8 || value > 9.2)) {
+    return "danger";
   }
-  return "normal";
+
+  const boundary = value < normalMin ? normalMin : normalMax;
+  const deviationPercent =
+    boundary !== 0 ? Math.abs(value - boundary) / Math.abs(boundary) : 0;
+
+  return deviationPercent >= 0.25 - 1e-9 ? "danger" : "warning";
 };

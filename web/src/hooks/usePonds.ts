@@ -13,6 +13,7 @@ import {
     SELECTED_POND_STORAGE_KEY,
     syncAuthorizedPonds,
 } from "../services/pondAccessControl";
+import { isBackendUuid } from "../utils/uuid";
 
 const sortPonds = (ponds: Pond[]): Pond[] => [...ponds].sort((a, b) =>
     (a.name || a.pondName || a.id || a.pondId || "").localeCompare(
@@ -75,7 +76,7 @@ export const usePonds = (query: PondQuery = {}) => {
             }
             setAlertsError(null);
 
-            const [pondsResult, alertsResult, devicesResult] = await Promise.allSettled([
+            const [pondsResult, alertsResult] = await Promise.allSettled([
                 query.allPages
                     ? getAllPondsPage(
                         { search: query.search, status: query.status, userId: query.userId, farmId: query.farmId },
@@ -86,9 +87,6 @@ export const usePonds = (query: PondQuery = {}) => {
                         { signal: controller.signal },
                     ),
                 getAlerts(undefined, { signal: controller.signal }),
-                query.includeDevices
-                    ? getDevices({}, { signal: controller.signal })
-                    : Promise.resolve([] as Devices[]),
             ]);
 
             if (controller.signal.aborted || requestId !== requestVersion.current) return;
@@ -96,6 +94,22 @@ export const usePonds = (query: PondQuery = {}) => {
             if (pondsResult.status === "rejected") throw pondsResult.reason;
 
             const nextPonds = sortPonds(pondsResult.value.data);
+            const hasValidPondUuid = nextPonds.some((p) => isBackendUuid(p.id || p.pondId));
+            window.dispatchEvent(
+                new CustomEvent("ponds-validated", { detail: { hasValidPonds: hasValidPondUuid } }),
+            );
+            let fetchedDevices: Devices[] = [];
+            if (query.includeDevices && hasValidPondUuid) {
+                try {
+                    const deviceList = await getDevices({}, { signal: controller.signal });
+                    if (Array.isArray(deviceList)) {
+                        fetchedDevices = deviceList;
+                    }
+                } catch (deviceErr) {
+                    if (isAbortError(deviceErr) || controller.signal.aborted || requestId !== requestVersion.current) return;
+                }
+            }
+            if (controller.signal.aborted || requestId !== requestVersion.current) return;
             syncAuthorizedPonds(nextPonds.map((p) => p.id || p.pondId));
             const nextAllowedIds = new Set(
                 nextPonds.flatMap((p) => [p.id, p.pondId].filter((id): id is string => Boolean(id))),
@@ -114,10 +128,6 @@ export const usePonds = (query: PondQuery = {}) => {
                 setAlertsError(getErrorMessage(alertsResult.reason, "Không thể tải cảnh báo."));
             }
 
-            const fetchedDevices =
-                devicesResult.status === "fulfilled" && Array.isArray(devicesResult.value)
-                    ? devicesResult.value
-                    : [];
             const devicesByPondId = new Map<string, Devices[]>();
             fetchedDevices.forEach((d) => {
                 const pId = d.pondId;

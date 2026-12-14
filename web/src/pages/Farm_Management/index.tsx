@@ -202,7 +202,7 @@ export default function FarmManagement() {
     <div className="w-full mx-auto px-4 sm:px-6 py-4 sm:py-5 flex flex-col gap-4 sm:gap-5 text-left relative animate-fadeIn pb-12">
       {/* Toast notification */}
       {toast && (
-        <div className="fixed top-6 right-6 z-[120] flex items-center gap-3 px-4 py-3 rounded-2xl border bg-[#03161e]/95 backdrop-blur-xl shadow-2xl animate-slideIn">
+        <div className="fixed top-6 right-6 z-[120] flex items-center gap-3 px-4 py-3 rounded-2xl border bg-[var(--surface)] backdrop-blur-xl shadow-2xl animate-slideIn">
           {toast.type === "success" && <CheckCircle2 className="text-emerald-400" size={18} />}
           {toast.type === "error" && <AlertCircle className="text-rose-400" size={18} />}
           {toast.type === "info" && <AlertCircle className="text-cyan-400" size={18} />}
@@ -250,13 +250,13 @@ export default function FarmManagement() {
           </p>
         </div>
       ) : error && farms.length === 0 ? (
-        <div className="dashboard-card border-rose-900/50 p-8 text-center text-rose-300 text-xs sm:text-sm">
+        <div className="dashboard-card border-rose-900/50 p-8 text-center text-[var(--danger-on-subtle)] text-xs sm:text-sm">
           <AlertCircle size={24} className="mx-auto mb-2 text-rose-400" />
           <p className="font-semibold">{error}</p>
           <button
             type="button"
             onClick={fetchFarmsList}
-            className="mt-4 px-4 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border border-rose-500/30 text-xs font-semibold transition"
+            className="mt-4 px-4 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-[var(--danger-on-subtle)] border border-rose-500/30 text-xs font-semibold transition"
           >
             Thử tải lại
           </button>
@@ -463,7 +463,7 @@ export default function FarmManagement() {
           <div>
             Bạn có chắc chắn muốn xóa trại nuôi{" "}
             <strong className="text-white">{deleteConfirm.farm?.farmName}</strong> không?
-            <p className="mt-2 text-rose-300 text-xs">
+            <p className="mt-2 text-[var(--danger-on-subtle)] text-xs">
               Lưu ý: Nếu trại này đang chứa các vuông nuôi, máy chủ sẽ từ chối xóa để bảo vệ toàn vẹn dữ liệu. Bạn cần chuyển hoặc xóa các vuông nuôi trước.
             </p>
           </div>
@@ -484,7 +484,7 @@ export default function FarmManagement() {
           <div>
             Bạn có chắc chắn muốn thu hồi phân công Quản lý khỏi trại nuôi{" "}
             <strong className="text-white">{revokeConfirm.farm?.farmName}</strong> không?
-            <p className="mt-2 text-amber-300 text-xs">
+            <p className="mt-2 text-[var(--warning-on-subtle)] text-xs">
               Sau khi thu hồi, trại nuôi và các vuông nuôi trực thuộc sẽ tạm thời không có Quản lý phụ trách cho đến khi được phân công lại.
             </p>
           </div>

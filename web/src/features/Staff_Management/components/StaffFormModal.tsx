@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useId } from "react";
 import { X, UserPlus, Phone, Contact, Mail, ArrowRight, AlertCircle } from "lucide-react";
 import type { User as UserType, Role } from "../../../types/User";
 import type { CreateStaffRequest, UpdateStaffRequest } from "../../../services/staffApi";
 import type { Pond } from "../../../types/Pond";
 import { getCurrentUser } from "../../../services/authApi";
-import { useModalZIndex } from "../../../utils/modalStack";
+import { useModalEscape, useModalZIndex } from "../../../utils/modalStack";
 
 interface StaffFormModalProps {
   isOpen: boolean;
@@ -26,6 +26,8 @@ export const StaffFormModal: React.FC<StaffFormModalProps> = ({
   const [role, setRole] = useState<Role>("FARMER");
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const titleId = useId();
+  useModalEscape(isOpen, onClose, submitting);
 
   const currentUser = getCurrentUser();
   const isAdmin = currentUser?.role === "ADMIN";
@@ -111,16 +113,22 @@ export const StaffFormModal: React.FC<StaffFormModalProps> = ({
   };
 
   return (
-    <div style={{ zIndex }} className="fixed inset-x-0 bottom-0 top-14 sm:top-16 flex items-center justify-center p-4 bg-[#03161e]/85 animate-fadeIn">
-      <div className="w-full max-w-[500px] max-h-full overflow-y-auto rounded-[24px] border border-[#134958] bg-[#07242e] shadow-[0_25px_60px_rgba(0,0,0,0.85)] text-left flex flex-col">
+    <div
+      style={{ zIndex }}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      className="fixed inset-x-0 bottom-0 top-14 sm:top-16 flex items-center justify-center p-4 bg-[var(--bg-overlay)] animate-fadeIn"
+    >
+      <div className="w-full max-w-[500px] max-h-full overflow-y-auto rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] shadow-2xl text-left flex flex-col">
         {/* Header */}
-        <div className="flex items-start justify-between px-6 pt-5 pb-4 border-b border-cyan-900/30 shrink-0">
+        <div className="flex items-start justify-between px-6 pt-5 pb-4 border-b border-[var(--border-strong)] shrink-0">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#092d37] border border-[#144b58] text-[#1AD1B9] shadow-[0_0_15px_rgba(26,209,185,0.2)] shrink-0">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--surface-sunken)] border border-[var(--border-strong)] text-[var(--accent)] shrink-0">
               <UserPlus size={20} />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-white tracking-tight leading-tight">
+              <h3 id={titleId} className="text-lg font-bold text-white tracking-tight leading-tight">
                 {isEditing ? "Chỉnh sửa thông tin nhân viên" : "Thêm nhân viên mới"}
               </h3>
               <p className="text-xs text-(--text-muted) leading-tight mt-0.5">
@@ -131,7 +139,8 @@ export const StaffFormModal: React.FC<StaffFormModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 -mr-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition cursor-pointer"
+            aria-label="Đóng"
+            className="p-1.5 -mr-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--panel-highlight)] transition cursor-pointer"
           >
             <X size={18} />
           </button>
@@ -140,7 +149,7 @@ export const StaffFormModal: React.FC<StaffFormModalProps> = ({
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {errorMsg && (
-            <div className="p-2.5 rounded-xl bg-rose-950/60 border border-rose-500/40 text-rose-300 text-xs flex items-center gap-2">
+            <div className="p-2.5 rounded-xl bg-[var(--danger-subtle)] border border-rose-500/40 text-[var(--danger-on-subtle)] text-xs flex items-center gap-2">
               <AlertCircle size={15} className="text-rose-400 shrink-0" />
               <span>{errorMsg}</span>
             </div>
@@ -157,7 +166,7 @@ export const StaffFormModal: React.FC<StaffFormModalProps> = ({
             <p className="text-[11px] text-(--text-muted)">
               Dùng để đăng nhập và nhận cảnh báo SMS/Zalo
             </p>
-            <div className="flex items-center gap-2.5 mt-1 rounded-xl border border-cyan-800/80 bg-[#04151c] px-3.5 py-2.5 transition-all duration-200 hover:border-cyan-500 focus-within:border-[#1AD1B9] focus-within:ring-1 focus-within:ring-[#1AD1B9]/40 shadow-sm">
+            <div className="flex items-center gap-2.5 mt-1 rounded-xl border border-[var(--border-strong)] bg-[var(--surface-sunken)] px-3.5 py-2.5 transition-all duration-200 hover:border-cyan-500 focus-within:border-[#1AD1B9] focus-within:ring-1 focus-within:ring-[#1AD1B9]/40 shadow-sm">
               <Phone size={16} className="text-emerald-400 shrink-0" />
               <input
                 type="tel"
@@ -179,7 +188,7 @@ export const StaffFormModal: React.FC<StaffFormModalProps> = ({
               </label>
               <span className="text-[11px] text-(--text-muted)">Bắt buộc</span>
             </div>
-            <div className="flex items-center gap-2.5 mt-1 rounded-xl border border-cyan-800/80 bg-[#04151c] px-3.5 py-2.5 transition-all duration-200 hover:border-cyan-500 focus-within:border-[#1AD1B9] focus-within:ring-1 focus-within:ring-[#1AD1B9]/40 shadow-sm">
+            <div className="flex items-center gap-2.5 mt-1 rounded-xl border border-[var(--border-strong)] bg-[var(--surface-sunken)] px-3.5 py-2.5 transition-all duration-200 hover:border-cyan-500 focus-within:border-[#1AD1B9] focus-within:ring-1 focus-within:ring-[#1AD1B9]/40 shadow-sm">
               <Contact size={16} className="text-[#1AD1B9] shrink-0" />
               <input
                 type="text"
@@ -200,7 +209,7 @@ export const StaffFormModal: React.FC<StaffFormModalProps> = ({
               </label>
               <span className="text-[11px] text-(--text-muted)">Bắt buộc</span>
             </div>
-            <div className="flex items-center gap-2.5 mt-1 rounded-xl border border-cyan-800/80 bg-[#04151c] px-3.5 py-2.5 transition-all duration-200 hover:border-cyan-500 focus-within:border-[#1AD1B9] focus-within:ring-1 focus-within:ring-[#1AD1B9]/40 shadow-sm">
+            <div className="flex items-center gap-2.5 mt-1 rounded-xl border border-[var(--border-strong)] bg-[var(--surface-sunken)] px-3.5 py-2.5 transition-all duration-200 hover:border-cyan-500 focus-within:border-[#1AD1B9] focus-within:ring-1 focus-within:ring-[#1AD1B9]/40 shadow-sm">
               <Mail size={16} className="text-cyan-400 shrink-0" />
               <input
                 type="email"
@@ -230,7 +239,7 @@ export const StaffFormModal: React.FC<StaffFormModalProps> = ({
                     value="ADMIN"
                     checked={role === "ADMIN"}
                     onChange={() => setRole("ADMIN")}
-                    className="w-4 h-4 text-[#1AD1B9] bg-[#04151c] border-cyan-800/80 focus:ring-[#1AD1B9] focus:ring-2"
+                    className="w-4 h-4 text-[#1AD1B9] bg-[var(--surface-sunken)] border-[var(--border-strong)] focus:ring-[#1AD1B9] focus:ring-2"
                   />
                   <span className="text-sm text-white">Quản trị viên</span>
                 </label>
@@ -241,7 +250,7 @@ export const StaffFormModal: React.FC<StaffFormModalProps> = ({
                     value="MANAGER"
                     checked={role === "MANAGER"}
                     onChange={() => setRole("MANAGER")}
-                    className="w-4 h-4 text-[#1AD1B9] bg-[#04151c] border-cyan-800/80 focus:ring-[#1AD1B9] focus:ring-2"
+                    className="w-4 h-4 text-[#1AD1B9] bg-[var(--surface-sunken)] border-[var(--border-strong)] focus:ring-[#1AD1B9] focus:ring-2"
                   />
                   <span className="text-sm text-white">Quản lý</span>
                 </label>
@@ -252,7 +261,7 @@ export const StaffFormModal: React.FC<StaffFormModalProps> = ({
                     value="FARMER"
                     checked={role === "FARMER"}
                     onChange={() => setRole("FARMER")}
-                    className="w-4 h-4 text-[#1AD1B9] bg-[#04151c] border-cyan-800/80 focus:ring-[#1AD1B9] focus:ring-2"
+                    className="w-4 h-4 text-[#1AD1B9] bg-[var(--surface-sunken)] border-[var(--border-strong)] focus:ring-[#1AD1B9] focus:ring-2"
                   />
                   <span className="text-sm text-white">Nông dân</span>
                 </label>
@@ -261,7 +270,7 @@ export const StaffFormModal: React.FC<StaffFormModalProps> = ({
           )}
 
           {/* Footer Actions */}
-          <div className="pt-3 border-t border-cyan-900/40 flex items-center justify-end gap-3 shrink-0">
+          <div className="pt-3 border-t border-[var(--border-strong)] flex items-center justify-end gap-3 shrink-0">
             <button
               type="button"
               onClick={onClose}

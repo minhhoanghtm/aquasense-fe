@@ -1,8 +1,8 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useId } from "react";
 import { X, Layers, Search, Droplet, ArrowUpRight } from "lucide-react";
 import type { User } from "../../../types/User";
 import type { Pond } from "../../../types/Pond";
-import { useModalZIndex } from "../../../utils/modalStack";
+import { useModalEscape, useModalZIndex } from "../../../utils/modalStack";
 
 interface StaffAssignedPondsModalProps {
   isOpen: boolean;
@@ -34,6 +34,8 @@ export const StaffAssignedPondsModal: React.FC<StaffAssignedPondsModalProps> = (
   }, [assignedPonds, searchTerm]);
 
   const zIndex = useModalZIndex(isOpen, 100);
+  const titleId = useId();
+  useModalEscape(isOpen, onClose);
 
   if (!isOpen) return null;
 
@@ -42,13 +44,13 @@ export const StaffAssignedPondsModal: React.FC<StaffAssignedPondsModalProps> = (
       case "ACTIVE":
         return {
           label: "Đang nuôi",
-          color: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+          color: "bg-emerald-500/15 text-[var(--success-on-subtle)] border-emerald-500/30",
           dot: "bg-emerald-400",
         };
       case "HARVESTED":
         return {
           label: "Đã thu hoạch",
-          color: "bg-cyan-500/15 text-cyan-300 border-cyan-500/30",
+          color: "bg-cyan-500/15 text-[var(--brand-on-subtle)] border-cyan-500/30",
           dot: "bg-cyan-400",
         };
       case "EMPTY":
@@ -62,16 +64,16 @@ export const StaffAssignedPondsModal: React.FC<StaffAssignedPondsModalProps> = (
   };
 
   return (
-    <div style={{ zIndex }} className="fixed inset-x-0 bottom-0 top-14 sm:top-16 flex items-center justify-center p-4 bg-[#03161e]/85 backdrop-blur-sm animate-fadeIn">
-      <div className="w-full max-w-2xl overflow-hidden rounded-3xl border border-[var(--panel-border-strong)] bg-[#07242e] shadow-[0_20px_60px_rgba(0,0,0,0.8),0_0_30px_rgba(45,212,195,0.15)] text-left flex flex-col max-h-full">
+    <div style={{ zIndex }} className="fixed inset-x-0 bottom-0 top-14 sm:top-16 flex items-center justify-center p-4 bg-[var(--bg-overlay)] backdrop-blur-sm animate-fadeIn">
+      <div className="w-full max-w-2xl overflow-hidden rounded-3xl border border-[var(--panel-border-strong)] bg-[var(--surface)] shadow-[0_20px_60px_rgba(0,0,0,0.8),0_0_30px_rgba(45,212,195,0.15)] text-left flex flex-col max-h-full">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[var(--divider)] px-6 py-4 bg-[#051c24]">
+        <div className="flex items-center justify-between border-b border-[var(--divider)] px-6 py-4 bg-[var(--surface)]">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-teal-500/15 text-teal-300 border border-teal-500/30">
               <Layers size={20} />
             </div>
             <div>
-              <h3 className="text-base sm:text-lg font-bold text-[var(--text-heading)] leading-snug">
+              <h3 id={titleId} className="text-base sm:text-lg font-bold text-[var(--text-heading)] leading-snug">
                 Vuông nuôi phụ trách
               </h3>
               <p className="text-xs text-[var(--text-muted)] mt-0.5">
@@ -100,7 +102,7 @@ export const StaffAssignedPondsModal: React.FC<StaffAssignedPondsModalProps> = (
 
         {/* Search bar inside modal */}
         {assignedPonds.length > 6 && (
-          <div className="px-6 pt-3 pb-2 border-b border-[var(--divider)]/50 bg-[#062029]">
+          <div className="px-6 pt-3 pb-2 border-b border-[var(--divider)]/50 bg-[var(--surface-sunken)]">
             <div className="relative flex items-center rounded-xl bg-[var(--panel-bg-dark)] border border-[var(--panel-border)] px-3 py-1.5 focus-within:border-teal-400">
               <Search
                 size={14}
@@ -149,7 +151,7 @@ export const StaffAssignedPondsModal: React.FC<StaffAssignedPondsModalProps> = (
                 return (
                   <div
                     key={pond.id || pond.pondId}
-                    className="p-3.5 rounded-2xl bg-[#051c24] border border-cyan-900/40 hover:border-teal-500/50 transition-all duration-200 flex flex-col justify-between gap-2"
+                    className="p-3.5 rounded-2xl bg-[var(--surface)] border border-[var(--border-strong)] hover:border-teal-500/50 transition-all duration-200 flex flex-col justify-between gap-2"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
@@ -201,7 +203,7 @@ export const StaffAssignedPondsModal: React.FC<StaffAssignedPondsModalProps> = (
         </div>
 
         {/* Footer */}
-        <div className="border-t border-[var(--divider)] px-6 py-3.5 bg-[#051c24] flex items-center justify-between gap-3">
+        <div className="border-t border-[var(--divider)] px-6 py-3.5 bg-[var(--surface)] flex items-center justify-between gap-3">
           <div className="text-xs text-[var(--text-muted)]">
             Hiển thị{" "}
             <strong className="text-white font-semibold">

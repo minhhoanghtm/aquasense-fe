@@ -116,7 +116,7 @@ export const FarmTable: React.FC<FarmTableProps> = ({
                           </div>
                         </div>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-800/60 border border-slate-700 text-slate-400 text-xs">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--surface-sunken)] border border-slate-700 text-slate-400 text-xs">
                           <UserX size={12} />
                           <span>Chưa phân công Quản lý</span>
                         </span>
@@ -151,7 +151,7 @@ export const FarmTable: React.FC<FarmTableProps> = ({
                     <button
                       type="button"
                       onClick={() => onViewPonds(farm)}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/25 text-cyan-300 transition cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/25 text-[var(--brand-on-subtle)] transition cursor-pointer"
                       title="Xem danh sách vuông nuôi"
                     >
                       <Waves size={13} />
@@ -182,7 +182,7 @@ export const FarmTable: React.FC<FarmTableProps> = ({
                         <button
                           type="button"
                           onClick={() => onRevokeManager(farm)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 hover:text-white text-xs font-semibold transition cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-[var(--danger-on-subtle)] hover:text-white text-xs font-semibold transition cursor-pointer"
                           title="Thu hồi Quản lý (Manager) khỏi trại"
                         >
                           <UserMinus size={13} />

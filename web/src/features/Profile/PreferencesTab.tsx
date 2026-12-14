@@ -165,11 +165,11 @@ export default function PreferencesTab() {
     <div className="space-y-6">
       {/* Alert Error if any */}
       {errorMsg && (
-        <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs sm:text-sm flex items-start gap-3">
+        <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-[var(--danger-on-subtle)] text-xs sm:text-sm flex items-start gap-3">
           <AlertCircle size={18} className="shrink-0 mt-0.5" />
           <div>
             <div className="font-bold">Đã xảy ra lỗi</div>
-            <div className="text-xs text-rose-300/80 mt-0.5">{errorMsg}</div>
+            <div className="text-xs text-[var(--danger-on-subtle)]/80 mt-0.5">{errorMsg}</div>
           </div>
         </div>
       )}
@@ -188,7 +188,7 @@ export default function PreferencesTab() {
               </h3>
             </div>
             {loading && (
-              <span className="flex items-center gap-1.5 text-xs text-cyan-300">
+              <span className="flex items-center gap-1.5 text-xs text-[var(--brand-on-subtle)]">
                 <Loader2 size={14} className="animate-spin" /> Đang tải cấu hình...
               </span>
             )}
@@ -239,7 +239,7 @@ export default function PreferencesTab() {
                 <div className="pt-3 border-t border-[var(--divider)] space-y-2.5">
                   {/* Critical Toggle */}
                   <div className="flex items-center justify-between text-xs">
-                    <span className="flex items-center gap-1.5 font-medium text-rose-300">
+                    <span className="flex items-center gap-1.5 font-medium text-[var(--danger-on-subtle)]">
                       <ShieldAlert size={14} /> Mức Nguy hiểm
                     </span>
                     <button
@@ -257,7 +257,7 @@ export default function PreferencesTab() {
 
                   {/* Warning Toggle */}
                   <div className="flex items-center justify-between text-xs">
-                    <span className="flex items-center gap-1.5 font-medium text-amber-300">
+                    <span className="flex items-center gap-1.5 font-medium text-[var(--warning-on-subtle)]">
                       <AlertTriangle size={14} /> Mức Cảnh báo
                     </span>
                     <button

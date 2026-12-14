@@ -1,4 +1,5 @@
 import { formatMetricValue } from "../utils/formatNumber";
+import { AnimatedNumber } from "./AnimatedNumber";
 
 type ProgressCircleProps = {
   title?: string;
@@ -81,7 +82,7 @@ const ProgressCircle = ({
         style={{ paddingInline: `${strokeWidth + 8}px` }}
       >
         <p className={`${valueSizeClass} font-semibold leading-none tabular-nums tracking-tight`}>
-          {formattedValue}
+          <AnimatedNumber value={value} />
         </p>
 
         {title && (

@@ -1,11 +1,11 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useId } from "react";
 import { X, Building2, MapPin, Maximize2, Loader2, AlertCircle, Shield } from "lucide-react";
 import type { Farm, CreateFarmPayload, UpdateFarmPayload } from "../../../types/Farm";
 import type { User } from "../../../types/User";
 import { getCurrentUser } from "../../../services/authApi";
 import { getStaffList } from "../../../services/staffApi";
 import Dropdown from "../../../components/Dropdown";
-import { useModalZIndex } from "../../../utils/modalStack";
+import { useModalEscape, useModalZIndex } from "../../../utils/modalStack";
 
 interface FarmFormModalProps {
   isOpen: boolean;
@@ -23,6 +23,8 @@ export const FarmFormModal: React.FC<FarmFormModalProps> = ({
   loading = false,
 }) => {
   const zIndex = useModalZIndex(isOpen, 100);
+  const titleId = useId();
+  useModalEscape(isOpen, onClose, loading);
   const currentUser = getCurrentUser();
   const isAdmin = currentUser?.role === "ADMIN";
 
@@ -102,8 +104,14 @@ export const FarmFormModal: React.FC<FarmFormModalProps> = ({
   };
 
   return (
-    <div style={{ zIndex }} className="fixed inset-x-0 bottom-0 top-14 sm:top-16 flex items-center justify-center p-4 bg-[#03161e]/85 backdrop-blur-md animate-fadeIn">
-      <div className="w-full max-w-lg rounded-3xl border border-[var(--panel-border-strong)] bg-[var(--panel-bg-dark)] p-6 sm:p-7 shadow-2xl text-left flex flex-col gap-5 relative max-h-full overflow-y-auto">
+    <div
+      style={{ zIndex }}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      className="fixed inset-x-0 bottom-0 top-14 sm:top-16 flex items-center justify-center p-4 bg-[var(--bg-overlay)] backdrop-blur-md animate-fadeIn"
+    >
+      <div className="w-full max-w-lg rounded-2xl border border-[var(--panel-border-strong)] bg-[var(--panel-bg-dark)] p-6 sm:p-7 shadow-2xl text-left flex flex-col gap-5 relative max-h-full overflow-y-auto">
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-[var(--divider)]">
           <div className="flex items-center gap-3">
@@ -111,7 +119,7 @@ export const FarmFormModal: React.FC<FarmFormModalProps> = ({
               <Building2 size={22} />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-[var(--text-heading)]">
+              <h3 id={titleId} className="text-lg font-bold text-[var(--text-heading)]">
                 {initialData ? "Chỉnh sửa trại nuôi" : "Thêm trại nuôi mới"}
               </h3>
               <p className="text-xs text-[var(--text-muted)] mt-0.5">
@@ -125,6 +133,7 @@ export const FarmFormModal: React.FC<FarmFormModalProps> = ({
             type="button"
             onClick={onClose}
             disabled={loading}
+            aria-label="Đóng"
             className="p-2 rounded-xl text-[var(--text-muted)] hover:text-white hover:bg-white/10 transition cursor-pointer"
           >
             <X size={18} />
@@ -133,7 +142,7 @@ export const FarmFormModal: React.FC<FarmFormModalProps> = ({
 
         {/* Error Alert */}
         {error && (
-          <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-300 text-xs flex items-start gap-2.5">
+          <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/25 text-[var(--danger-on-subtle)] text-xs flex items-start gap-2.5">
             <AlertCircle size={16} className="shrink-0 mt-0.5" />
             <span>{error}</span>
           </div>

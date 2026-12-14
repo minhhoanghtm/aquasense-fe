@@ -155,7 +155,7 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
         );
       case "HARVESTED":
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-950/80 border border-emerald-500/50 text-emerald-300">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-[var(--success-subtle)] border border-emerald-500/50 text-[var(--success-on-subtle)]">
             <CheckCircle2 size={12} />
             <span>Đã thu hoạch</span>
           </span>
@@ -163,7 +163,7 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
       case "FAILED":
       default:
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-950/80 border border-rose-500/50 text-rose-300">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-[var(--danger-subtle)] border border-rose-500/50 text-[var(--danger-on-subtle)]">
             <AlertTriangle size={12} />
             <span>Thất bại</span>
           </span>
@@ -172,10 +172,15 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
   };
 
   return (
-    <div style={{ zIndex }} className="fixed inset-x-0 bottom-0 top-14 sm:top-16 flex items-center justify-center p-4 bg-[#03161e]/85 backdrop-blur-md animate-fadeIn">
-      <div className="w-full max-w-3xl overflow-hidden rounded-3xl border border-[var(--panel-border-strong)] bg-[#07242e]/98 shadow-[0_20px_60px_rgba(0,0,0,0.8),0_0_30px_rgba(45,212,195,0.15)] text-left flex flex-col max-h-full">
+    <div
+      style={{ zIndex }}
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-x-0 bottom-0 top-14 sm:top-16 flex items-center justify-center p-4 bg-[var(--bg-overlay)] backdrop-blur-md animate-fadeIn"
+    >
+      <div className="w-full max-w-3xl overflow-hidden rounded-2xl border border-[var(--panel-border-strong)] bg-[var(--surface)] shadow-2xl text-left flex flex-col max-h-full">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[var(--divider)] px-6 py-4 bg-[#051c24]">
+        <div className="flex items-center justify-between border-b border-[var(--divider)] px-6 py-4 bg-[var(--surface)]">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-500/10 text-teal-400 border border-teal-500/30">
               <Sprout size={18} />
@@ -188,7 +193,7 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
                 {getStatusBadge(crop.status)}
               </div>
               <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                Vuông nuôi: <span className="text-cyan-300 font-semibold">{crop.pond?.name || crop.pond?.pondName || "Chưa rõ"}</span>
+                Vuông nuôi: <span className="text-[var(--brand-on-subtle)] font-semibold">{crop.pond?.name || crop.pond?.pondName || "Chưa rõ"}</span>
               </p>
             </div>
           </div>
@@ -204,7 +209,7 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
         {/* Body */}
         <div className="flex-1 overflow-y-auto custom-scrollbar p-6 space-y-5">
           {errorMsg && (
-            <div className="p-3.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
+            <div className="p-3.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-[var(--danger-on-subtle)] text-xs flex items-center gap-2">
               <AlertTriangle size={15} className="shrink-0" />
               <span>{errorMsg}</span>
             </div>
@@ -213,7 +218,7 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
           {/* Quick Metrics Grid */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {/* DOC */}
-            <div className="p-3.5 rounded-2xl bg-[#041a22] border border-cyan-900/60">
+            <div className="p-3.5 rounded-2xl bg-[var(--surface-sunken)] border border-[var(--border-strong)]">
               <div className="text-[11px] text-[var(--text-muted)] flex items-center gap-1">
                 <Clock size={12} className="text-teal-400" />
                 <span>Số ngày nuôi (DOC)</span>
@@ -224,35 +229,35 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
             </div>
 
             {/* Initial Quantity */}
-            <div className="p-3.5 rounded-2xl bg-[#041a22] border border-cyan-900/60">
+            <div className="p-3.5 rounded-2xl bg-[var(--surface-sunken)] border border-[var(--border-strong)]">
               <div className="text-[11px] text-[var(--text-muted)] flex items-center gap-1">
                 <Hash size={12} className="text-cyan-400" />
                 <span>Con giống ban đầu</span>
               </div>
-              <div className="text-lg font-bold font-mono text-cyan-300 mt-1">
+              <div className="text-lg font-bold font-mono text-[var(--brand-on-subtle)] mt-1">
                 {Number(crop.initialQuantity).toLocaleString()} <span className="text-xs font-normal text-slate-400">con</span>
               </div>
             </div>
 
             {/* Density */}
-            <div className="p-3.5 rounded-2xl bg-[#041a22] border border-cyan-900/60">
+            <div className="p-3.5 rounded-2xl bg-[var(--surface-sunken)] border border-[var(--border-strong)]">
               <div className="text-[11px] text-[var(--text-muted)] flex items-center gap-1">
                 <TrendingUp size={12} className="text-amber-400" />
                 <span>Mật độ thả giống</span>
               </div>
-              <div className="text-lg font-bold font-mono text-amber-300 mt-1">
+              <div className="text-lg font-bold font-mono text-[var(--warning-on-subtle)] mt-1">
                 {density?.initialDensity ? Math.round(density.initialDensity) : "--"}{" "}
                 <span className="text-xs font-normal text-slate-400">con/m²</span>
               </div>
             </div>
 
             {/* Total Harvest Weight */}
-            <div className="p-3.5 rounded-2xl bg-[#041a22] border border-cyan-900/60">
+            <div className="p-3.5 rounded-2xl bg-[var(--surface-sunken)] border border-[var(--border-strong)]">
               <div className="text-[11px] text-[var(--text-muted)] flex items-center gap-1">
                 <Scale size={12} className="text-emerald-400" />
                 <span>Tổng sản lượng thu</span>
               </div>
-              <div className="text-lg font-bold font-mono text-emerald-300 mt-1">
+              <div className="text-lg font-bold font-mono text-[var(--success-on-subtle)] mt-1">
                 {summary?.totalWeightKg ? summary.totalWeightKg.toLocaleString() : 0}{" "}
                 <span className="text-xs font-normal text-slate-400">kg</span>
               </div>
@@ -260,7 +265,7 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
           </div>
 
           {/* Dates & Specifications */}
-          <div className="p-4 rounded-2xl bg-[#041920] border border-[var(--panel-border)] text-xs grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="p-4 rounded-2xl bg-[var(--surface-sunken)] border border-[var(--panel-border)] text-xs grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <span className="text-[var(--text-subtle)] block">Ngày thả giống:</span>
               <strong className="text-white font-mono mt-0.5 block">{formatVietnamDate(crop.stockingDate)}</strong>
@@ -293,7 +298,7 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsAddingHarvest(true)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-semibold transition cursor-pointer"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-[var(--success-on-subtle)] text-xs font-semibold transition cursor-pointer"
                 >
                   <Plus size={13} />
                   <span>Ghi nhận thu hoạch</span>
@@ -303,9 +308,9 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
 
             {/* Add Harvest Form */}
             {isAddingHarvest && (
-              <form onSubmit={handleCreateHarvest} className="p-4 rounded-2xl border border-emerald-500/40 bg-emerald-950/15 space-y-3">
+              <form onSubmit={handleCreateHarvest} className="p-4 rounded-2xl border border-emerald-500/40 bg-[var(--success-subtle)] space-y-3">
                 <div className="flex items-center justify-between">
-                  <h5 className="text-xs font-bold text-emerald-300 uppercase tracking-wider flex items-center gap-1.5">
+                  <h5 className="text-xs font-bold text-[var(--success-on-subtle)] uppercase tracking-wider flex items-center gap-1.5">
                     <Plus size={13} />
                     Thêm đợt thu hoạch mới
                   </h5>
@@ -319,7 +324,7 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
                 </div>
 
                 {formError && (
-                  <div className="p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
+                  <div className="p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-[var(--danger-on-subtle)] text-xs flex items-center gap-2">
                     <AlertTriangle size={14} />
                     <span>{formError}</span>
                   </div>
@@ -334,7 +339,7 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
                       type="date"
                       value={harvestDate}
                       onChange={(e) => setHarvestDate(e.target.value)}
-                      className="w-full rounded-xl border border-cyan-800 bg-[#051c24] px-3 py-2 text-xs text-white outline-none"
+                      className="w-full rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-xs text-white outline-none"
                       required
                     />
                   </div>
@@ -350,7 +355,7 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
                       value={harvestWeightKg}
                       onChange={(e) => setHarvestWeightKg(e.target.value === "" ? "" : Number(e.target.value))}
                       placeholder="Ví dụ: 1250.5"
-                      className="w-full rounded-xl border border-cyan-800 bg-[#051c24] px-3 py-2 text-xs text-white outline-none font-mono"
+                      className="w-full rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-xs text-white outline-none font-mono"
                       required
                     />
                   </div>
@@ -366,7 +371,7 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
                       value={harvestQuantity}
                       onChange={(e) => setHarvestQuantity(e.target.value === "" ? "" : Number(e.target.value))}
                       placeholder="Ví dụ: 50000"
-                      className="w-full rounded-xl border border-cyan-800 bg-[#051c24] px-3 py-2 text-xs text-white outline-none font-mono"
+                      className="w-full rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-xs text-white outline-none font-mono"
                     />
                   </div>
                 </div>
@@ -380,7 +385,7 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
                     placeholder="Thu tỉa đợt 1, kích cỡ 35 con/kg..."
-                    className="w-full rounded-xl border border-cyan-800 bg-[#051c24] px-3 py-2 text-xs text-white outline-none placeholder:text-slate-500"
+                    className="w-full rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-xs text-white outline-none placeholder:text-slate-500"
                   />
                 </div>
 
@@ -411,7 +416,7 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
                 <span>Đang tải danh sách thu hoạch...</span>
               </div>
             ) : harvests.length === 0 ? (
-              <div className="p-8 rounded-2xl border border-cyan-900/40 bg-[#041a22] text-center text-xs text-[var(--text-muted)]">
+              <div className="p-8 rounded-2xl border border-[var(--border-strong)] bg-[var(--surface-sunken)] text-center text-xs text-[var(--text-muted)]">
                 Chưa có đợt thu hoạch nào được ghi nhận cho vụ nuôi này.
               </div>
             ) : (
@@ -419,7 +424,7 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
                 {harvests.map((h, idx) => (
                   <div
                     key={h.harvestLogId || idx}
-                    className="p-3.5 rounded-2xl border border-cyan-900/60 bg-[#041a22] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"
+                    className="p-3.5 rounded-2xl border border-[var(--border-strong)] bg-[var(--surface-sunken)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"
                   >
                     <div className="flex items-center gap-3">
                       <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-bold font-mono">
@@ -437,7 +442,7 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
                           )}
                         </div>
                         {h.note && (
-                          <div className="text-[11px] text-slate-300 italic mt-0.5">
+                          <div className="text-[11px] text-[var(--text-body)] italic mt-0.5">
                             "{h.note}"
                           </div>
                         )}
@@ -455,11 +460,11 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="border-t border-[var(--divider)] px-6 py-3.5 bg-[#051c24] flex items-center justify-end">
+        <div className="border-t border-[var(--divider)] px-6 py-3.5 bg-[var(--surface)] flex items-center justify-end">
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2 rounded-xl bg-cyan-500/10 text-cyan-300 border border-cyan-500/30 text-xs font-semibold hover:bg-cyan-500/20 transition cursor-pointer"
+            className="px-5 py-2 rounded-xl bg-cyan-500/10 text-[var(--brand-on-subtle)] border border-cyan-500/30 text-xs font-semibold hover:bg-cyan-500/20 transition cursor-pointer"
           >
             Đóng
           </button>

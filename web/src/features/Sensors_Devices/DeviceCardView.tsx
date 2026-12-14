@@ -85,7 +85,7 @@ export const DeviceCardView: React.FC<DeviceCardViewProps> = ({
             </div>
             <div className="space-y-2 mt-4">
               <div className="h-4 w-40 bg-slate-700/50 rounded" />
-              <div className="h-3 w-28 bg-slate-800/60 rounded" />
+              <div className="h-3 w-28 bg-[var(--surface-sunken)] rounded" />
             </div>
             <div className="h-8 w-full bg-slate-700/40 rounded-xl mt-4" />
           </div>
@@ -100,7 +100,7 @@ export const DeviceCardView: React.FC<DeviceCardViewProps> = ({
         <div className="h-14 w-14 rounded-3xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 mb-3">
           <Cpu size={26} />
         </div>
-        <h3 className="text-base font-bold text-slate-200">
+        <h3 className="text-base font-bold text-[var(--text-heading)]">
           Không tìm thấy thiết bị nào
         </h3>
         <p className="text-xs text-[var(--text-muted)] mt-1 max-w-sm">
@@ -137,12 +137,12 @@ export const DeviceCardView: React.FC<DeviceCardViewProps> = ({
           <div
             key={devId}
             onClick={() => onViewDetail(device)}
-            className="group relative flex flex-col justify-between p-5 rounded-3xl border border-[var(--panel-border)] bg-[var(--panel-bg)]/90 backdrop-blur-md hover:border-cyan-500/50 hover:bg-[#07242f]/95 hover:shadow-xl hover:shadow-cyan-950/30 transition-all duration-200 cursor-pointer min-h-[240px]"
+            className="group relative flex flex-col justify-between p-5 rounded-3xl border border-[var(--panel-border)] bg-[var(--panel-bg)]/90 backdrop-blur-md hover:border-cyan-500/50 hover:bg-[var(--surface)] hover:shadow-xl hover:shadow-cyan-950/30 transition-all duration-200 cursor-pointer min-h-[240px]"
           >
             {/* Top Row: Device Icon + Status Badges */}
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#041920] border border-[var(--panel-border)] group-hover:border-cyan-500/40 transition-colors">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--surface-sunken)] border border-[var(--panel-border)] group-hover:border-cyan-500/40 transition-colors">
                   {getDeviceIcon(typeInfo.key)}
                 </div>
                 <div>
@@ -179,7 +179,7 @@ export const DeviceCardView: React.FC<DeviceCardViewProps> = ({
             {/* Middle: Name + MAC Code */}
             <div className="mt-3.5 space-y-1">
               <h3
-                className="text-base font-bold text-slate-100 group-hover:text-cyan-300 transition-colors line-clamp-1"
+                className="text-base font-bold text-[var(--text-heading)] group-hover:text-[var(--brand-on-subtle)] transition-colors line-clamp-1"
                 title={devName}
               >
                 {devName}
@@ -189,7 +189,7 @@ export const DeviceCardView: React.FC<DeviceCardViewProps> = ({
                 <button
                   type="button"
                   onClick={(e) => handleCopyMac(e, devCode)}
-                  className="p-1 rounded-md text-slate-500 hover:text-cyan-300 transition cursor-pointer"
+                  className="p-1 rounded-md text-slate-500 hover:text-[var(--brand-on-subtle)] transition cursor-pointer"
                   title="Sao chép địa chỉ MAC"
                 >
                   {copiedMac === devCode ? (
@@ -202,7 +202,7 @@ export const DeviceCardView: React.FC<DeviceCardViewProps> = ({
             </div>
 
             {/* Farm & Pond Info Box */}
-            <div className="mt-3 p-2.5 rounded-2xl bg-[#03161e] border border-[var(--panel-border)] grid grid-cols-2 gap-2 text-[11px]">
+            <div className="mt-3 p-2.5 rounded-2xl bg-[var(--surface-sunken)] border border-[var(--panel-border)] grid grid-cols-2 gap-2 text-[11px]">
               <div className="flex items-center gap-1.5 min-w-0">
                 <Building2 size={13} className="text-purple-400 shrink-0" />
                 <span className="text-[var(--text-muted)] truncate" title={farmName}>
@@ -236,7 +236,7 @@ export const DeviceCardView: React.FC<DeviceCardViewProps> = ({
                 <button
                   type="button"
                   onClick={() => onViewDetail(device)}
-                  className="p-1.5 rounded-xl border border-[var(--panel-border)] bg-[#041920] text-[var(--text-muted)] hover:text-cyan-300 hover:border-cyan-500/40 transition cursor-pointer"
+                  className="p-1.5 rounded-xl border border-[var(--panel-border)] bg-[var(--surface-sunken)] text-[var(--text-muted)] hover:text-[var(--brand-on-subtle)] hover:border-cyan-500/40 transition cursor-pointer"
                   title="Xem chi tiết"
                 >
                   <Eye size={13} />
@@ -247,7 +247,7 @@ export const DeviceCardView: React.FC<DeviceCardViewProps> = ({
                   <button
                     type="button"
                     onClick={() => onReportFault(device)}
-                    className="p-1.5 rounded-xl border border-rose-500/30 bg-rose-950/30 text-rose-300 hover:bg-rose-900/50 hover:text-white transition cursor-pointer"
+                    className="p-1.5 rounded-xl border border-rose-500/30 bg-[var(--danger-subtle)] text-[var(--danger-on-subtle)] hover:bg-rose-900/50 hover:text-white transition cursor-pointer"
                     title="Báo cáo thiết bị hỏng"
                   >
                     <AlertTriangle size={13} />
@@ -259,7 +259,7 @@ export const DeviceCardView: React.FC<DeviceCardViewProps> = ({
                   <button
                     type="button"
                     onClick={() => onUnassignPond(device)}
-                    className="p-1.5 rounded-xl border border-amber-500/20 bg-amber-950/20 text-amber-300 hover:bg-amber-950/60 transition cursor-pointer"
+                    className="p-1.5 rounded-xl border border-amber-500/20 bg-[var(--warning-subtle)] text-[var(--warning-on-subtle)] hover:bg-[var(--warning-subtle)] transition cursor-pointer"
                     title="Tháo thiết bị khỏi vuông nuôi"
                   >
                     <Unlink size={13} />
@@ -271,7 +271,7 @@ export const DeviceCardView: React.FC<DeviceCardViewProps> = ({
                   <button
                     type="button"
                     onClick={() => onEditDevice(device)}
-                    className="p-1.5 rounded-xl border border-[var(--panel-border)] bg-[#041920] text-[var(--text-muted)] hover:text-white hover:border-slate-500 transition cursor-pointer"
+                    className="p-1.5 rounded-xl border border-[var(--panel-border)] bg-[var(--surface-sunken)] text-[var(--text-muted)] hover:text-white hover:border-slate-500 transition cursor-pointer"
                     title="Chỉnh sửa thiết bị"
                   >
                     <Edit3 size={13} />
@@ -283,7 +283,7 @@ export const DeviceCardView: React.FC<DeviceCardViewProps> = ({
                   <button
                     type="button"
                     onClick={() => onDeleteDevice(device)}
-                    className="p-1.5 rounded-xl border border-rose-500/20 bg-rose-950/20 text-rose-400 hover:bg-rose-950/60 transition cursor-pointer"
+                    className="p-1.5 rounded-xl border border-rose-500/20 bg-[var(--danger-subtle)] text-rose-400 hover:bg-[var(--danger-subtle)] transition cursor-pointer"
                     title="Xóa thiết bị"
                   >
                     <Trash2 size={13} />

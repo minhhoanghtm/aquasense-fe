@@ -29,16 +29,16 @@ const SignalBars = ({ value }: { value: number }) => {
   return (
     <div className="flex items-end gap-[3px] h-3.5">
       <span
-        className={`w-1 h-1.5 rounded-xs transition-colors ${value >= 20 ? "bg-[var(--accent)]" : "bg-slate-700/60"}`}
+        className={`w-1 h-1.5 rounded-xs transition-colors ${value >= 20 ? "bg-[var(--brand)]" : "bg-[var(--progress-track)]"}`}
       />
       <span
-        className={`w-1 h-2.5 rounded-xs transition-colors ${value >= 40 ? "bg-[var(--accent)]" : "bg-slate-700/60"}`}
+        className={`w-1 h-2.5 rounded-xs transition-colors ${value >= 40 ? "bg-[var(--brand)]" : "bg-[var(--progress-track)]"}`}
       />
       <span
-        className={`w-1 h-3.5 rounded-xs transition-colors ${value >= 60 ? "bg-[var(--accent)]" : "bg-slate-700/60"}`}
+        className={`w-1 h-3.5 rounded-xs transition-colors ${value >= 60 ? "bg-[var(--brand)]" : "bg-[var(--progress-track)]"}`}
       />
       <span
-        className={`w-1 h-4.5 rounded-xs transition-colors ${value >= 80 ? "bg-[var(--accent)]" : "bg-slate-700/60"}`}
+        className={`w-1 h-4.5 rounded-xs transition-colors ${value >= 80 ? "bg-[var(--brand)]" : "bg-[var(--progress-track)]"}`}
       />
     </div>
   );
@@ -130,10 +130,10 @@ const DeviceCard: React.FC<DeviceCardProps> = ({
             <button
               type="button"
               onClick={handleReport}
-              className="flex items-center gap-1 px-2.5 py-1 rounded-xl border border-rose-500/30 bg-rose-950/30 text-rose-300 hover:bg-rose-900/50 hover:text-white transition cursor-pointer text-xs font-semibold"
+              className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--danger-on-subtle)]/30 bg-[var(--danger-subtle)] text-[var(--danger-on-subtle)] hover:bg-[var(--danger-bg)] hover:text-[var(--danger-fg)] transition cursor-pointer text-xs font-semibold"
               title="Báo cáo thiết bị hỏng"
             >
-              <AlertTriangle size={12} className="text-rose-400 shrink-0" />
+              <AlertTriangle size={12} className="shrink-0" />
               <span>Báo hỏng</span>
             </button>
           )}
@@ -202,7 +202,7 @@ const DeviceCard: React.FC<DeviceCardProps> = ({
 
         {/* Signal Progress Bar */}
         {typeof signal === "number" && (
-          <div className="h-2 w-full overflow-hidden rounded-full bg-[#08222b]">
+          <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--surface-sunken)]">
             <div
               className="h-full rounded-full bg-gradient-to-r from-teal-500 to-cyan-400 transition-all duration-500 shadow-[0_0_8px_rgba(45,212,195,0.5)]"
               style={{ width: `${Math.min(100, Math.max(0, signal))}%` }}

@@ -58,7 +58,7 @@ export const Pagination: React.FC<PaginationProps> = ({
 
   const containerClasses = compact
     ? `w-full flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--text-muted)] ${className}`
-    : `w-full flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-3xl border border-[var(--panel-border)] bg-[var(--panel-bg)]/80 text-xs text-[var(--text-muted)] shadow-md ${className}`;
+    : `w-full flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-xl border border-[var(--panel-border)] bg-[var(--surface)] text-xs text-[var(--text-muted)] ${className}`;
 
   return (
     <div className={containerClasses}>
@@ -66,10 +66,10 @@ export const Pagination: React.FC<PaginationProps> = ({
       <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-start">
         <div>
           Hiển thị{" "}
-          <strong className="text-slate-100 font-semibold">
+          <strong className="text-[var(--text-heading)] font-semibold tabular-nums">
             {startItem}–{endItem}
           </strong>{" "}
-          trong <strong className="text-slate-100 font-semibold">{totalItems}</strong> {itemLabel}
+          trong <strong className="text-[var(--text-heading)] font-semibold tabular-nums">{totalItems}</strong> {itemLabel}
         </div>
 
         {onPageSizeChange && (
@@ -78,10 +78,10 @@ export const Pagination: React.FC<PaginationProps> = ({
             <select
               value={pageSize}
               onChange={(e) => onPageSizeChange(Number(e.target.value))}
-              className="px-2.5 py-1 rounded-xl border border-[var(--panel-border)] bg-[#041a22] text-xs font-semibold text-slate-200 focus:border-cyan-400 focus:outline-none cursor-pointer"
+              className="px-2.5 py-1.5 min-h-[32px] rounded-lg border border-[var(--border-control)] bg-[var(--surface-sunken)] text-xs font-semibold text-[var(--text-heading)] focus:border-[var(--brand)] focus:outline-none cursor-pointer"
             >
               {pageSizeOptions.map((opt) => (
-                <option key={opt} value={opt} className="bg-[#041a22] text-slate-200">
+                <option key={opt} value={opt} className="bg-[var(--surface)] text-[var(--text-heading)]">
                   {opt} / trang
                 </option>
               ))}
@@ -96,8 +96,9 @@ export const Pagination: React.FC<PaginationProps> = ({
           type="button"
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage <= 1}
-          className="flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--panel-border)] bg-[#041920] text-slate-300 hover:text-white hover:border-cyan-500/40 disabled:opacity-30 disabled:pointer-events-none transition cursor-pointer"
+          className="flex h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--surface-sunken)] text-[var(--text-body)] hover:text-[var(--text-heading)] hover:border-[var(--brand)] disabled:opacity-35 disabled:pointer-events-none transition cursor-pointer"
           title="Trang trước"
+          aria-label="Trang trước"
         >
           <ChevronLeft size={16} />
         </button>
@@ -105,7 +106,7 @@ export const Pagination: React.FC<PaginationProps> = ({
         {getPageNumbers().map((p, idx) => {
           if (p === "...") {
             return (
-              <span key={`ellipsis-${idx}`} className="px-2 text-slate-500 select-none">
+              <span key={`ellipsis-${idx}`} className="px-2 text-[var(--text-subtle)] select-none">
                 ...
               </span>
             );
@@ -117,10 +118,10 @@ export const Pagination: React.FC<PaginationProps> = ({
               type="button"
               key={`page-${p}`}
               onClick={() => onPageChange(Number(p))}
-              className={`flex h-8 w-8 items-center justify-center rounded-xl border text-xs font-bold transition cursor-pointer ${
+              className={`flex h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded-lg border text-xs font-bold tabular-nums transition cursor-pointer ${
                 isCurrent
-                  ? "border-cyan-400 bg-cyan-500 text-[#041920] shadow-md shadow-cyan-500/20"
-                  : "border-[var(--panel-border)] bg-[#041920] text-slate-300 hover:text-white hover:border-slate-500"
+                  ? "border-[var(--brand)] bg-[var(--brand)] text-[var(--brand-fg)]"
+                  : "border-[var(--border-strong)] bg-[var(--surface-sunken)] text-[var(--text-body)] hover:text-[var(--text-heading)] hover:border-[var(--brand)]"
               }`}
             >
               {p}
@@ -132,8 +133,9 @@ export const Pagination: React.FC<PaginationProps> = ({
           type="button"
           onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage >= totalPages}
-          className="flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--panel-border)] bg-[#041920] text-slate-300 hover:text-white hover:border-cyan-500/40 disabled:opacity-30 disabled:pointer-events-none transition cursor-pointer"
+          className="flex h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--surface-sunken)] text-[var(--text-body)] hover:text-[var(--text-heading)] hover:border-[var(--brand)] disabled:opacity-35 disabled:pointer-events-none transition cursor-pointer"
           title="Trang sau"
+          aria-label="Trang sau"
         >
           <ChevronRight size={16} />
         </button>

@@ -56,14 +56,14 @@ export const DiseaseRiskAssessmentCard: React.FC<DiseaseRiskAssessmentCardProps>
       case "CRITICAL":
       case "HIGH":
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-950/80 border border-rose-500/50 text-rose-300">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-[var(--danger-subtle)] border border-rose-500/50 text-[var(--danger-on-subtle)]">
             <AlertTriangle size={12} />
             <span>Rủi ro cao{s}</span>
           </span>
         );
       case "MEDIUM":
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-950/80 border border-amber-500/50 text-amber-300">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-[var(--warning-subtle)] border border-amber-500/50 text-[var(--warning-on-subtle)]">
             <AlertTriangle size={12} />
             <span>Rủi ro trung bình{s}</span>
           </span>
@@ -101,14 +101,14 @@ export const DiseaseRiskAssessmentCard: React.FC<DiseaseRiskAssessmentCardProps>
           {data && (
             <div className="hidden sm:block text-right text-[11px] text-[var(--text-muted)]">
               <div>Hiệu lực đến:</div>
-              <div className="font-mono text-cyan-300">{formatVietnamDateTime(data.validUntil)}</div>
+              <div className="font-mono text-[var(--brand-on-subtle)]">{formatVietnamDateTime(data.validUntil)}</div>
             </div>
           )}
           <button
             type="button"
             onClick={() => fetchAssessment(true)}
             disabled={loading}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-purple-800 bg-[#061822] text-purple-300 text-xs font-semibold hover:bg-purple-950/40 transition cursor-pointer disabled:opacity-50"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-purple-800 bg-[var(--surface-sunken)] text-purple-300 text-xs font-semibold hover:bg-purple-950/40 transition cursor-pointer disabled:opacity-50"
             title="Đánh giá lại rủi ro mới nhất"
           >
             <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
@@ -133,7 +133,7 @@ export const DiseaseRiskAssessmentCard: React.FC<DiseaseRiskAssessmentCardProps>
       ) : (
         <div className="space-y-4">
           {/* Overall Risk Card */}
-          <div className="p-4 rounded-2xl bg-gradient-to-r from-[#041a22] to-[#082833] border border-cyan-900/70 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div className="p-4 rounded-2xl bg-gradient-to-r from-[var(--surface-sunken)] to-[var(--surface)] border border-[var(--border-strong)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-purple-500/20 border border-purple-500/40 text-purple-300">
                 <ShieldAlert size={22} />
@@ -151,7 +151,7 @@ export const DiseaseRiskAssessmentCard: React.FC<DiseaseRiskAssessmentCardProps>
 
             <div className="text-xs text-[var(--text-muted)] text-left sm:text-right">
               <div>Thời điểm đánh giá:</div>
-              <div className="font-mono text-slate-300">{formatVietnamDateTime(data.assessedAt)}</div>
+              <div className="font-mono text-[var(--text-body)]">{formatVietnamDateTime(data.assessedAt)}</div>
             </div>
           </div>
 
@@ -167,10 +167,10 @@ export const DiseaseRiskAssessmentCard: React.FC<DiseaseRiskAssessmentCardProps>
                   key={dis.diseaseCode}
                   className={`p-4 rounded-2xl border transition flex flex-col justify-between gap-3 ${
                     isHigh
-                      ? "bg-rose-950/20 border-rose-500/40"
+                      ? "bg-[var(--danger-subtle)] border-rose-500/40"
                       : isMed
-                      ? "bg-amber-950/20 border-amber-500/40"
-                      : "bg-[#041920] border-cyan-900/60"
+                      ? "bg-[var(--warning-subtle)] border-amber-500/40"
+                      : "bg-[var(--surface-sunken)] border-[var(--border-strong)]"
                   }`}
                 >
                   <div>
@@ -193,7 +193,7 @@ export const DiseaseRiskAssessmentCard: React.FC<DiseaseRiskAssessmentCardProps>
                         <span className="text-[var(--text-muted)]">Mức độ rủi ro:</span>
                         <strong className="font-mono text-white">{scorePct}%</strong>
                       </div>
-                      <div className="h-2 w-full rounded-full bg-slate-800 overflow-hidden">
+                      <div className="h-2 w-full rounded-full bg-[var(--surface-sunken)] overflow-hidden">
                         <div
                           className={`h-full rounded-full transition-all duration-500 ${
                             isHigh ? "bg-rose-500" : isMed ? "bg-amber-400" : "bg-teal-400"
@@ -209,7 +209,7 @@ export const DiseaseRiskAssessmentCard: React.FC<DiseaseRiskAssessmentCardProps>
                         <div className="text-[11px] font-semibold text-[var(--text-subtle)] uppercase tracking-wider mb-1.5">
                           Dấu hiệu cảnh báo:
                         </div>
-                        <ul className="space-y-1 text-xs text-slate-300">
+                        <ul className="space-y-1 text-xs text-[var(--text-body)]">
                           {dis.indicators.map((ind, idx) => (
                             <li key={idx} className="flex items-start gap-1.5">
                               <ChevronRight size={13} className="text-purple-400 shrink-0 mt-0.5" />
@@ -227,7 +227,7 @@ export const DiseaseRiskAssessmentCard: React.FC<DiseaseRiskAssessmentCardProps>
                       <div className="text-[11px] font-semibold text-emerald-400 uppercase tracking-wider mb-1 flex items-center gap-1">
                         <Sparkles size={12} /> Hướng xử lý:
                       </div>
-                      <ul className="space-y-1 text-xs text-slate-300">
+                      <ul className="space-y-1 text-xs text-[var(--text-body)]">
                         {dis.recommendations.map((rec, idx) => (
                           <li key={idx} className="flex items-start gap-1.5">
                             <CheckCircle2 size={13} className="text-emerald-400 shrink-0 mt-0.5" />
@@ -244,14 +244,14 @@ export const DiseaseRiskAssessmentCard: React.FC<DiseaseRiskAssessmentCardProps>
 
           {/* Input Snapshot Metrics */}
           {data.inputSnapshot && (
-            <div className="p-4 rounded-2xl bg-[#041920] border border-[var(--panel-border)]">
+            <div className="p-4 rounded-2xl bg-[var(--surface-sunken)] border border-[var(--panel-border)]">
               <h5 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5 mb-3">
                 <Activity size={14} className="text-cyan-400" />
                 <span>Thông số đầu vào dùng để tính toán</span>
               </h5>
               <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3 text-xs">
                 {/* DO */}
-                <div className="p-2.5 rounded-xl bg-[#051c24] border border-cyan-900/50">
+                <div className="p-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border-strong)]">
                   <div className="text-[11px] text-[var(--text-subtle)]">Oxy DO hiện tại</div>
                   <div className="font-bold text-teal-300 font-mono mt-0.5">
                     {data.inputSnapshot.currentDO != null ? `${data.inputSnapshot.currentDO} mg/L` : "--"}
@@ -259,15 +259,15 @@ export const DiseaseRiskAssessmentCard: React.FC<DiseaseRiskAssessmentCardProps>
                 </div>
 
                 {/* pH */}
-                <div className="p-2.5 rounded-xl bg-[#051c24] border border-cyan-900/50">
+                <div className="p-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border-strong)]">
                   <div className="text-[11px] text-[var(--text-subtle)]">Độ pH hiện tại</div>
-                  <div className="font-bold text-amber-300 font-mono mt-0.5">
+                  <div className="font-bold text-[var(--warning-on-subtle)] font-mono mt-0.5">
                     {data.inputSnapshot.currentPH != null ? data.inputSnapshot.currentPH : "--"}
                   </div>
                 </div>
 
                 {/* Temp Delta */}
-                <div className="p-2.5 rounded-xl bg-[#051c24] border border-cyan-900/50">
+                <div className="p-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border-strong)]">
                   <div className="text-[11px] text-[var(--text-subtle)]">Biến thiên nhiệt 24h</div>
                   <div className="font-bold text-orange-300 font-mono mt-0.5">
                     {data.inputSnapshot.temperatureDelta24h != null
@@ -277,15 +277,15 @@ export const DiseaseRiskAssessmentCard: React.FC<DiseaseRiskAssessmentCardProps>
                 </div>
 
                 {/* Salinity */}
-                <div className="p-2.5 rounded-xl bg-[#051c24] border border-cyan-900/50">
+                <div className="p-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border-strong)]">
                   <div className="text-[11px] text-[var(--text-subtle)]">Độ mặn</div>
-                  <div className="font-bold text-cyan-300 font-mono mt-0.5">
+                  <div className="font-bold text-[var(--brand-on-subtle)] font-mono mt-0.5">
                     {data.inputSnapshot.salinity != null ? `${data.inputSnapshot.salinity} ppt` : "--"}
                   </div>
                 </div>
 
                 {/* DOC */}
-                <div className="p-2.5 rounded-xl bg-[#051c24] border border-cyan-900/50">
+                <div className="p-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border-strong)]">
                   <div className="text-[11px] text-[var(--text-subtle)]">Ngày nuôi (DOC)</div>
                   <div className="font-bold text-purple-300 font-mono mt-0.5">
                     {data.inputSnapshot.daysOfCulture != null ? `${data.inputSnapshot.daysOfCulture} ngày` : "Chưa có vụ"}
@@ -293,7 +293,7 @@ export const DiseaseRiskAssessmentCard: React.FC<DiseaseRiskAssessmentCardProps>
                 </div>
 
                 {/* Density */}
-                <div className="p-2.5 rounded-xl bg-[#051c24] border border-cyan-900/50">
+                <div className="p-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border-strong)]">
                   <div className="text-[11px] text-[var(--text-subtle)]">Mật độ thả giống</div>
                   <div className="font-bold text-white font-mono mt-0.5">
                     {data.inputSnapshot.shrimpDensity != null ? `${data.inputSnapshot.shrimpDensity} con/m²` : "--"}

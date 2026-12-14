@@ -1,7 +1,7 @@
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 import { X, CheckCircle2, XCircle, AlertTriangle, Loader2 } from "lucide-react";
 import type { ShrimpBatch, ShrimpBatchStatus } from "../../../types/Crop";
-import { useModalZIndex } from "../../../utils/modalStack";
+import { useModalEscape, useModalZIndex } from "../../../utils/modalStack";
 
 interface CropStatusModalProps {
   isOpen: boolean;
@@ -20,6 +20,8 @@ export const CropStatusModal: React.FC<CropStatusModalProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const zIndex = useModalZIndex(isOpen, 100);
+  const titleId = useId();
+  useModalEscape(isOpen, onClose, submitting);
 
   if (!isOpen || !crop) return null;
 
@@ -38,10 +40,16 @@ export const CropStatusModal: React.FC<CropStatusModalProps> = ({
   };
 
   return (
-    <div style={{ zIndex }} className="fixed inset-x-0 bottom-0 top-14 sm:top-16 flex items-center justify-center p-4 bg-[#03161e]/85 backdrop-blur-md animate-fadeIn">
-      <div className="w-full max-w-md max-h-full overflow-y-auto rounded-3xl border border-[var(--panel-border-strong)] bg-[#07242e] shadow-2xl text-left flex flex-col">
+    <div
+      style={{ zIndex }}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      className="fixed inset-x-0 bottom-0 top-14 sm:top-16 flex items-center justify-center p-4 bg-[var(--bg-overlay)] backdrop-blur-md animate-fadeIn"
+    >
+      <div className="w-full max-w-md max-h-full overflow-y-auto rounded-2xl border border-[var(--panel-border-strong)] bg-[var(--surface)] shadow-2xl text-left flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[var(--divider)] px-6 py-4 bg-[#051c24]">
+        <div className="flex items-center justify-between border-b border-[var(--divider)] px-6 py-4 bg-[var(--surface)]">
           <h3 className="text-base font-bold text-[var(--text-heading)]">
             Đổi trạng thái vụ nuôi
           </h3>
@@ -57,7 +65,7 @@ export const CropStatusModal: React.FC<CropStatusModalProps> = ({
         {/* Body */}
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {errorMsg && (
-            <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
+            <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-[var(--danger-on-subtle)] text-xs flex items-center gap-2">
               <AlertTriangle size={15} className="shrink-0" />
               <span>{errorMsg}</span>
             </div>
@@ -75,8 +83,8 @@ export const CropStatusModal: React.FC<CropStatusModalProps> = ({
               onClick={() => setTargetStatus("HARVESTED")}
               className={`p-3.5 rounded-2xl border transition cursor-pointer flex items-center justify-between ${
                 targetStatus === "HARVESTED"
-                  ? "bg-amber-950/40 border-amber-500/60 text-white"
-                  : "bg-[#041a22] border-cyan-900/60 text-slate-300 hover:border-amber-500/30"
+                  ? "bg-[var(--warning-subtle)] border-amber-500/60 text-white"
+                  : "bg-[var(--surface-sunken)] border-[var(--border-strong)] text-[var(--text-body)] hover:border-amber-500/30"
               }`}
             >
               <div className="flex items-center gap-3">
@@ -84,7 +92,7 @@ export const CropStatusModal: React.FC<CropStatusModalProps> = ({
                   <CheckCircle2 size={18} />
                 </div>
                 <div>
-                  <div className="font-bold text-xs sm:text-sm text-amber-300">
+                  <div className="font-bold text-xs sm:text-sm text-[var(--warning-on-subtle)]">
                     Đã thu hoạch (HARVESTED)
                   </div>
                   <div className="text-[11px] text-[var(--text-muted)] mt-0.5">
@@ -99,8 +107,8 @@ export const CropStatusModal: React.FC<CropStatusModalProps> = ({
               onClick={() => setTargetStatus("FAILED")}
               className={`p-3.5 rounded-2xl border transition cursor-pointer flex items-center justify-between ${
                 targetStatus === "FAILED"
-                  ? "bg-rose-950/40 border-rose-500/60 text-white"
-                  : "bg-[#041a22] border-cyan-900/60 text-slate-300 hover:border-rose-500/30"
+                  ? "bg-[var(--danger-subtle)] border-rose-500/60 text-white"
+                  : "bg-[var(--surface-sunken)] border-[var(--border-strong)] text-[var(--text-body)] hover:border-rose-500/30"
               }`}
             >
               <div className="flex items-center gap-3">
@@ -108,7 +116,7 @@ export const CropStatusModal: React.FC<CropStatusModalProps> = ({
                   <XCircle size={18} />
                 </div>
                 <div>
-                  <div className="font-bold text-xs sm:text-sm text-rose-300">
+                  <div className="font-bold text-xs sm:text-sm text-[var(--danger-on-subtle)]">
                     Thất bại (FAILED)
                   </div>
                   <div className="text-[11px] text-[var(--text-muted)] mt-0.5">

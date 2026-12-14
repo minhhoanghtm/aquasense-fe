@@ -1,6 +1,6 @@
-import React from "react";
+import React, { useId } from "react";
 import { AlertTriangle, CheckCircle2, Trash2, X, Info } from "lucide-react";
-import { useModalZIndex } from "../utils/modalStack";
+import { useModalEscape, useModalZIndex } from "../utils/modalStack";
 
 export interface ConfirmModalProps {
   isOpen: boolean;
@@ -26,6 +26,8 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   loading = false,
 }) => {
   const zIndex = useModalZIndex(isOpen, 100);
+  const titleId = useId();
+  useModalEscape(isOpen, onClose, loading);
 
   if (!isOpen) return null;
 
@@ -33,28 +35,28 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
     switch (variant) {
       case "danger":
         return {
-          icon: <Trash2 className="w-6 h-6 text-rose-400" />,
-          iconBg: "bg-rose-500/15 border-rose-500/30",
-          btnColor: "bg-rose-600 hover:bg-rose-500 text-white shadow-rose-900/30",
+          icon: <Trash2 className="w-6 h-6 text-[var(--danger-on-subtle)]" />,
+          iconBg: "bg-[var(--danger-subtle)] border-[var(--danger-on-subtle)]/30",
+          btnColor: "bg-[var(--danger-bg)] hover:opacity-90 text-[var(--danger-fg)]",
         };
       case "success":
         return {
-          icon: <CheckCircle2 className="w-6 h-6 text-emerald-400" />,
-          iconBg: "bg-emerald-500/15 border-emerald-500/30",
-          btnColor: "bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-900/30",
+          icon: <CheckCircle2 className="w-6 h-6 text-[var(--success-on-subtle)]" />,
+          iconBg: "bg-[var(--success-subtle)] border-[var(--success-on-subtle)]/30",
+          btnColor: "bg-[var(--success-solid)] hover:opacity-90 text-[var(--success-fg)]",
         };
       case "info":
         return {
-          icon: <Info className="w-6 h-6 text-cyan-400" />,
-          iconBg: "bg-cyan-500/15 border-cyan-500/30",
-          btnColor: "bg-cyan-600 hover:bg-cyan-500 text-white shadow-cyan-900/30",
+          icon: <Info className="w-6 h-6 text-[var(--info-on-subtle)]" />,
+          iconBg: "bg-[var(--info-subtle)] border-[var(--info-on-subtle)]/30",
+          btnColor: "bg-[var(--info-bg)] hover:opacity-90 text-[var(--info-fg)]",
         };
       case "warning":
       default:
         return {
-          icon: <AlertTriangle className="w-6 h-6 text-amber-400" />,
-          iconBg: "bg-amber-500/15 border-amber-500/30",
-          btnColor: "bg-amber-600 hover:bg-amber-500 text-white shadow-amber-900/30",
+          icon: <AlertTriangle className="w-6 h-6 text-[var(--warning-on-subtle)]" />,
+          iconBg: "bg-[var(--warning-subtle)] border-[var(--warning-on-subtle)]/30",
+          btnColor: "bg-[var(--warning-solid)] hover:opacity-90 text-[var(--warning-fg)]",
         };
     }
   };
@@ -62,18 +64,25 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   const style = getVariantStyles();
 
   return (
-    <div style={{ zIndex }} className="fixed inset-x-0 bottom-0 top-14 sm:top-16 flex items-center justify-center p-4 bg-[#03161e]/85 animate-fadeIn">
-      <div className="w-full max-w-md max-h-full overflow-y-auto rounded-2xl border border-[var(--panel-border-strong)] bg-[var(--panel-bg-dark)] p-6 shadow-2xl text-left flex flex-col gap-4 relative backdrop-blur-xl">
+    <div
+      style={{ zIndex }}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      className="fixed inset-x-0 bottom-0 top-14 sm:top-16 flex items-center justify-center p-4 bg-[var(--bg-overlay)] animate-fadeIn"
+    >
+      <div className="w-full max-w-md max-h-[min(85dvh,48rem)] overflow-y-auto rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] p-6 shadow-2xl text-left flex flex-col gap-4 relative">
         {/* Header Icon + Close */}
         <div className="flex items-start justify-between">
-          <div className={`flex h-12 w-12 items-center justify-center rounded-2xl border ${style.iconBg} shadow-md`}>
+          <div className={`flex h-12 w-12 items-center justify-center rounded-xl border ${style.iconBg}`}>
             {style.icon}
           </div>
           <button
             type="button"
             onClick={onClose}
             disabled={loading}
-            className="p-1.5 -mr-1.5 rounded-lg text-[var(--text-muted)] hover:text-white hover:bg-white/10 transition cursor-pointer"
+            aria-label="Đóng"
+            className="p-2 -mr-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--panel-highlight)] transition cursor-pointer"
           >
             <X size={18} />
           </button>
@@ -81,10 +90,10 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
 
         {/* Content */}
         <div>
-          <h3 className="text-lg font-bold text-[var(--text-heading)] tracking-tight leading-snug">
+          <h3 id={titleId} className="text-lg font-bold text-[var(--text-heading)] tracking-tight leading-snug">
             {title}
           </h3>
-          <div className="text-xs sm:text-sm text-[var(--text-muted)] mt-1.5 leading-relaxed">
+          <div className="text-xs sm:text-sm text-[var(--text-body)] mt-1.5 leading-relaxed">
             {description}
           </div>
         </div>
@@ -95,7 +104,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             type="button"
             onClick={onClose}
             disabled={loading}
-            className="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-[var(--text-body)] hover:text-white hover:bg-[var(--panel-highlight)] transition cursor-pointer disabled:opacity-50"
+            className="px-4 py-2.5 min-h-[40px] rounded-lg text-xs sm:text-sm font-semibold text-[var(--text-body)] hover:text-[var(--text-heading)] hover:bg-[var(--panel-highlight)] transition cursor-pointer disabled:opacity-50"
           >
             {cancelText}
           </button>
@@ -103,7 +112,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             type="button"
             onClick={onConfirm}
             disabled={loading}
-            className={`px-5 py-2 rounded-xl text-xs sm:text-sm font-bold shadow-lg transition cursor-pointer disabled:opacity-60 flex items-center gap-2 ${style.btnColor}`}
+            className={`px-5 py-2.5 min-h-[40px] rounded-lg text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer disabled:opacity-60 flex items-center gap-2 ${style.btnColor}`}
           >
             {loading ? (
               <span>Đang xử lý...</span>

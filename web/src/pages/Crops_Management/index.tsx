@@ -145,34 +145,26 @@ export default function CropsManagementPage() {
 
   // Create or Update
   const handleFormSubmit = async (payload: CreateCropPayload | UpdateCropPayload) => {
-    try {
-      if (editingCrop) {
-        await updateCrop(editingCrop.batchId, payload as UpdateCropPayload);
-        showToast("Cập nhật thông tin vụ nuôi thành công!");
-      } else {
-        await createCrop(payload as CreateCropPayload);
-        showToast("Tạo vụ nuôi mới thành công!");
-      }
-      setIsFormOpen(false);
-      setEditingCrop(null);
-      await fetchCropsList();
-    } catch (err: any) {
-      throw err;
+    if (editingCrop) {
+      await updateCrop(editingCrop.batchId, payload as UpdateCropPayload);
+      showToast("Cập nhật thông tin vụ nuôi thành công!");
+    } else {
+      await createCrop(payload as CreateCropPayload);
+      showToast("Tạo vụ nuôi mới thành công!");
     }
+    setIsFormOpen(false);
+    setEditingCrop(null);
+    await fetchCropsList();
   };
 
   // Change Status
   const handleStatusChange = async (newStatus: ShrimpBatchStatus) => {
     if (!selectedCropForStatus) return;
-    try {
-      await updateCropStatus(selectedCropForStatus.batchId, newStatus);
-      showToast(`Đã chuyển trạng thái vụ nuôi sang ${newStatus}!`);
-      setIsStatusModalOpen(false);
-      setSelectedCropForStatus(null);
-      await fetchCropsList();
-    } catch (err: any) {
-      throw err;
-    }
+    await updateCropStatus(selectedCropForStatus.batchId, newStatus);
+    showToast(`Đã chuyển trạng thái vụ nuôi sang ${newStatus}!`);
+    setIsStatusModalOpen(false);
+    setSelectedCropForStatus(null);
+    await fetchCropsList();
   };
 
   // Delete
@@ -194,23 +186,23 @@ export default function CropsManagementPage() {
     switch (status) {
       case "ACTIVE":
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 border border-emerald-400/50 text-emerald-300">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 border border-emerald-400/50 text-[var(--success-on-subtle)]">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
             <span>Đang nuôi</span>
           </span>
         );
       case "HARVESTED":
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/15 border border-amber-400/50 text-amber-300">
-            <CheckCircle2 size={12} className="text-amber-300" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/15 border border-amber-400/50 text-[var(--warning-on-subtle)]">
+            <CheckCircle2 size={12} className="text-[var(--warning-on-subtle)]" />
             <span>Đã thu hoạch</span>
           </span>
         );
       case "FAILED":
       default:
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/15 border border-rose-400/50 text-rose-300">
-            <XCircle size={12} className="text-rose-300" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/15 border border-rose-400/50 text-[var(--danger-on-subtle)]">
+            <XCircle size={12} className="text-[var(--danger-on-subtle)]" />
             <span>Thất bại</span>
           </span>
         );
@@ -224,8 +216,8 @@ export default function CropsManagementPage() {
         <div
           className={`fixed top-6 right-6 z-[120] flex items-center gap-2.5 px-4 py-3 rounded-2xl border text-xs sm:text-sm font-semibold shadow-2xl backdrop-blur-xl animate-slideIn ${
             toastMessage.type === "success"
-              ? "bg-[#03161e]/95 text-emerald-300 border-emerald-500/40"
-              : "bg-[#03161e]/95 text-rose-300 border-rose-500/40"
+              ? "bg-[var(--surface)] text-[var(--success-on-subtle)] border-emerald-500/40"
+              : "bg-[var(--surface)] text-[var(--danger-on-subtle)] border-rose-500/40"
           }`}
         >
           {toastMessage.type === "success" ? <CheckCircle2 size={16} /> : <AlertTriangle size={16} />}
@@ -260,7 +252,7 @@ export default function CropsManagementPage() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* Total */}
         <div className="p-4 rounded-2xl border border-[var(--panel-border)] bg-[var(--panel-bg)] shadow-md flex items-center gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-300">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-cyan-500/15 border border-cyan-500/30 text-[var(--brand-on-subtle)]">
             <Sprout size={20} />
           </div>
           <div>
@@ -276,7 +268,7 @@ export default function CropsManagementPage() {
           </div>
           <div>
             <div className="text-xs text-[var(--text-muted)] font-medium">Vụ đang nuôi</div>
-            <div className="text-xl font-bold font-mono text-emerald-300 mt-0.5">{stats.active}</div>
+            <div className="text-xl font-bold font-mono text-[var(--success-on-subtle)] mt-0.5">{stats.active}</div>
           </div>
         </div>
 
@@ -287,7 +279,7 @@ export default function CropsManagementPage() {
           </div>
           <div>
             <div className="text-xs text-[var(--text-muted)] font-medium">Đã thu hoạch</div>
-            <div className="text-xl font-bold font-mono text-amber-300 mt-0.5">{stats.harvested}</div>
+            <div className="text-xl font-bold font-mono text-[var(--warning-on-subtle)] mt-0.5">{stats.harvested}</div>
           </div>
         </div>
 
@@ -298,7 +290,7 @@ export default function CropsManagementPage() {
           </div>
           <div>
             <div className="text-xs text-[var(--text-muted)] font-medium">Vụ thất bại</div>
-            <div className="text-xl font-bold font-mono text-rose-300 mt-0.5">{stats.failed}</div>
+            <div className="text-xl font-bold font-mono text-[var(--danger-on-subtle)] mt-0.5">{stats.failed}</div>
           </div>
         </div>
       </div>
@@ -321,7 +313,7 @@ export default function CropsManagementPage() {
           </div>
 
           {/* Status buttons */}
-          <div className="flex items-center rounded-xl border border-cyan-900/60 bg-[#041a22] p-0.5 text-xs">
+          <div className="flex items-center rounded-xl border border-[var(--border-strong)] bg-[var(--surface-sunken)] p-0.5 text-xs">
             {(
               [
                 { label: "Tất cả", value: "ALL" },
@@ -353,7 +345,7 @@ export default function CropsManagementPage() {
           type="button"
           onClick={() => fetchCropsList()}
           disabled={loading}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 text-xs font-semibold transition cursor-pointer disabled:opacity-50"
+          className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 text-[var(--brand-on-subtle)] border border-cyan-500/30 text-xs font-semibold transition cursor-pointer disabled:opacity-50"
         >
           <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
           <span>Làm mới</span>
@@ -411,7 +403,7 @@ export default function CropsManagementPage() {
                       </td>
 
                       {/* Loài tôm */}
-                      <td className="py-4 px-4 text-slate-200">
+                      <td className="py-4 px-4 text-[var(--text-heading)]">
                         <div className="font-semibold text-xs sm:text-sm text-teal-300">
                           {crop.shrimpSpecies}
                         </div>
@@ -430,7 +422,7 @@ export default function CropsManagementPage() {
                             crop.status === "ACTIVE"
                               ? "text-emerald-400"
                               : crop.status === "HARVESTED"
-                                ? "text-amber-300/90"
+                                ? "text-[var(--warning-on-subtle)]/90"
                                 : "text-rose-400"
                           }`}
                         >
@@ -439,7 +431,7 @@ export default function CropsManagementPage() {
                       </td>
 
                       {/* Dự kiến thu hoạch */}
-                      <td className="py-4 px-4 font-mono text-xs text-slate-300 whitespace-nowrap">
+                      <td className="py-4 px-4 font-mono text-xs text-[var(--text-body)] whitespace-nowrap">
                         {crop.expectedHarvestDate ? formatVietnamDate(crop.expectedHarvestDate) : "--"}
                       </td>
 
@@ -458,7 +450,7 @@ export default function CropsManagementPage() {
                               setSelectedCropForDetail(crop);
                               setIsDetailOpen(true);
                             }}
-                            className="inline-flex h-8 items-center gap-1.5 px-2.5 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 text-xs font-semibold transition cursor-pointer"
+                            className="inline-flex h-8 items-center gap-1.5 px-2.5 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 text-[var(--brand-on-subtle)] border border-cyan-500/30 text-xs font-semibold transition cursor-pointer"
                             title="Xem chi tiết & nhật ký thu hoạch"
                             aria-label="Xem chi tiết vụ nuôi"
                           >
@@ -474,7 +466,7 @@ export default function CropsManagementPage() {
                                 setSelectedCropForStatus(crop);
                                 setIsStatusModalOpen(true);
                               }}
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 transition cursor-pointer"
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-[var(--success-on-subtle)] hover:bg-emerald-500/20 transition cursor-pointer"
                               title="Thu hoạch / Đổi trạng thái vụ nuôi"
                               aria-label="Đổi trạng thái vụ nuôi"
                             >
@@ -509,7 +501,7 @@ export default function CropsManagementPage() {
                                   loading: false,
                                 });
                               }}
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 transition cursor-pointer"
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-500/30 bg-rose-500/10 text-[var(--danger-on-subtle)] hover:bg-rose-500/20 transition cursor-pointer"
                               title="Xóa vụ nuôi"
                               aria-label="Xóa vụ nuôi"
                             >
@@ -588,7 +580,7 @@ export default function CropsManagementPage() {
           <div>
             Bạn có chắc chắn muốn xóa vụ nuôi{" "}
             <strong className="text-white">{deleteConfirm.crop?.shrimpSpecies}</strong> không?
-            <p className="mt-2 text-rose-300 text-xs">
+            <p className="mt-2 text-[var(--danger-on-subtle)] text-xs">
               Lưu ý: Nếu vụ nuôi đã có các đợt thu hoạch được ghi nhận, máy chủ sẽ từ chối xóa để đảm bảo toàn vẹn dữ liệu.
             </p>
           </div>

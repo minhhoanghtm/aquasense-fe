@@ -189,14 +189,14 @@ export default function Alerts() {
             />
 
             {/* Banner liên kết tới Lịch sử thông báo cá nhân */}
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-cyan-800/40 bg-[#07242e]/60 px-4 py-3 text-xs sm:text-sm">
-                <div className="flex items-center gap-2.5 text-slate-300">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-3 text-xs sm:text-sm">
+                <div className="flex items-center gap-2.5 text-[var(--text-body)]">
                     <span className="flex h-2 w-2 rounded-full bg-cyan-400 animate-pulse" />
                     <span>Trang này hiển thị <strong>cảnh báo hệ thống các chỉ số nước</strong>. Để xem <strong>lịch sử gửi thông báo qua SMS, Email, FCM Push</strong> của bạn:</span>
                 </div>
                 <Link
                     to="/notifications"
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-500/50 bg-cyan-500/10 hover:bg-cyan-500/20 px-3 py-1.5 text-xs font-semibold text-cyan-300 transition-colors shadow-sm shrink-0"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-500/50 bg-cyan-500/10 hover:bg-cyan-500/20 px-3 py-1.5 text-xs font-semibold text-[var(--brand-on-subtle)] transition-colors shadow-sm shrink-0"
                 >
                     <Send size={14} />
                     <span>Lịch sử gửi SMS / Email / Push &rarr;</span>
@@ -211,7 +211,7 @@ export default function Alerts() {
             )}
 
             {isFarmer && !loading && ponds.length === 0 && (
-                <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-200 flex items-center gap-3">
+                <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-[var(--warning-on-subtle)] flex items-center gap-3">
                     <Info size={18} className="text-amber-400 shrink-0" />
                     <span>
                         Tài khoản Nông dân của bạn hiện chưa được phân công quản lý vuông nuôi nào. Vui lòng liên hệ Quản lý để được phân công phụ trách vuông nuôi.
@@ -228,7 +228,7 @@ export default function Alerts() {
 
             {loading && <div className="text-sm text-[var(--text-muted)]">Đang tải cảnh báo...</div>}
             {error && (
-                <div className="rounded-xl border border-rose-500/40 bg-rose-950/40 p-3 text-sm text-rose-200">
+                <div className="rounded-xl border border-rose-500/40 bg-[var(--danger-subtle)] p-3 text-sm text-[var(--danger-on-subtle)]">
                     Không thể tải cảnh báo: {error}
                 </div>
             )}
@@ -256,8 +256,8 @@ export default function Alerts() {
 
             {/* Modal Giải quyết cảnh báo */}
             {selectedAlertForResolve && (
-                <div className="fixed inset-x-0 bottom-0 top-14 sm:top-16 z-50 flex items-center justify-center p-4 bg-[#03161e]/85 animate-fadeIn">
-                    <div className="w-full max-w-md max-h-full overflow-y-auto rounded-2xl border border-[var(--panel-border-strong)] bg-[#07242e] p-6 shadow-2xl text-left">
+                <div className="fixed inset-x-0 bottom-0 top-14 sm:top-16 z-50 flex items-center justify-center p-4 bg-[var(--bg-overlay)] animate-fadeIn">
+                    <div className="w-full max-w-md max-h-full overflow-y-auto rounded-2xl border border-[var(--panel-border-strong)] bg-[var(--surface)] p-6 shadow-2xl text-left">
                         <div className="flex items-center justify-between pb-3 border-b border-[var(--divider)]">
                             <h3 className="text-base font-bold text-[var(--text-heading)]">Xác nhận xử lý cảnh báo</h3>
                             <button
@@ -294,7 +294,7 @@ export default function Alerts() {
                                     onChange={(e) => setResolutionNote(e.target.value)}
                                     placeholder="VD: Đã bật quạt nước tăng DO và bón vôi ổn định pH..."
                                     rows={3}
-                                    className="w-full mt-1 px-3 py-2 text-xs rounded-xl bg-[#03161e] border border-[var(--panel-border)] text-white focus:outline-none focus:border-teal-400"
+                                    className="w-full mt-1 px-3 py-2 text-xs rounded-xl bg-[var(--surface-sunken)] border border-[var(--panel-border)] text-white focus:outline-none focus:border-teal-400"
                                 />
                             </div>
 
@@ -302,7 +302,7 @@ export default function Alerts() {
                                 <button
                                     type="button"
                                     onClick={() => setSelectedAlertForResolve(null)}
-                                    className="px-3.5 py-2 text-xs rounded-xl border border-[var(--panel-border)] text-[var(--text-muted)] hover:bg-[#03161e] cursor-pointer"
+                                    className="px-3.5 py-2 text-xs rounded-xl border border-[var(--panel-border)] text-[var(--text-muted)] hover:bg-[var(--surface-sunken)] cursor-pointer"
                                 >
                                     Hủy
                                 </button>

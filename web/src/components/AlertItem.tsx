@@ -25,11 +25,11 @@ const levelBadgeStyles: Record<AlertLevel, { dot: string; badge: string }> = {
   },
   WARNING: {
     dot: "bg-amber-400",
-    badge: "bg-amber-950/50 text-amber-300 border-amber-500/30",
+    badge: "bg-[var(--warning-subtle)] text-[var(--warning-on-subtle)] border-amber-500/30",
   },
   DANGER: {
     dot: "bg-rose-500",
-    badge: "bg-rose-950/50 text-rose-300 border-rose-500/30",
+    badge: "bg-[var(--danger-subtle)] text-[var(--danger-on-subtle)] border-rose-500/30",
   },
 };
 
@@ -49,7 +49,7 @@ const getStatusConfig = (status?: string) => {
       return {
         label: status || "Đang theo dõi",
         dot: "bg-amber-400",
-        badge: "bg-amber-950/60 text-amber-300 border-amber-500/30",
+        badge: "bg-[var(--warning-subtle)] text-[var(--warning-on-subtle)] border-amber-500/30",
       };
     case "UNRESOLVED":
     case "CHƯA XỬ LÝ":
@@ -57,7 +57,7 @@ const getStatusConfig = (status?: string) => {
       return {
         label: status || "Chưa xử lý",
         dot: "bg-rose-500",
-        badge: "bg-rose-950/60 text-rose-400 border-rose-500/30",
+        badge: "bg-[var(--danger-subtle)] text-rose-400 border-rose-500/30",
       };
   }
 };

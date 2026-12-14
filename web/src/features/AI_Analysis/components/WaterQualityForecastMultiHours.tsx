@@ -110,7 +110,7 @@ export const WaterQualityForecastMultiHours: React.FC<WaterQualityForecastMultiH
         {/* Controls: Horizon, Step, Refresh */}
         <div className="flex items-center gap-2 flex-wrap">
           {/* Horizon toggle */}
-          <div className="flex items-center rounded-xl border border-cyan-900/60 bg-[#041a22] p-0.5 text-xs">
+          <div className="flex items-center rounded-xl border border-[var(--border-strong)] bg-[var(--surface-sunken)] p-0.5 text-xs">
             <button
               type="button"
               onClick={() => setHorizonHours(12)}
@@ -136,7 +136,7 @@ export const WaterQualityForecastMultiHours: React.FC<WaterQualityForecastMultiH
           </div>
 
           {/* Step toggle */}
-          <div className="flex items-center rounded-xl border border-cyan-900/60 bg-[#041a22] p-0.5 text-xs">
+          <div className="flex items-center rounded-xl border border-[var(--border-strong)] bg-[var(--surface-sunken)] p-0.5 text-xs">
             <button
               type="button"
               onClick={() => setStepHours(1)}
@@ -166,7 +166,7 @@ export const WaterQualityForecastMultiHours: React.FC<WaterQualityForecastMultiH
             type="button"
             onClick={() => fetchForecast(true)}
             disabled={loading}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-cyan-800 bg-[#051c24] text-cyan-300 text-xs font-semibold hover:bg-cyan-900/40 transition cursor-pointer disabled:opacity-50"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--brand-on-subtle)] text-xs font-semibold hover:bg-cyan-900/40 transition cursor-pointer disabled:opacity-50"
             title="Tính toán lại dự báo mới"
           >
             <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
@@ -177,7 +177,7 @@ export const WaterQualityForecastMultiHours: React.FC<WaterQualityForecastMultiH
 
       {/* Fallback warning if heuristic */}
       {data?.isFallback && (
-        <div className="p-3 rounded-xl border border-amber-500/30 bg-amber-950/20 text-amber-200 text-xs flex items-center gap-2">
+        <div className="p-3 rounded-xl border border-amber-500/30 bg-[var(--warning-subtle)] text-[var(--warning-on-subtle)] text-xs flex items-center gap-2">
           <AlertTriangle size={15} className="shrink-0 text-amber-400" />
           <span>
             Dự báo đang sử dụng quy tắc Heuristic dự phòng do dịch vụ AI microservice tạm gián đoạn hoặc dữ liệu cảm biến đang được bù đắp.
@@ -204,7 +204,7 @@ export const WaterQualityForecastMultiHours: React.FC<WaterQualityForecastMultiH
           {data.summary && (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {/* Peak Risk Score */}
-              <div className="p-3.5 rounded-2xl bg-[#041a22] border border-cyan-900/70">
+              <div className="p-3.5 rounded-2xl bg-[var(--surface-sunken)] border border-[var(--border-strong)]">
                 <div className="text-[11px] text-[var(--text-muted)] flex items-center gap-1.5">
                   <ShieldAlert size={13} className="text-rose-400" />
                   <span>Điểm rủi ro đỉnh ({data.summary.peakRiskOffsetHours}h tới)</span>
@@ -220,7 +220,7 @@ export const WaterQualityForecastMultiHours: React.FC<WaterQualityForecastMultiH
               </div>
 
               {/* DO Forecast summary */}
-              <div className="p-3.5 rounded-2xl bg-[#041a22] border border-cyan-900/70">
+              <div className="p-3.5 rounded-2xl bg-[var(--surface-sunken)] border border-[var(--border-strong)]">
                 <div className="text-[11px] text-[var(--text-muted)] flex items-center gap-1.5">
                   <Droplets size={13} className="text-teal-400" />
                   <span>Dự báo Oxy hòa tan (DO)</span>
@@ -234,13 +234,13 @@ export const WaterQualityForecastMultiHours: React.FC<WaterQualityForecastMultiH
               </div>
 
               {/* pH Forecast summary */}
-              <div className="p-3.5 rounded-2xl bg-[#041a22] border border-cyan-900/70">
+              <div className="p-3.5 rounded-2xl bg-[var(--surface-sunken)] border border-[var(--border-strong)]">
                 <div className="text-[11px] text-[var(--text-muted)] flex items-center gap-1.5">
                   <Sliders size={13} className="text-amber-400" />
                   <span>Dự báo độ pH</span>
                 </div>
                 <div className="mt-1 flex items-baseline gap-2 text-xs">
-                  <span className="font-bold text-amber-300 font-mono text-base">
+                  <span className="font-bold text-[var(--warning-on-subtle)] font-mono text-base">
                     {Number(data.summary.minPH).toFixed(2)} - {Number(data.summary.maxPH).toFixed(2)}
                   </span>
                   <span className="text-[var(--text-muted)]">dải an toàn</span>
@@ -248,7 +248,7 @@ export const WaterQualityForecastMultiHours: React.FC<WaterQualityForecastMultiH
               </div>
 
               {/* Temp Forecast summary */}
-              <div className="p-3.5 rounded-2xl bg-[#041a22] border border-cyan-900/70">
+              <div className="p-3.5 rounded-2xl bg-[var(--surface-sunken)] border border-[var(--border-strong)]">
                 <div className="text-[11px] text-[var(--text-muted)] flex items-center gap-1.5">
                   <Thermometer size={13} className="text-orange-400" />
                   <span>Dự báo nhiệt độ</span>
@@ -293,8 +293,8 @@ export const WaterQualityForecastMultiHours: React.FC<WaterQualityForecastMultiH
               onClick={() => setActiveMetric("ph")}
               className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center gap-1 ${
                 activeMetric === "ph"
-                  ? "bg-amber-500/20 text-amber-300 border border-amber-500/40"
-                  : "text-amber-400 hover:text-amber-300"
+                  ? "bg-amber-500/20 text-[var(--warning-on-subtle)] border border-amber-500/40"
+                  : "text-amber-400 hover:text-[var(--warning-on-subtle)]"
               }`}
             >
               <span className="h-2 w-2 rounded-full bg-amber-400" /> pH
@@ -330,15 +330,15 @@ export const WaterQualityForecastMultiHours: React.FC<WaterQualityForecastMultiH
                     if (!active || !payload || !payload.length) return null;
                     const p = payload[0]?.payload;
                     return (
-                      <div className="rounded-xl border border-cyan-800 bg-[#03161e]/95 p-3 shadow-xl text-xs text-left">
-                        <div className="font-semibold text-white border-b border-cyan-900/60 pb-1 mb-1.5 flex items-center justify-between gap-4">
+                      <div className="rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] p-3 shadow-xl text-xs text-left">
+                        <div className="font-semibold text-white border-b border-[var(--border-strong)] pb-1 mb-1.5 flex items-center justify-between gap-4">
                           <span>{label}</span>
                           <span
                             className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
                               p.riskScore > 60
-                                ? "bg-rose-950 text-rose-300"
+                                ? "bg-[var(--danger-subtle)] text-[var(--danger-on-subtle)]"
                                 : p.riskScore > 30
-                                ? "bg-amber-950 text-amber-300"
+                                ? "bg-[var(--warning-subtle)] text-[var(--warning-on-subtle)]"
                                 : "bg-teal-950 text-teal-300"
                             }`}
                           >
@@ -353,7 +353,7 @@ export const WaterQualityForecastMultiHours: React.FC<WaterQualityForecastMultiH
                             </div>
                           )}
                           {p.ph != null && (
-                            <div className="flex items-center justify-between gap-4 text-amber-300">
+                            <div className="flex items-center justify-between gap-4 text-[var(--warning-on-subtle)]">
                               <span>Độ pH:</span>
                               <strong className="font-mono">{p.ph}</strong>
                             </div>
@@ -413,7 +413,7 @@ export const WaterQualityForecastMultiHours: React.FC<WaterQualityForecastMultiH
                 <span>Yếu tố rủi ro chính</span>
               </h5>
               {data.factors && data.factors.length > 0 ? (
-                <ul className="space-y-1.5 text-xs text-slate-300">
+                <ul className="space-y-1.5 text-xs text-[var(--text-body)]">
                   {data.factors.map((f, idx) => (
                     <li key={idx} className="flex items-start gap-2">
                       <ChevronRight size={14} className="text-teal-400 shrink-0 mt-0.5" />
@@ -435,7 +435,7 @@ export const WaterQualityForecastMultiHours: React.FC<WaterQualityForecastMultiH
                 <span>Khuyến nghị can thiệp thông minh</span>
               </h5>
               {data.recommendations && data.recommendations.length > 0 ? (
-                <ul className="space-y-1.5 text-xs text-slate-300">
+                <ul className="space-y-1.5 text-xs text-[var(--text-body)]">
                   {data.recommendations.map((r, idx) => (
                     <li key={idx} className="flex items-start gap-2">
                       <CheckCircle2 size={14} className="text-emerald-400 shrink-0 mt-0.5" />

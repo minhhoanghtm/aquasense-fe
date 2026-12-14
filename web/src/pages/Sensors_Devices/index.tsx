@@ -13,6 +13,7 @@ import DevicePagination from "../../features/Sensors_Devices/DevicePagination";
 import DeviceDetailDrawer from "../../features/Sensors_Devices/DeviceDetailDrawer";
 import DeviceFormModal from "../../features/Sensors_Devices/DeviceFormModal";
 import ReportFaultModal from "../../features/Sensors_Devices/ReportFaultModal";
+import { ConfirmModal } from "../../components/ConfirmModal";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { usePonds } from "../../hooks/usePonds";
 import { usePond } from "../../hooks/usePond";
@@ -378,6 +379,11 @@ export default function Devices() {
 
   const [isFaultModalOpen, setIsFaultModalOpen] = useState(false);
   const [faultDevice, setFaultDevice] = useState<DeviceType | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState<{
+    isOpen: boolean;
+    device: DeviceType | null;
+    loading: boolean;
+  }>({ isOpen: false, device: null, loading: false });
 
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [selectedDevice, setSelectedDevice] = useState<DeviceType | null>(null);
@@ -413,31 +419,35 @@ export default function Devices() {
     refetch();
   };
 
-  const handleDeleteDevice = async (dev: DeviceType) => {
+  const handleDeleteDevice = (dev: DeviceType) => {
     const devId = dev.deviceId || dev.id;
     if (!devId) {
       showToast("Thiết bị không có ID hợp lệ.", "error");
       return;
     }
-    if (
-      window.confirm(
-        `Bạn có chắc chắn muốn xóa thiết bị "${dev.name || dev.deviceName}"?`
-      )
-    ) {
-      try {
-        await deleteDevice(devId);
-        showToast(
-          `Đã xóa thiết bị "${dev.name || dev.deviceName}" thành công!`,
-          "success"
-        );
-        invalidateDevicesCache();
-        refetch();
-        if (selectedDevice?.deviceId === devId) {
-          setIsDrawerOpen(false);
-        }
-      } catch (err: any) {
-        showToast(err.message || "Không thể xóa thiết bị", "error");
+    setDeleteConfirm({ isOpen: true, device: dev, loading: false });
+  };
+
+  const handleConfirmDeleteDevice = async () => {
+    const dev = deleteConfirm.device;
+    const devId = dev?.deviceId || dev?.id;
+    if (!dev || !devId) return;
+    setDeleteConfirm((prev) => ({ ...prev, loading: true }));
+    try {
+      await deleteDevice(devId);
+      showToast(
+        `Đã xóa thiết bị "${dev.name || dev.deviceName}" thành công!`,
+        "success"
+      );
+      setDeleteConfirm({ isOpen: false, device: null, loading: false });
+      invalidateDevicesCache();
+      refetch();
+      if (selectedDevice?.deviceId === devId) {
+        setIsDrawerOpen(false);
       }
+    } catch (err: any) {
+      showToast(err.message || "Không thể xóa thiết bị", "error");
+      setDeleteConfirm((prev) => ({ ...prev, loading: false }));
     }
   };
 
@@ -496,10 +506,10 @@ export default function Devices() {
         <div
           className={`fixed top-20 right-6 z-50 flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-2xl border text-xs sm:text-sm font-semibold animate-slideDown backdrop-blur-md ${
             toastMessage.type === "success"
-              ? "bg-emerald-950/90 text-emerald-200 border-emerald-500/50 shadow-emerald-950/50"
+              ? "bg-[var(--success-subtle)] text-[var(--success-on-subtle)] border-emerald-500/50 shadow-emerald-950/50"
               : toastMessage.type === "error"
-              ? "bg-rose-950/90 text-rose-200 border-rose-500/50 shadow-rose-950/50"
-              : "bg-cyan-950/90 text-cyan-200 border-cyan-500/50 shadow-cyan-950/50"
+              ? "bg-[var(--danger-subtle)] text-[var(--danger-on-subtle)] border-rose-500/50 shadow-rose-950/50"
+              : "bg-[var(--brand-subtle)] text-[var(--brand-on-subtle)] border-cyan-500/50 shadow-cyan-950/50"
           }`}
         >
           {toastMessage.type === "success" ? (
@@ -527,7 +537,7 @@ export default function Devices() {
             type="button"
             onClick={() => refetch()}
             disabled={devicesLoading}
-            className="flex items-center gap-2 px-3.5 py-2.5 rounded-2xl border border-[var(--panel-border)] bg-[#041a22] text-xs font-semibold text-slate-300 hover:text-white hover:border-cyan-500/40 hover:bg-[#07242f] transition cursor-pointer shadow-md disabled:opacity-50"
+            className="flex items-center gap-2 px-3.5 py-2.5 rounded-2xl border border-[var(--panel-border)] bg-[var(--surface-sunken)] text-xs font-semibold text-[var(--text-body)] hover:text-white hover:border-cyan-500/40 hover:bg-[var(--surface)] transition cursor-pointer shadow-md disabled:opacity-50"
             title="Làm mới dữ liệu thiết bị"
           >
             <RefreshCw
@@ -553,7 +563,7 @@ export default function Devices() {
 
       {/* Thông báo cho Nông dân khi chưa được phân công ao nào */}
       {isFarmer && !pondsLoading && ponds.length === 0 && (
-        <div className="flex items-center gap-3 p-4 rounded-3xl bg-cyan-950/40 border border-cyan-800/60 text-cyan-200 shadow-md">
+        <div className="flex items-center gap-3 p-4 rounded-3xl bg-[var(--brand-subtle)] border border-[var(--border-strong)] text-[var(--brand-on-subtle)] shadow-md">
           <Info className="w-5 h-5 text-cyan-400 shrink-0" />
           <p className="text-xs sm:text-sm">
             Tài khoản Nông dân của bạn hiện chưa được phân công quản lý vuông nuôi nào. Vui lòng liên hệ Quản lý trang trại để được phân công phụ trách vuông nuôi.
@@ -563,7 +573,7 @@ export default function Devices() {
 
       {/* Error Notice if API fails */}
       {devicesError && (
-        <div className="flex items-center justify-between p-4 rounded-3xl bg-rose-950/40 border border-rose-500/40 text-rose-200 text-xs sm:text-sm shadow-md">
+        <div className="flex items-center justify-between p-4 rounded-3xl bg-[var(--danger-subtle)] border border-rose-500/40 text-[var(--danger-on-subtle)] text-xs sm:text-sm shadow-md">
           <div className="flex items-center gap-2.5">
             <AlertCircle className="w-5 h-5 text-rose-400 shrink-0" />
             <span>{devicesError}</span>
@@ -679,6 +689,17 @@ export default function Devices() {
         }}
         device={faultDevice}
         onSubmit={handleSubmitReportFault}
+      />
+
+      <ConfirmModal
+        isOpen={deleteConfirm.isOpen}
+        onClose={() => setDeleteConfirm({ isOpen: false, device: null, loading: false })}
+        onConfirm={handleConfirmDeleteDevice}
+        title="Xác nhận xóa thiết bị"
+        description={`Bạn có chắc chắn muốn xóa thiết bị "${deleteConfirm.device?.name || deleteConfirm.device?.deviceName || ""}"? Hành động này không thể hoàn tác.`}
+        confirmText="Xóa thiết bị"
+        variant="danger"
+        loading={deleteConfirm.loading}
       />
     </div>
   );

@@ -1,4 +1,5 @@
 import MetricCard from "../../../components/MetricCard";
+import { findThresholdForMetric } from "../../../utils/metricStatus";
 
 interface WaterQualityGridProps {
   waterQuality: any;
@@ -25,7 +26,7 @@ const PARAM_DISPLAY_TITLES: Record<string, string> = {
 const WaterQualityGrid = ({ waterQuality, loading = false, error }: WaterQualityGridProps) => {
   if (error) {
     return (
-      <div role="alert" className="w-full my-2 p-5 rounded-2xl border border-rose-500/30 bg-rose-950/40 text-center text-xs text-[var(--critical)]">
+      <div role="alert" className="w-full my-2 p-5 rounded-2xl border border-rose-500/30 bg-[var(--danger-subtle)] text-center text-xs text-[var(--critical)]">
         Không thể tải dữ liệu cảm biến: {error}
       </div>
     );
@@ -56,13 +57,7 @@ const WaterQualityGrid = ({ waterQuality, loading = false, error }: WaterQuality
 
   const currentMetrics = metrics.map((metric: any) => {
     const canonicalName = PARAM_NAME_MAP[metric.name] || metric.name;
-    const foundThreshold = thresholds.find(
-      (item: any) =>
-        item.parameterId === metric.name ||
-        item.metricName === metric.name ||
-        item.parameterId === canonicalName ||
-        item.metricName === canonicalName
-    );
+    const foundThreshold = findThresholdForMetric(thresholds, metric.name);
 
     const threshold = foundThreshold
       ? {

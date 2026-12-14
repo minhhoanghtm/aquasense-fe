@@ -367,7 +367,7 @@ export default function StaffManagement() {
         <span>
           Bạn có chắc chắn muốn thay đổi trạng thái hoạt động của nhân viên{" "}
           <strong className="text-white">{staff.fullName}</strong> sang "
-          <strong className="text-cyan-300">{statusLabel}</strong>"? Dữ liệu trạng thái sẽ được cập nhật trực tiếp vào cơ sở dữ liệu.
+          <strong className="text-[var(--brand-on-subtle)]">{statusLabel}</strong>"? Dữ liệu trạng thái sẽ được cập nhật trực tiếp vào cơ sở dữ liệu.
         </span>
       ),
       confirmText: "Xác nhận thay đổi",
@@ -473,10 +473,10 @@ export default function StaffManagement() {
       {toastMessage && (
         <div
           className={`fixed top-20 right-6 z-[9999] flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-2xl border text-xs sm:text-sm font-semibold animate-slideDown backdrop-blur-md ${toastMessage.type === "success"
-              ? "bg-emerald-950/90 text-emerald-200 border-emerald-500/50"
+              ? "bg-[var(--success-subtle)] text-[var(--success-on-subtle)] border-emerald-500/50"
               : toastMessage.type === "error"
-                ? "bg-rose-950/90 text-rose-200 border-rose-500/50"
-                : "bg-cyan-950/90 text-cyan-200 border-cyan-500/50"
+                ? "bg-[var(--danger-subtle)] text-[var(--danger-on-subtle)] border-rose-500/50"
+                : "bg-[var(--brand-subtle)] text-[var(--brand-on-subtle)] border-cyan-500/50"
             }`}
         >
           {toastMessage.type === "success" ? (

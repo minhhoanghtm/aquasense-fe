@@ -21,6 +21,19 @@ const normalizeStatus = (status?: string | null): DeviceStatus => {
   }
 };
 
+export const getLatestDeviceConnectionTime = (devices: Devices[]): number => {
+  let latest = 0;
+  for (const device of devices) {
+    const candidate = device.lastActiveAt || device.updatedAt || device.createdAt;
+    if (!candidate) continue;
+    const ts = new Date(candidate).getTime();
+    if (Number.isFinite(ts) && ts > latest) {
+      latest = ts;
+    }
+  }
+  return latest;
+};
+
 /**
  * Produces one pond-level status from the statuses confirmed by the backend.
  * A pond remains usable if at least one of its devices is ONLINE. If none is

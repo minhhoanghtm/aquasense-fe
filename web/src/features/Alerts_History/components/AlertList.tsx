@@ -295,7 +295,7 @@ const AlertList: React.FC<AlertListProps> = ({
     setCurrentPage(1);
   };
 
-  const handleExportExcel = () => {
+  const handleExportExcel = async () => {
     const selectedPondObj = ponds.find(
       (p) => p.id === selectedPond || p.name === selectedPond
     );
@@ -317,7 +317,7 @@ const AlertList: React.FC<AlertListProps> = ({
     const tabLabel =
       FILTER_TABS.find((t) => t.id === activeFilter)?.label || "Tất cả";
 
-    exportAlertsToExcel(filteredAlerts, {
+    await exportAlertsToExcel(filteredAlerts, {
       pondName: pondDisplay,
       datePreset: dateText,
       startDate: startDate || undefined,
@@ -433,7 +433,7 @@ const AlertList: React.FC<AlertListProps> = ({
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="px-2.5 py-1 text-xs rounded-lg bg-[#03161e] border border-[var(--panel-border)] text-white focus:outline-none focus:border-teal-400"
+              className="px-2.5 py-1 text-xs rounded-lg bg-[var(--surface-sunken)] border border-[var(--panel-border)] text-white focus:outline-none focus:border-teal-400"
             />
           </div>
           <div className="flex items-center gap-2">
@@ -442,7 +442,7 @@ const AlertList: React.FC<AlertListProps> = ({
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="px-2.5 py-1 text-xs rounded-lg bg-[#03161e] border border-[var(--panel-border)] text-white focus:outline-none focus:border-teal-400"
+              className="px-2.5 py-1 text-xs rounded-lg bg-[var(--surface-sunken)] border border-[var(--panel-border)] text-white focus:outline-none focus:border-teal-400"
             />
           </div>
           {(startDate || endDate) && (
@@ -473,7 +473,7 @@ const AlertList: React.FC<AlertListProps> = ({
                 onClick={() => setActiveFilter(tab.id)}
                 className={`px-3 py-1 rounded-full text-xs font-medium transition-all duration-200 cursor-pointer flex items-center gap-1.5 ${
                   isActive
-                    ? "bg-cyan-950/80 text-cyan-300 border border-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.2)]"
+                    ? "bg-[var(--brand-subtle)] text-[var(--brand-on-subtle)] border border-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.2)]"
                     : "bg-[var(--panel-bg-dark)] text-[var(--text-muted)] border border-[var(--panel-border)] hover:border-[var(--panel-border-strong)] hover:text-[var(--text-primary)]"
                 }`}
               >
@@ -481,7 +481,7 @@ const AlertList: React.FC<AlertListProps> = ({
                 <span
                   className={`text-[10px] px-1.5 py-0.2 rounded-full ${
                     isActive
-                      ? "bg-cyan-400/20 text-cyan-200"
+                      ? "bg-cyan-400/20 text-[var(--brand-on-subtle)]"
                       : "bg-white/10 text-[var(--text-muted)]"
                   }`}
                 >

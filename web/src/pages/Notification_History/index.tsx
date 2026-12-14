@@ -83,14 +83,14 @@ export default function NotificationHistoryPage() {
     switch (ch) {
       case "SMS":
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold bg-amber-500/15 border border-amber-500/30 text-amber-300">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold bg-amber-500/15 border border-amber-500/30 text-[var(--warning-on-subtle)]">
             <MessageSquare size={13} />
             <span>Tin nhắn SMS</span>
           </span>
         );
       case "EMAIL":
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold bg-cyan-500/15 border border-cyan-500/30 text-cyan-300">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold bg-cyan-500/15 border border-cyan-500/30 text-[var(--brand-on-subtle)]">
             <Mail size={13} />
             <span>Thư điện tử (Email)</span>
           </span>
@@ -111,14 +111,14 @@ export default function NotificationHistoryPage() {
       case "PROVIDER_ACCEPTED":
       case "SENT":
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-950/80 border border-emerald-500/40 text-emerald-300">
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-[var(--success-subtle)] border border-emerald-500/40 text-[var(--success-on-subtle)]">
             <CheckCircle2 size={12} />
             <span>Gửi thành công</span>
           </span>
         );
       case "FAILED":
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-950/80 border border-rose-500/40 text-rose-300">
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-[var(--danger-subtle)] border border-rose-500/40 text-[var(--danger-on-subtle)]">
             <XCircle size={12} />
             <span>Gửi thất bại</span>
           </span>
@@ -126,21 +126,21 @@ export default function NotificationHistoryPage() {
       case "PENDING":
       case "PROCESSING":
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-950/80 border border-amber-500/40 text-amber-300">
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-[var(--warning-subtle)] border border-amber-500/40 text-[var(--warning-on-subtle)]">
             <Clock size={12} />
             <span>Đang chuyển phát</span>
           </span>
         );
       case "SKIPPED":
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-slate-800/80 border border-slate-700 text-slate-400">
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-[var(--surface-sunken)] border border-slate-700 text-slate-400">
             <Info size={12} />
             <span>Bỏ qua (Tắt kênh)</span>
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-300">
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-[var(--surface-sunken)] text-[var(--text-body)]">
             <span>{status}</span>
           </span>
         );
@@ -160,7 +160,7 @@ export default function NotificationHistoryPage() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* Total */}
         <div className="p-4 rounded-2xl border border-[var(--panel-border)] bg-[var(--panel-bg)] shadow-md flex items-center gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-300">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-cyan-500/15 border border-cyan-500/30 text-[var(--brand-on-subtle)]">
             <Send size={20} />
           </div>
           <div>
@@ -176,7 +176,7 @@ export default function NotificationHistoryPage() {
           </div>
           <div>
             <div className="text-xs text-[var(--text-muted)] font-medium">Đã chuyển thành công</div>
-            <div className="text-xl font-bold font-mono text-emerald-300 mt-0.5">{stats.successCount}</div>
+            <div className="text-xl font-bold font-mono text-[var(--success-on-subtle)] mt-0.5">{stats.successCount}</div>
           </div>
         </div>
 
@@ -187,7 +187,7 @@ export default function NotificationHistoryPage() {
           </div>
           <div>
             <div className="text-xs text-[var(--text-muted)] font-medium">Gửi thất bại / Lỗi</div>
-            <div className="text-xl font-bold font-mono text-rose-300 mt-0.5">{stats.failedCount}</div>
+            <div className="text-xl font-bold font-mono text-[var(--danger-on-subtle)] mt-0.5">{stats.failedCount}</div>
           </div>
         </div>
 
@@ -198,7 +198,7 @@ export default function NotificationHistoryPage() {
           </div>
           <div>
             <div className="text-xs text-[var(--text-muted)] font-medium">Đang xử lý / Bỏ qua</div>
-            <div className="text-xl font-bold font-mono text-amber-300 mt-0.5">{stats.pendingCount}</div>
+            <div className="text-xl font-bold font-mono text-[var(--warning-on-subtle)] mt-0.5">{stats.pendingCount}</div>
           </div>
         </div>
       </div>
@@ -210,7 +210,7 @@ export default function NotificationHistoryPage() {
             <Filter size={13} className="text-teal-400" />
             <span>Lọc kênh:</span>
           </div>
-          <div className="flex items-center rounded-xl border border-cyan-900/60 bg-[#041a22] p-0.5 text-xs">
+          <div className="flex items-center rounded-xl border border-[var(--border-strong)] bg-[var(--surface-sunken)] p-0.5 text-xs">
             {(["ALL", "SMS", "EMAIL", "FCM"] as const).map((ch) => (
               <button
                 key={ch}
@@ -233,7 +233,7 @@ export default function NotificationHistoryPage() {
           <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)] font-semibold uppercase tracking-wider ml-0 sm:ml-2">
             <span>Trạng thái:</span>
           </div>
-          <div className="flex items-center rounded-xl border border-cyan-900/60 bg-[#041a22] p-0.5 text-xs">
+          <div className="flex items-center rounded-xl border border-[var(--border-strong)] bg-[var(--surface-sunken)] p-0.5 text-xs">
             {(
               [
                 { label: "Tất cả", value: "ALL" },
@@ -264,7 +264,7 @@ export default function NotificationHistoryPage() {
           type="button"
           onClick={() => fetchHistory()}
           disabled={loading}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 text-xs font-semibold transition cursor-pointer disabled:opacity-50"
+          className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 text-[var(--brand-on-subtle)] border border-cyan-500/30 text-xs font-semibold transition cursor-pointer disabled:opacity-50"
         >
           <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
           <span>Làm mới danh sách</span>
@@ -339,7 +339,7 @@ export default function NotificationHistoryPage() {
                     </td>
 
                     {/* Attempt count */}
-                    <td className="py-4 px-4 text-center font-mono text-xs text-slate-300">
+                    <td className="py-4 px-4 text-center font-mono text-xs text-[var(--text-body)]">
                       {item.attemptCount || 1}
                     </td>
 

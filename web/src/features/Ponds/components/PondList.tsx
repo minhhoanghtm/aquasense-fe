@@ -2,12 +2,15 @@ import { memo } from "react";
 import PondListItem from "../../../components/PondListItem";
 import Pagination from "../../../components/Pagination";
 import { Plus } from "lucide-react";
-import type { Pond as PondType } from "../../../types/Pond";
+import type { Pond as PondType, PondWithDevices } from "../../../types/Pond";
 import type { User } from "../../../types/User";
 import { getPondAssignedFarmers } from "../../../utils/assignmentUtils";
+import { getPondConnectionStatus } from "../../../utils/deviceConnection";
+import { getPondDevicesFrom } from "../../../utils/pondPriority";
 
 interface PondListProps {
     ponds?: PondType[];
+    infoPond?: PondWithDevices[];
     selectedId?: string;
     loading?: boolean;
     onSelect?: (id: string) => void;
@@ -26,6 +29,7 @@ interface PondListProps {
 
 const PondList = memo(function PondList({
     ponds = [],
+    infoPond = [],
     selectedId = "",
     loading = false,
     onSelect,
@@ -40,19 +44,27 @@ const PondList = memo(function PondList({
 
     const formattedPonds = ponds
         .filter((p) => p.id || p.pondId)
-        .map((p) => ({
-            raw: p,
-            id: p.id || p.pondId || "",
-            name: p.name || p.pondName || "",
-            area: p.area ?? (p.areaM2 !== undefined ? p.areaM2 / 10000 : 0),
-            density: p.density || "Chưa cập nhật",
-            status: (p.status === "ACTIVE" || p.status === "HARVESTED"
-                ? p.status
-                : "EMPTY") as "ACTIVE" | "HARVESTED" | "EMPTY",
-            assignedFarmers: showAssignmentInfo
-                ? getPondAssignedFarmers(p, staffList)
-                : [],
-        }));
+        .map((p) => {
+            const pondDevices = getPondDevicesFrom(p, infoPond);
+            const connection = getPondConnectionStatus(pondDevices);
+            return {
+                raw: p,
+                id: p.id || p.pondId || "",
+                name: p.name || p.pondName || "",
+                area: p.area ?? (p.areaM2 !== undefined ? p.areaM2 / 10000 : 0),
+                density: p.density || "Chưa cập nhật",
+                status: (p.status === "ACTIVE" || p.status === "HARVESTED"
+                    ? p.status
+                    : "EMPTY") as "ACTIVE" | "HARVESTED" | "EMPTY",
+                connectionLabel: pondDevices.length === 0 ? "Chưa gắn thiết bị" : connection.label,
+                connectionDotClass: connection.dotClass,
+                connectionColorClass: connection.colorClass,
+                isOnline: connection.status === "ONLINE",
+                assignedFarmers: showAssignmentInfo
+                    ? getPondAssignedFarmers(p, staffList)
+                    : [],
+            };
+        });
 
     return (
         <div className="w-full rounded-3xl border border-(--panel-border) bg-(--panel-bg) p-5 sm:p-6 shadow-lg text-left flex flex-col justify-between">

@@ -239,7 +239,19 @@ export const forceRefreshToken = async (): Promise<string> => {
   return processTokenRefresh();
 };
 
-export const api = async <T>(
+let inFlightApiCount = 0;
+
+export const getInFlightApiCount = (): number => inFlightApiCount;
+
+const notifyApiActivity = () => {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent("api-activity", { detail: { pending: inFlightApiCount } }),
+    );
+  }
+};
+
+const executeApi = async <T>(
   endpoint: string,
   options?: RequestInit,
   isRetry: boolean = false
@@ -341,4 +353,19 @@ export const api = async <T>(
   }
 
   return unwrapSuccess<T>(await response.json());
+};
+
+export const api = async <T>(
+  endpoint: string,
+  options?: RequestInit,
+  isRetry: boolean = false
+): Promise<T> => {
+  inFlightApiCount += 1;
+  notifyApiActivity();
+  try {
+    return await executeApi<T>(endpoint, options, isRetry);
+  } finally {
+    inFlightApiCount = Math.max(0, inFlightApiCount - 1);
+    notifyApiActivity();
+  }
 };

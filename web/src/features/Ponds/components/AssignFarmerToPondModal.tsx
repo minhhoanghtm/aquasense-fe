@@ -210,10 +210,15 @@ export const AssignFarmerToPondModal: React.FC<AssignFarmerToPondModalProps> = (
   };
 
   return (
-    <div style={{ zIndex }} className="fixed inset-x-0 bottom-0 top-14 sm:top-16 flex items-center justify-center p-4 bg-[#03161e]/85 backdrop-blur-md animate-fadeIn">
-      <div className="w-full max-w-lg overflow-hidden rounded-3xl border border-[var(--panel-border-strong)] bg-[#07242e]/98 shadow-[0_20px_60px_rgba(0,0,0,0.85),0_0_30px_rgba(45,212,195,0.15)] text-left flex flex-col max-h-full">
+    <div
+      style={{ zIndex }}
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-x-0 bottom-0 top-14 sm:top-16 flex items-center justify-center p-4 bg-[var(--bg-overlay)] backdrop-blur-md animate-fadeIn"
+    >
+      <div className="w-full max-w-lg overflow-hidden rounded-2xl border border-[var(--panel-border-strong)] bg-[var(--surface)] shadow-2xl text-left flex flex-col max-h-full">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[var(--divider)] px-6 py-4 bg-[#051c24]">
+        <div className="flex items-center justify-between border-b border-[var(--divider)] px-6 py-4 bg-[var(--surface)]">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-teal-500/15 text-teal-300 border border-teal-500/30">
               <UserPlus size={20} />
@@ -243,7 +248,7 @@ export const AssignFarmerToPondModal: React.FC<AssignFarmerToPondModalProps> = (
         {/* Body */}
         <div className="flex-1 overflow-y-auto custom-scrollbar p-6 space-y-4">
           {error && (
-            <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs flex items-start gap-2">
+            <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-[var(--danger-on-subtle)] text-xs flex items-start gap-2">
               <AlertCircle size={15} className="shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>
@@ -260,7 +265,7 @@ export const AssignFarmerToPondModal: React.FC<AssignFarmerToPondModalProps> = (
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Tìm Nông dân theo họ tên, SĐT hoặc email..."
-              className="w-full h-10 pl-9 pr-3 rounded-xl border border-[var(--panel-border)] bg-[#051c24] text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-teal-400"
+              className="w-full h-10 pl-9 pr-3 rounded-xl border border-[var(--panel-border)] bg-[var(--surface)] text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-teal-400"
             />
           </div>
 
@@ -275,12 +280,12 @@ export const AssignFarmerToPondModal: React.FC<AssignFarmerToPondModalProps> = (
                 / {farmers.length} nông dân
               </span>
               {addedCount > 0 && (
-                <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-medium">
+                <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-[var(--success-on-subtle)] font-medium">
                   +{addedCount} mới
                 </span>
               )}
               {removedCount > 0 && (
-                <span className="px-2 py-0.5 rounded-md bg-rose-500/15 border border-rose-500/30 text-rose-300 font-medium">
+                <span className="px-2 py-0.5 rounded-md bg-rose-500/15 border border-rose-500/30 text-[var(--danger-on-subtle)] font-medium">
                   -{removedCount} bỏ gán
                 </span>
               )}
@@ -298,7 +303,7 @@ export const AssignFarmerToPondModal: React.FC<AssignFarmerToPondModalProps> = (
               <button
                 type="button"
                 onClick={handleDeselectAll}
-                className="text-rose-400 hover:text-rose-300 hover:underline cursor-pointer font-medium"
+                className="text-rose-400 hover:text-[var(--danger-on-subtle)] hover:underline cursor-pointer font-medium"
               >
                 Bỏ chọn hết
               </button>
@@ -350,10 +355,10 @@ export const AssignFarmerToPondModal: React.FC<AssignFarmerToPondModalProps> = (
                     onClick={() => toggleFarmer(fId)}
                     className={`flex items-center justify-between p-3 rounded-2xl border transition cursor-pointer select-none ${
                       isSelected
-                        ? "bg-cyan-950/70 border-[var(--accent)]/80 text-white shadow-sm"
+                        ? "bg-[var(--brand-subtle)] border-[var(--accent)]/80 text-white shadow-sm"
                         : wasInitiallyAssigned
-                        ? "bg-rose-950/20 border-rose-900/40 text-[var(--text-muted)] hover:border-rose-700"
-                        : "bg-[#051c24] border-cyan-900/40 text-[var(--text-muted)] hover:border-cyan-700"
+                        ? "bg-[var(--danger-subtle)] border-rose-900/40 text-[var(--text-muted)] hover:border-rose-700"
+                        : "bg-[var(--surface)] border-[var(--border-strong)] text-[var(--text-muted)] hover:border-cyan-700"
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
@@ -362,8 +367,8 @@ export const AssignFarmerToPondModal: React.FC<AssignFarmerToPondModalProps> = (
                           isSelected
                             ? "bg-[var(--accent)] text-[#062621] border-[var(--accent)]"
                             : wasInitiallyAssigned
-                            ? "border-rose-800 bg-rose-950/30 text-rose-400"
-                            : "border-cyan-800 bg-transparent"
+                            ? "border-rose-800 bg-[var(--danger-subtle)] text-rose-400"
+                            : "border-[var(--border-strong)] bg-transparent"
                         }`}
                       >
                         {isSelected ? (
@@ -373,7 +378,7 @@ export const AssignFarmerToPondModal: React.FC<AssignFarmerToPondModalProps> = (
                         ) : null}
                       </div>
 
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-bold text-xs">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-[var(--success-on-subtle)] font-bold text-xs">
                         {initials}
                       </div>
 
@@ -381,17 +386,17 @@ export const AssignFarmerToPondModal: React.FC<AssignFarmerToPondModalProps> = (
                         <div className="text-xs sm:text-sm font-bold text-[var(--text-primary)] flex items-center gap-2 flex-wrap">
                           <span className="truncate">{farmer.fullName}</span>
                           {wasInitiallyAssigned && isSelected && (
-                            <span className="text-[10px] px-1.5 py-0.2 rounded bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-semibold">
+                            <span className="text-[10px] px-1.5 py-0.2 rounded bg-emerald-500/20 border border-emerald-500/40 text-[var(--success-on-subtle)] font-semibold">
                               Đã phân công
                             </span>
                           )}
                           {wasInitiallyAssigned && !isSelected && (
-                            <span className="text-[10px] px-1.5 py-0.2 rounded bg-rose-950/80 border border-rose-500/40 text-rose-300 font-normal">
+                            <span className="text-[10px] px-1.5 py-0.2 rounded bg-[var(--danger-subtle)] border border-rose-500/40 text-[var(--danger-on-subtle)] font-normal">
                               Đang bỏ gán
                             </span>
                           )}
                           {!wasInitiallyAssigned && isSelected && (
-                            <span className="text-[10px] px-1.5 py-0.2 rounded bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 font-semibold">
+                            <span className="text-[10px] px-1.5 py-0.2 rounded bg-cyan-500/20 border border-cyan-500/40 text-[var(--brand-on-subtle)] font-semibold">
                               Gán mới
                             </span>
                           )}
@@ -411,7 +416,7 @@ export const AssignFarmerToPondModal: React.FC<AssignFarmerToPondModalProps> = (
                             e.stopPropagation();
                             toggleFarmer(fId);
                           }}
-                          className="flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-rose-950/40 hover:bg-rose-900/60 border border-rose-500/30 text-rose-300 transition cursor-pointer"
+                          className="flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-[var(--danger-subtle)] hover:bg-rose-900/60 border border-rose-500/30 text-[var(--danger-on-subtle)] transition cursor-pointer"
                         >
                           <UserMinus size={12} />
                           <span>Bỏ gán</span>
@@ -423,7 +428,7 @@ export const AssignFarmerToPondModal: React.FC<AssignFarmerToPondModalProps> = (
                             e.stopPropagation();
                             toggleFarmer(fId);
                           }}
-                          className="flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-cyan-950/50 hover:bg-cyan-900/70 border border-cyan-500/30 text-cyan-300 transition cursor-pointer"
+                          className="flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-[var(--brand-subtle)] hover:bg-cyan-900/70 border border-cyan-500/30 text-[var(--brand-on-subtle)] transition cursor-pointer"
                         >
                           <UserPlus size={12} />
                           <span>Phân công</span>
@@ -438,7 +443,7 @@ export const AssignFarmerToPondModal: React.FC<AssignFarmerToPondModalProps> = (
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 border-t border-[var(--divider)] bg-[#051c24] flex items-center justify-between gap-3">
+        <div className="px-6 py-4 border-t border-[var(--divider)] bg-[var(--surface)] flex items-center justify-between gap-3">
           <div className="text-xs text-[var(--text-subtle)]">
             {addedCount > 0 || removedCount > 0 ? (
               <span className="text-teal-300 font-medium">

@@ -193,57 +193,50 @@ export const Login: React.FC = () => {
   };
 
   return (
-    <div className="h-dvh w-full relative flex flex-col justify-between overflow-hidden bg-transparent text-white font-sans selection:bg-[var(--accent)] selection:text-[var(--text-on-accent)]">
-      {/* Background Glow Effects using App Color Tokens */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[700px] rounded-full bg-[var(--accent)]/10 blur-[160px]" />
-        <div className="absolute top-[-10%] left-[-10%] w-[500px] h-[500px] rounded-full bg-[var(--accent-bright)]/5 blur-[160px]" />
-        <div className="absolute bottom-[-10%] right-[-10%] w-[500px] h-[500px] rounded-full bg-teal-500/5 blur-[160px]" />
-      </div>
-
+    <div className="min-h-dvh w-full relative flex flex-col justify-between bg-[var(--canvas)] text-[var(--foreground)] font-sans selection:bg-[var(--brand)] selection:text-[var(--brand-fg)]">
       {/* Top Brand & Status Bar */}
-      <header className="w-full px-6 sm:px-10 lg:px-14 py-3 flex items-center justify-between z-20 shrink-0">
+      <header className="w-full px-4 sm:px-8 lg:px-12 py-3 flex items-center justify-between z-20 shrink-0 border-b border-[var(--border)] bg-[var(--surface)]">
         {/* Left Brand */}
         <Link to="/" className="shrink-0">
           <div className="flex shrink-0 items-center gap-2">
-            <WavesHorizontal className="h-5 w-5 text-[var(--leaf-highlight)]" />
-
-            <span className="text-base font-bold text-[var(--text-primary)] sm:text-lg">AquaSense</span>
-
-            <span className="text-[8px] font-bold text-[#2dd4c3] sm:text-[9px]">IoT</span>
+            <WavesHorizontal className="h-5 w-5 text-[var(--brand)]" />
+            <span className="text-base font-bold text-[var(--text-heading)] sm:text-lg tracking-tight">AquaSense</span>
+            <span className="rounded px-1.5 py-0.5 text-[10px] font-bold bg-[var(--brand-subtle)] text-[var(--brand-on-subtle)]">IoT</span>
           </div>
         </Link>
 
-        {/* Right Status Badge */}
-        <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[var(--panel-bg)] border border-[var(--panel-border)] text-[var(--success)] text-xs font-semibold backdrop-blur-md">
-          <span className="h-2 w-2 rounded-full bg-[var(--success)] animate-pulse shadow-[0_0_8px_var(--success)]" />
-          <span className="tracking-wide">Hệ thống hoạt động</span>
+        <div className="flex items-center gap-2.5">
+          {/* Right Status Badge */}
+          <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-[var(--success-subtle)] border border-[var(--success-on-subtle)]/25 text-[var(--success-on-subtle)] text-xs font-semibold">
+            <span className="h-2 w-2 rounded-full bg-[var(--success)] animate-pulse" />
+            <span>Hệ thống hoạt động</span>
+          </div>
         </div>
       </header>
 
       {/* Center Main Form Card */}
-      <main className="flex-1 min-h-0 flex flex-col items-center px-4 py-2 sm:py-3 overflow-y-auto z-10">
-        <div className="my-auto w-full max-w-[400px] rounded-[32px] border border-[var(--panel-border-strong)] bg-[#051c23]/90 backdrop-blur-2xl p-5 sm:p-6 shadow-[0_25px_60px_rgba(0,0,0,0.7)] text-center transition-all">
+      <main className="flex-1 min-h-0 flex flex-col items-center justify-center px-4 py-6 z-10">
+        <div className="w-full max-w-[420px] rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] p-6 sm:p-7 shadow-lg text-center">
 
           {/* Centered Wave Icon Badge */}
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--panel-bg)] border border-[var(--panel-border-strong)] text-[var(--accent)] shadow-[0_0_20px_rgba(45,212,195,0.25)]">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--brand-subtle)] border border-[var(--panel-border-strong)] text-[var(--brand)]">
             <WavesHorizontal size={24} />
           </div>
 
           {/* Heading */}
-          <h1 className="text-2xl sm:text-[26px] font-bold text-(--text-heading) tracking-tight mb-1.5">
+          <h1 className="text-2xl font-bold text-[var(--text-heading)] tracking-tight mb-1.5">
             Đăng nhập hệ thống
           </h1>
 
           {/* Subtitle */}
-          <p className="text-xs sm:text-sm text-(--text-muted) mb-4 leading-relaxed">
+          <p className="text-xs sm:text-sm text-[var(--text-muted)] mb-5 leading-relaxed">
             Nhập thông tin tài khoản để truy cập trạm giám sát
           </p>
 
           {/* Error Message */}
           {(errorMessage || errorCode) && (
-            <div className="mb-4 flex items-center gap-2.5 p-2.5 rounded-2xl bg-rose-950/60 border border-rose-500/40 text-rose-300 text-xs text-left">
-              <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
+            <div className="mb-4 flex items-center gap-2.5 p-3 rounded-xl bg-[var(--danger-subtle)] border border-[var(--danger-on-subtle)]/30 text-[var(--danger-on-subtle)] text-xs text-left">
+              <AlertCircle className="h-4 w-4 shrink-0" />
               <span>
                 {errorCode === 'LOGIN_TEMPORARILY_LOCKED'
                   ? (countdown > 0 ? `Bạn đã nhập sai mật khẩu nhiều lần. Vui lòng thử lại sau ${countdown} giây.` : 'Bạn đã nhập sai mật khẩu nhiều lần. Vui lòng thử lại.')
@@ -257,19 +250,23 @@ export const Login: React.FC = () => {
           )}
 
           {/* Tabs */}
-          <div className="flex bg-[#04151c] p-1 rounded-xl mb-4 border border-[var(--panel-border-strong)] relative z-20">
+          <div role="tablist" aria-label="Phương thức đăng nhập" className="flex bg-[var(--surface-sunken)] p-1 rounded-xl mb-5 border border-[var(--border)] relative z-20">
             <button
               type="button"
+              role="tab"
+              aria-selected={loginMethod === "PASSWORD"}
               onClick={() => { setLoginMethod("PASSWORD"); setErrorMessage(null); setErrorCode(null); }}
-              className={`flex-1 text-xs font-semibold py-2 rounded-lg transition-colors cursor-pointer ${loginMethod === "PASSWORD" ? "bg-[var(--accent)] text-[var(--text-on-accent)]" : "text-(--text-muted) hover:text-white"
+              className={`flex-1 text-xs font-semibold py-2.5 rounded-lg transition-colors cursor-pointer ${loginMethod === "PASSWORD" ? "bg-[var(--brand)] text-[var(--brand-fg)]" : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
                 }`}
             >
               Mật khẩu
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={loginMethod === "OTP"}
               onClick={() => { setLoginMethod("OTP"); setErrorMessage(null); setErrorCode(null); }}
-              className={`flex-1 text-xs font-semibold py-2 rounded-lg transition-colors cursor-pointer ${loginMethod === "OTP" ? "bg-[var(--accent)] text-[var(--text-on-accent)]" : "text-(--text-muted) hover:text-white"
+              className={`flex-1 text-xs font-semibold py-2.5 rounded-lg transition-colors cursor-pointer ${loginMethod === "OTP" ? "bg-[var(--brand)] text-[var(--brand-fg)]" : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
                 }`}
             >
               Mã OTP (SMS)
@@ -277,23 +274,24 @@ export const Login: React.FC = () => {
           </div>
 
           {/* Form */}
-          <form onSubmit={handleSubmit} className="space-y-3 text-left relative z-20">
+          <form onSubmit={handleSubmit} className="space-y-4 text-left relative z-20">
             {/* Phone Input */}
             {(loginMethod === "PASSWORD" || (loginMethod === "OTP" && otpStep === "PHONE")) && (
               <div className="space-y-1.5 animate-fadeIn">
-                <label className="block text-[11px] font-bold tracking-wider text-(--text-body) uppercase">
+                <label htmlFor="login-phone" className="block text-[11px] font-bold tracking-wider text-[var(--text-body)] uppercase">
                   SỐ ĐIỆN THOẠI
                 </label>
                 <div className="relative flex items-center">
-                  <div className="absolute left-4 text-gray-400 pointer-events-none">
-                    <Phone size={18} />
+                  <div className="absolute left-3.5 text-[var(--text-muted)] pointer-events-none">
+                    <Phone size={17} />
                   </div>
                   <input
+                    id="login-phone"
                     type="text"
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
                     placeholder="0912 345 678"
-                    className="w-full rounded-full border border-white bg-white py-2.5 pl-12 pr-4 text-sm font-medium text-gray-900 placeholder:text-gray-400 outline-none transition-all duration-200 focus:ring-2 focus:ring-[var(--accent)]/50 shadow-inner"
+                    className="w-full h-11 rounded-xl border border-[var(--border-control)] bg-[var(--surface-sunken)] pl-11 pr-4 text-sm font-medium text-[var(--text-heading)] placeholder:text-[var(--text-subtle)] outline-none transition-colors"
                     autoComplete="username"
                   />
                 </div>
@@ -304,32 +302,34 @@ export const Login: React.FC = () => {
             {loginMethod === "PASSWORD" && (
               <div className="space-y-1.5 animate-fadeIn">
                 <div className="flex items-center justify-between">
-                  <label className="block text-[11px] font-bold tracking-wider text-(--text-body) uppercase">
+                  <label htmlFor="login-password" className="block text-[11px] font-bold tracking-wider text-[var(--text-body)] uppercase">
                     MẬT KHẨU
                   </label>
                   <Link
                     to="/forgot-password"
-                    className="text-xs font-semibold text-[var(--accent)] hover:text-[var(--accent-bright)] transition-colors cursor-pointer"
+                    className="text-xs font-semibold text-[var(--brand-text)] hover:underline transition-colors cursor-pointer"
                   >
                     Quên mật khẩu?
                   </Link>
                 </div>
                 <div className="relative flex items-center">
-                  <div className="absolute left-4 text-gray-400 pointer-events-none">
-                    <Lock size={18} />
+                  <div className="absolute left-3.5 text-[var(--text-muted)] pointer-events-none">
+                    <Lock size={17} />
                   </div>
                   <input
+                    id="login-password"
                     type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••••••"
-                    className="w-full rounded-full border border-white bg-white py-2.5 pl-12 pr-12 text-sm font-medium text-gray-900 placeholder:text-gray-400 outline-none transition-all duration-200 focus:ring-2 focus:ring-[var(--accent)]/50 shadow-inner"
+                    className="w-full h-11 rounded-xl border border-[var(--border-control)] bg-[var(--surface-sunken)] pl-11 pr-12 text-sm font-medium text-[var(--text-heading)] placeholder:text-[var(--text-subtle)] outline-none transition-colors"
                     autoComplete="current-password"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-4 text-gray-400 hover:text-gray-600 transition-colors cursor-pointer"
+                    aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                    className="absolute right-1.5 flex h-9 w-9 items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--text-heading)] transition-colors cursor-pointer"
                   >
                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
@@ -341,7 +341,7 @@ export const Login: React.FC = () => {
             {loginMethod === "OTP" && otpStep === "OTP" && (
               <div className="space-y-1.5 animate-fadeIn">
                 <div className="flex items-center justify-between">
-                  <label className="block text-[11px] font-bold tracking-wider text-(--text-body) uppercase">
+                  <label className="block text-[11px] font-bold tracking-wider text-[var(--text-body)] uppercase">
                     MÃ OTP
                   </label>
                   <button
@@ -349,7 +349,7 @@ export const Login: React.FC = () => {
                     onClick={() => {
                       if (countdown === 0) handleSendOtp();
                     }}
-                    className={`text-xs font-semibold transition-colors ${countdown === 0 ? "text-[var(--accent)] hover:text-[var(--accent-bright)] cursor-pointer" : "text-gray-500 cursor-not-allowed"}`}
+                    className={`text-xs font-semibold transition-colors ${countdown === 0 ? "text-[var(--brand-text)] hover:underline cursor-pointer" : "text-[var(--text-subtle)] cursor-not-allowed"}`}
                   >
                     {countdown > 0 ? `Gửi lại sau ${countdown}s` : "Gửi lại OTP"}
                   </button>
@@ -365,7 +365,7 @@ export const Login: React.FC = () => {
                       onChange={(e) => handleOtpChange(index, e.target.value)}
                       onKeyDown={(e) => handleOtpKeyDown(index, e)}
                       onPaste={handleOtpPaste}
-                      className="w-12 h-14 text-center text-xl font-bold rounded-xl border border-white bg-white text-gray-900 outline-none transition-all duration-200 focus:ring-2 focus:ring-[var(--accent)]/50 shadow-inner"
+                      className="w-12 h-13 text-center text-xl font-bold tabular-nums rounded-xl border border-[var(--border-control)] bg-[var(--surface-sunken)] text-[var(--text-heading)] outline-none transition-colors"
                       maxLength={2}
                     />
                   ))}
@@ -378,7 +378,7 @@ export const Login: React.FC = () => {
                     setErrorMessage(null);
                     setErrorCode(null);
                   }}
-                  className="text-xs text-gray-400 hover:text-white transition-colors cursor-pointer mt-1"
+                  className="text-xs text-[var(--text-muted)] hover:text-[var(--text-heading)] transition-colors cursor-pointer mt-1"
                 >
                   ← Quay lại đổi số điện thoại
                 </button>
@@ -386,15 +386,15 @@ export const Login: React.FC = () => {
             )}
 
             {/* Checkbox and Help Link */}
-            <div className="flex items-center justify-between pt-1.5">
-              <label className="flex items-center gap-2.5 cursor-pointer select-none">
+            <div className="flex items-center justify-between pt-1">
+              <label className="flex items-center gap-2.5 cursor-pointer select-none min-h-[32px]">
                 <input
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
-                  className="h-4 w-4 rounded border-gray-300 text-[var(--accent)] focus:ring-[var(--accent)]/30 accent-[var(--accent)] cursor-pointer"
+                  className="h-4 w-4 rounded border-[var(--border-control)] accent-[var(--brand)] cursor-pointer"
                 />
-                <span className="text-xs font-semibold text-(--text-primary)">
+                <span className="text-xs font-semibold text-[var(--text-body)]">
                   Ghi nhớ đăng nhập
                 </span>
               </label>
@@ -404,7 +404,7 @@ export const Login: React.FC = () => {
                   e.preventDefault();
                   alert("Vui lòng liên hệ bộ phận hỗ trợ kỹ thuật.");
                 }}
-                className="text-xs font-medium text-(--text-muted) hover:text-(--text-primary) transition-colors"
+                className="text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-heading)] transition-colors"
               >
                 Cần trợ giúp?
               </a>
@@ -414,11 +414,11 @@ export const Login: React.FC = () => {
             <button
               type="submit"
               disabled={loading || (loginMethod === "PASSWORD" && countdown > 0)}
-              className="w-full mt-1 group relative flex items-center justify-center gap-2 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-bright)] active:scale-[0.99] py-2.5 px-6 font-bold text-[var(--text-on-accent)] text-sm shadow-[0_0_20px_rgba(45,212,195,0.35)] transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+              className="w-full mt-1 group relative flex items-center justify-center gap-2 rounded-xl bg-[var(--brand)] hover:bg-[var(--brand-hover)] active:scale-[0.98] h-11 px-6 font-bold text-[var(--brand-fg)] text-sm transition-all duration-150 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
             >
               {loading ? (
                 <div className="flex items-center gap-2">
-                  <div className="h-4 w-4 rounded-full border-2 border-[var(--text-on-accent)] border-t-transparent animate-spin" />
+                  <div className="h-4 w-4 rounded-full border-2 border-[var(--brand-fg)] border-t-transparent animate-spin" />
                   <span>Đang xác thực...</span>
                 </div>
               ) : (
@@ -438,7 +438,7 @@ export const Login: React.FC = () => {
       </main>
 
       {/* Footer at Bottom Edge */}
-      <footer className="w-full px-6 sm:px-10 lg:px-14 py-2.5 z-20 shrink-0 border-t border-[var(--divider)] flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-(--text-muted) backdrop-blur-md bg-(--bg-primary)/40">
+      <footer className="w-full px-4 sm:px-8 lg:px-12 py-3 z-20 shrink-0 border-t border-[var(--border)] flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[var(--text-muted)] bg-[var(--surface)]">
         <div>
           © 2026 AquaSense Smart AgriTech &nbsp;–&nbsp; Chuẩn bảo mật SSL 256-bit
         </div>
@@ -446,15 +446,15 @@ export const Login: React.FC = () => {
           <a
             href="#privacy"
             onClick={(e) => e.preventDefault()}
-            className="hover:text-(--text-primary) transition-colors cursor-pointer"
+            className="hover:text-[var(--text-heading)] transition-colors cursor-pointer"
           >
             Quy định bảo mật
           </a>
-          <span className="text-(--text-subtle)">|</span>
+          <span className="text-[var(--text-subtle)]">|</span>
           <a
             href="#support"
             onClick={(e) => e.preventDefault()}
-            className="hover:text-(--text-primary) transition-colors cursor-pointer"
+            className="hover:text-[var(--text-heading)] transition-colors cursor-pointer"
           >
             Hỗ trợ kỹ thuật
           </a>

@@ -1,13 +1,15 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 import './App.css';
 import MainLayout from './components/MainLayout';
-import Login from './pages/Login';
-import ForgotPassword from './pages/ForgotPassword';
+import { PageTransition } from './components/PageTransition';
 import { routes, type RouteConfig } from './routes';
 import { getCurrentUser } from './services/authApi';
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import type { User } from './types/User';
 import { canAccessRoute } from './lib/rolePermissions';
+
+const Login = lazy(() => import('./pages/Login'));
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
 
 function ProtectedRoute({ children, allowedRoles }: { children: React.ReactNode, allowedRoles?: string[] }) {
   const [user, setUser] = useState<User | null>(getCurrentUser());
@@ -73,20 +75,34 @@ function renderRoutes(routeList: RouteConfig[]) {
 const mainRouteConfigs = routes.filter((r) => r.path !== '/login' && r.path !== '/forgot-password');
 const renderedMainRoutes = renderRoutes(mainRouteConfigs);
 
+function RouteLoadingFallback() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="flex flex-1 min-h-[50vh] items-center justify-center p-6 text-sm text-[var(--text-muted)]"
+    >
+      <span className="animate-pulse">Đang tải trang...</span>
+    </div>
+  );
+}
+
 function App() {
   return (
-    <Routes>
-      <Route path="/login" element={<Login />} />
-      <Route path="/forgot-password" element={<ForgotPassword />} />
-      <Route path="/403" element={<MainLayout />} >
-         <Route index element={<UnauthorizedPage />} />
-      </Route>
-      <Route element={<MainLayout />}>
-        {renderedMainRoutes}
-        <Route path="/" element={<Navigate to="/dashboard" replace />} />
-        <Route path="*" element={<Navigate to="/dashboard" replace />} />
-      </Route>
-    </Routes>
+    <Suspense fallback={<RouteLoadingFallback />}>
+      <Routes>
+        <Route path="/login" element={<PageTransition><Login /></PageTransition>} />
+        <Route path="/forgot-password" element={<PageTransition><ForgotPassword /></PageTransition>} />
+        <Route path="/403" element={<MainLayout />} >
+           <Route index element={<UnauthorizedPage />} />
+        </Route>
+        <Route element={<MainLayout />}>
+          {renderedMainRoutes}
+          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        </Route>
+      </Routes>
+    </Suspense>
   );
 }
 

@@ -20,6 +20,7 @@ import {
 import type { User as UserType } from "../../types/User";
 import { changePassword, sendOtp, logoutAll } from "../../services/authApi";
 import { X } from "lucide-react";
+import { ConfirmModal } from "../../components/ConfirmModal";
 
 interface SecurityTabProps {
   user: UserType | null;
@@ -40,16 +41,18 @@ export default function SecurityTab({ user }: SecurityTabProps) {
   const [is2FAEnabled, setIs2FAEnabled] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isLoggingOutAll, setIsLoggingOutAll] = useState(false);
+  const [isLogoutAllConfirmOpen, setIsLogoutAllConfirmOpen] = useState(false);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
-  const handleLogoutAll = async () => {
-    if (!window.confirm("Bạn có chắc chắn muốn đăng xuất khỏi tất cả các thiết bị? Hành động này sẽ yêu cầu bạn đăng nhập lại.")) {
-      return;
-    }
-    
+  const handleLogoutAll = () => {
+    setIsLogoutAllConfirmOpen(true);
+  };
+
+  const handleConfirmLogoutAll = async () => {
     setIsLoggingOutAll(true);
     try {
       await logoutAll();
+      setIsLogoutAllConfirmOpen(false);
       navigate("/login");
     } catch (error: unknown) {
       setMessage({
@@ -57,6 +60,7 @@ export default function SecurityTab({ user }: SecurityTabProps) {
         text: getErrorMessage(error, "Không thể đăng xuất khỏi các thiết bị khác."),
       });
       setIsLoggingOutAll(false);
+      setIsLogoutAllConfirmOpen(false);
     }
   };
 
@@ -263,7 +267,7 @@ export default function SecurityTab({ user }: SecurityTabProps) {
 
               {/* Strength Bar */}
               {passwordData.newPassword && (
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800/80 mt-1">
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-sunken)] mt-1">
                   <div
                     className={`h-full transition-all duration-300 ${strengthScore === 1
                         ? "bg-[var(--critical)]"
@@ -527,7 +531,7 @@ export default function SecurityTab({ user }: SecurityTabProps) {
               <button
                 onClick={handleVerifyOtpAndChangePassword}
                 disabled={isVerifyingOtp || !otpCode}
-                className="w-full flex items-center justify-center gap-2 rounded-xl bg-[var(--accent)] text-white px-4 py-3 text-sm font-bold shadow-md hover:bg-[var(--accent-bright)] active:scale-[0.98] transition disabled:opacity-50"
+                className="w-full flex items-center justify-center gap-2 rounded-xl bg-[var(--accent)] text-[var(--text-on-accent)] px-4 py-3 text-sm font-bold shadow-md hover:bg-[var(--accent-bright)] active:scale-[0.98] transition disabled:opacity-50"
               >
                 {isVerifyingOtp ? (
                   <>
@@ -542,6 +546,17 @@ export default function SecurityTab({ user }: SecurityTabProps) {
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={isLogoutAllConfirmOpen}
+        onClose={() => setIsLogoutAllConfirmOpen(false)}
+        onConfirm={handleConfirmLogoutAll}
+        title="Đăng xuất khỏi tất cả thiết bị"
+        description="Bạn có chắc chắn muốn đăng xuất khỏi tất cả các thiết bị? Hành động này sẽ yêu cầu bạn đăng nhập lại."
+        confirmText="Đăng xuất tất cả"
+        variant="warning"
+        loading={isLoggingOutAll}
+      />
     </div>
   );
 }

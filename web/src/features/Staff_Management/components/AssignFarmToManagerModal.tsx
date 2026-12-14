@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useId } from "react";
 import { X, Building2, Check, Loader2, AlertCircle, Search, Waves } from "lucide-react";
 import type { User } from "../../../types/User";
 import type { Farm } from "../../../types/Farm";
 import { assignFarmManager, revokeFarmManager } from "../../../services/farmApi";
 import { matchVietnamese } from "../../../utils/textUtils";
-import { useModalZIndex } from "../../../utils/modalStack";
+import { useModalEscape, useModalZIndex } from "../../../utils/modalStack";
 
 interface AssignFarmToManagerModalProps {
   isOpen: boolean;
@@ -42,6 +42,8 @@ export const AssignFarmToManagerModal: React.FC<AssignFarmToManagerModalProps> =
   }, [isOpen, manager, farms, managerId]);
 
   const zIndex = useModalZIndex(isOpen, 100);
+  const titleId = useId();
+  useModalEscape(isOpen, onClose, saving);
 
   if (!isOpen || !manager) return null;
 
@@ -95,8 +97,14 @@ export const AssignFarmToManagerModal: React.FC<AssignFarmToManagerModalProps> =
   };
 
   return (
-    <div style={{ zIndex }} className="fixed inset-x-0 bottom-0 top-14 sm:top-16 flex items-center justify-center p-4 bg-[#03161e]/85 backdrop-blur-md animate-fadeIn">
-      <div className="w-full max-w-lg overflow-hidden rounded-3xl border border-[var(--panel-border-strong)] bg-[var(--panel-bg-dark)] shadow-2xl text-left flex flex-col max-h-full">
+    <div
+      style={{ zIndex }}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      className="fixed inset-x-0 bottom-0 top-14 sm:top-16 flex items-center justify-center p-4 bg-[var(--bg-overlay)] backdrop-blur-md animate-fadeIn"
+    >
+      <div className="w-full max-w-lg overflow-hidden rounded-2xl border border-[var(--panel-border-strong)] bg-[var(--panel-bg-dark)] shadow-2xl text-left flex flex-col max-h-full">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[var(--divider)] px-6 py-4 bg-[var(--panel-bg-dark)]">
           <div className="flex items-center gap-2.5">
@@ -104,7 +112,7 @@ export const AssignFarmToManagerModal: React.FC<AssignFarmToManagerModalProps> =
               <Building2 size={20} />
             </div>
             <div>
-              <h3 className="text-base font-bold text-[var(--text-heading)]">
+              <h3 id={titleId} className="text-base font-bold text-[var(--text-heading)]">
                 Phân quyền trại nuôi cho Quản lý
               </h3>
               <p className="text-xs text-[var(--text-muted)]">
@@ -124,7 +132,7 @@ export const AssignFarmToManagerModal: React.FC<AssignFarmToManagerModalProps> =
 
         {/* Error */}
         {errorMsg && (
-          <div className="mx-6 mt-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-300 text-xs flex items-center gap-2">
+          <div className="mx-6 mt-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 text-[var(--danger-on-subtle)] text-xs flex items-center gap-2">
             <AlertCircle size={15} />
             <span>{errorMsg}</span>
           </div>
@@ -209,7 +217,7 @@ export const AssignFarmToManagerModal: React.FC<AssignFarmToManagerModalProps> =
                         {farm.address || "Chưa có địa chỉ"}
                       </div>
                       <div className="flex items-center gap-3 mt-1.5 text-[11px]">
-                        <span className="inline-flex items-center gap-1 text-cyan-300">
+                        <span className="inline-flex items-center gap-1 text-[var(--brand-on-subtle)]">
                           <Waves size={11} />
                           <span>{pondCount} vuông nuôi</span>
                         </span>
