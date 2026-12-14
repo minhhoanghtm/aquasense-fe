@@ -1,27 +1,29 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
 import Title from "../../components/Title";
 import PondDevices from "../../features/Ponds/components/PondDevices";
 import { PondInfo } from "../../features/Ponds/components/PondInfo";
 import PondList from "../../features/Ponds/components/PondList";
-import WaterQualitySummary from "../../features/Ponds/components/WaterQualitySummary";
 import PondFormModal from "../../features/Ponds/components/PondFormModal";
 import ThresholdConfigModal from "../../features/Ponds/components/ThresholdConfigModal";
 import ManualTestLogModal from "../../features/Ponds/components/ManualTestLogModal";
 import AssignFarmerToPondModal from "../../features/Ponds/components/AssignFarmerToPondModal";
+import ReportFaultModal from "../../features/Sensors_Devices/ReportFaultModal";
+import { ConfirmModal } from "../../components/ConfirmModal";
 import Dropdown, { type DropdownOption } from "../../components/Dropdown";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { usePonds, invalidatePondsCache } from "../../hooks/usePonds";
 import { usePond } from "../../hooks/usePond";
 import { useWaterQuality } from "../../hooks/useWaterQuality";
+import { useTelemetryRealtime } from "../../hooks/useTelemetryRealtime";
 import {
-  getFeedingSchedules,
   createPond,
   updatePond,
   deletePond,
-  type FeedingScheduleItem,
   type CreatePondPayload,
 } from "../../services/pondApi";
-import { getDevicesByPondId } from "../../services/deviceApi";
+import { getDevicesByPondId, reportDeviceFault } from "../../services/deviceApi";
+import { invalidateDevicesCache } from "../../hooks/useDevices";
 import { getFarms } from "../../services/farmApi";
 import { getStaffList } from "../../services/staffApi";
 import type { Farm } from "../../types/Farm";
@@ -30,19 +32,36 @@ import type { Pond, PondStatus } from "../../types/Pond";
 import type { User } from "../../types/User";
 import { CheckCircle2, AlertCircle, Search, Plus, Building2 } from "lucide-react";
 import { getCurrentUser } from "../../services/authApi";
-import { canManagePonds } from "../../lib/rolePermissions";
+import { canManagePonds, canReportBrokenDevice } from "../../lib/rolePermissions";
+import {
+  getErrorMessage,
+  isAbortError,
+  isPondResourceRevocationError,
+  isPondRevoked,
+  reportRevokedPond,
+  SELECTED_POND_STORAGE_KEY,
+} from "../../services/pondAccessControl";
+import { sortPondsByPriority } from "../../utils/pondPriority";
 
 export const Monitoring = () => {
   useDocumentTitle("Quản lý vuông nuôi");
   const currentUser = getCurrentUser();
   const canManage = canManagePonds(currentUser?.role);
+  const canReportFault = canReportBrokenDevice(currentUser?.role);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const farmIdFromUrl = canManage ? (searchParams.get("farmId") || "") : "";
 
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<PondStatus | "">("");
-  const [farmFilter, setFarmFilter] = useState<string>("");
+  const [farmFilter, setFarmFilter] = useState<string>(() => farmIdFromUrl);
   const [farms, setFarms] = useState<Farm[]>([]);
   const [staffList, setStaffList] = useState<User[]>([]);
+
+  useEffect(() => {
+    setFarmFilter(farmIdFromUrl);
+    setPage(1);
+  }, [farmIdFromUrl]);
 
   useEffect(() => {
     if (!canManage) return;
@@ -88,17 +107,44 @@ export const Monitoring = () => {
     []
   );
 
-  const { ponds, pagination, refetch, loading: pondsLoading, error: pondsError } = usePonds({
-    page,
-    limit: 10,
+  const PAGE_SIZE = 10;
+  const {
+    ponds,
+    infoPond,
+    allAlerts,
+    refetch,
+    loading: pondsLoading,
+    error: pondsError,
+  } = usePonds({
+    allPages: true,
+    includeDevices: true,
     search,
     status: statusFilter || undefined,
     farmId: farmFilter || undefined,
   });
+
+  const sortedPonds = useMemo(
+    () => sortPondsByPriority(ponds, infoPond, allAlerts),
+    [ponds, infoPond, allAlerts],
+  );
+  const totalPages = Math.max(1, Math.ceil(sortedPonds.length / PAGE_SIZE));
+  const effectivePage = Math.min(page, totalPages);
+  const pagedPonds = useMemo(
+    () => sortedPonds.slice((effectivePage - 1) * PAGE_SIZE, effectivePage * PAGE_SIZE),
+    [sortedPonds, effectivePage],
+  );
+  const pagination = useMemo(
+    () => ({
+      page: effectivePage,
+      totalPages,
+      total: sortedPonds.length,
+      limit: PAGE_SIZE,
+    }),
+    [effectivePage, totalPages, sortedPonds.length],
+  );
   const [selectedPondId, setSelectedPondId] = useState<string>("");
   const [pondDevices, setPondDevices] = useState<Devices[]>([]);
   const [pondDevicesError, setPondDevicesError] = useState<string | null>(null);
-  const [feedingSchedules, setFeedingSchedules] = useState<FeedingScheduleItem[]>([]);
 
   // Modals state
   const [isPondFormOpen, setIsPondFormOpen] = useState(false);
@@ -112,6 +158,13 @@ export const Monitoring = () => {
 
   const [isAssignFarmerOpen, setIsAssignFarmerOpen] = useState(false);
   const [selectedPondForAssign, setSelectedPondForAssign] = useState<Pond | null>(null);
+  const [faultDevice, setFaultDevice] = useState<Devices | null>(null);
+  const [isFaultModalOpen, setIsFaultModalOpen] = useState(false);
+  const [deleteConfirm, setDeleteConfirm] = useState<{
+    isOpen: boolean;
+    pond: Pond | null;
+    loading: boolean;
+  }>({ isOpen: false, pond: null, loading: false });
 
   // Toast notification state
   const [toastMessage, setToastMessage] = useState<{
@@ -127,54 +180,83 @@ export const Monitoring = () => {
   }, []);
 
   useEffect(() => {
-    if (ponds.length === 0) {
-      if (!pondsLoading) {
-        setSelectedPondId("");
-      }
+    if (pondsLoading) return;
+    const validPonds = sortedPonds.filter((p) => !isPondRevoked(p.id || p.pondId));
+    if (validPonds.length === 0) {
+      setSelectedPondId("");
       return;
     }
-    if (!selectedPondId || !ponds.some((p) => p.id === selectedPondId)) {
-      setSelectedPondId(ponds[0].id || "");
+    if (!selectedPondId || isPondRevoked(selectedPondId) || !validPonds.some((p) => (p.id || p.pondId) === selectedPondId)) {
+      const savedPondId =
+        !search && !statusFilter && !farmFilter
+          ? localStorage.getItem(SELECTED_POND_STORAGE_KEY)
+          : null;
+      const validPagePonds = pagedPonds.filter((p) => !isPondRevoked(p.id || p.pondId));
+      const matchedOnPage = savedPondId
+        ? validPagePonds.find((p) => (p.id || p.pondId) === savedPondId)
+        : undefined;
+      const preferred = matchedOnPage || validPonds[0];
+      setSelectedPondId(preferred.id || preferred.pondId || "");
     }
-  }, [ponds, selectedPondId, pondsLoading]);
+  }, [sortedPonds, pagedPonds, selectedPondId, pondsLoading, search, statusFilter, farmFilter]);
 
-  const { pond, device, loading: pondLoading } = usePond(selectedPondId);
-  const { waterQuality, loading: waterQualityLoading } = useWaterQuality(selectedPondId);
+  const { pond, device, loading: pondLoading, error: pondError } = usePond(selectedPondId);
+  const { waterQuality, loading: waterQualityLoading, error: waterQualityError } = useWaterQuality(selectedPondId);
+  const selectedPondDeviceIds = useMemo(
+    () => pondDevices.map((d) => d.deviceId || d.id).filter((id): id is string => Boolean(id)),
+    [pondDevices],
+  );
+  useTelemetryRealtime(selectedPondId, selectedPondDeviceIds);
 
   useEffect(() => {
     let cancelled = false;
+    const controller = new AbortController();
 
     setPondDevices([]);
-    setFeedingSchedules([]);
     setPondDevicesError(null);
 
-    if (!selectedPondId) return () => { cancelled = true; };
+    if (!selectedPondId || isPondRevoked(selectedPondId)) {
+      return () => {
+        cancelled = true;
+        controller.abort();
+      };
+    }
 
     void (async () => {
       try {
-        const [devices, schedules] = await Promise.all([
-          getDevicesByPondId(selectedPondId),
-          getFeedingSchedules(selectedPondId),
-        ]);
+        const devices = await getDevicesByPondId(selectedPondId, { signal: controller.signal });
 
-        if (!cancelled) {
+        if (!cancelled && !isPondRevoked(selectedPondId)) {
           setPondDevices(devices);
-          setFeedingSchedules(schedules);
         }
       } catch (error) {
+        if (isAbortError(error) || controller.signal.aborted) return;
         if (!cancelled) {
           setPondDevices([]);
-          setFeedingSchedules([]);
-          setPondDevicesError(
-            error instanceof Error
-              ? error.message
-              : `Không thể tải thiết bị cho mã ao ${selectedPondId}.`,
-          );
+          const message = getErrorMessage(error, `Không thể tải thiết bị cho mã ao ${selectedPondId}.`);
+          setPondDevicesError(message);
+          if (isPondResourceRevocationError(error, "http")) {
+            reportRevokedPond(selectedPondId, message);
+          }
         }
       }
     })();
 
-    return () => { cancelled = true; };
+    const handleRevoked = (event: Event) => {
+      const revokedId = (event as CustomEvent<{ pondId?: string; message?: string }>).detail?.pondId;
+      if (revokedId !== selectedPondId) return;
+      controller.abort();
+      setPondDevices([]);
+      setPondDevicesError("Bạn không được phân công cho ao nuôi này!");
+    };
+
+    window.addEventListener("pond-access-revoked", handleRevoked);
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+      window.removeEventListener("pond-access-revoked", handleRevoked);
+    };
   }, [selectedPondId]);
 
   // Handlers
@@ -203,23 +285,45 @@ export const Monitoring = () => {
     setIsAssignFarmerOpen(true);
   }, []);
 
-  const handleDeletePond = useCallback(async (p: Pond) => {
+  const handleOpenReportFault = useCallback((dev: Devices) => {
+    setFaultDevice(dev);
+    setIsFaultModalOpen(true);
+  }, []);
+
+  const handleSubmitReportFault = useCallback(async (deviceId: string, reason: string) => {
+    const updated = await reportDeviceFault(deviceId, reason);
+    setPondDevices((prev) =>
+      prev.map((d) => ((d.deviceId || d.id) === deviceId ? { ...d, ...updated, status: "MAINTENANCE" } : d))
+    );
+    invalidateDevicesCache();
+    showToast("Đã gửi báo cáo thiết bị hỏng và chuyển sang trạng thái Bảo trì!", "success");
+  }, [showToast]);
+
+  const handleDeletePond = useCallback((p: Pond) => {
     const pondId = p.pondId || p.id;
     if (!pondId) {
       showToast("Không xác định được ao nuôi cần xóa.", "error");
       return;
     }
-    if (window.confirm(`Bạn có chắc chắn muốn xóa vuông nuôi "${p.name}"?`)) {
-      try {
-        await deletePond(pondId);
-        showToast(`Đã xóa vuông nuôi "${p.name}" thành công!`, "success");
-        invalidatePondsCache();
-        refetch();
-      } catch (err: any) {
-        showToast(err.message || "Không thể xóa ao nuôi", "error");
-      }
+    setDeleteConfirm({ isOpen: true, pond: p, loading: false });
+  }, [showToast]);
+
+  const handleConfirmDeletePond = useCallback(async () => {
+    const p = deleteConfirm.pond;
+    const pondId = p?.pondId || p?.id;
+    if (!p || !pondId) return;
+    setDeleteConfirm((prev) => ({ ...prev, loading: true }));
+    try {
+      await deletePond(pondId);
+      showToast(`Đã xóa vuông nuôi "${p.name || p.pondName}" thành công!`, "success");
+      setDeleteConfirm({ isOpen: false, pond: null, loading: false });
+      invalidatePondsCache();
+      refetch();
+    } catch (err: any) {
+      showToast(err.message || "Không thể xóa ao nuôi", "error");
+      setDeleteConfirm((prev) => ({ ...prev, loading: false }));
     }
-  }, [refetch, showToast]);
+  }, [deleteConfirm.pond, refetch, showToast]);
 
   const handleSavePond = async (data: CreatePondPayload) => {
     if (editingPond) {
@@ -248,10 +352,10 @@ export const Monitoring = () => {
         <div
           className={`fixed top-20 right-6 z-50 flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-2xl border text-xs sm:text-sm font-semibold animate-slideDown backdrop-blur-md ${
             toastMessage.type === "success"
-              ? "bg-emerald-950/90 text-emerald-200 border-emerald-500/50"
+              ? "bg-[var(--success-subtle)] text-[var(--success-on-subtle)] border-emerald-500/50"
               : toastMessage.type === "error"
-              ? "bg-rose-950/90 text-rose-200 border-rose-500/50"
-              : "bg-cyan-950/90 text-cyan-200 border-cyan-500/50"
+              ? "bg-[var(--danger-subtle)] text-[var(--danger-on-subtle)] border-rose-500/50"
+              : "bg-[var(--brand-subtle)] text-[var(--brand-on-subtle)] border-cyan-500/50"
           }`}
         >
           {toastMessage.type === "success" ? (
@@ -274,9 +378,9 @@ export const Monitoring = () => {
 
       {/* Toolbar: Search, Status filter, Add button */}
       <div className="relative z-20 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3 sm:p-4 rounded-2xl bg-[var(--panel-bg)] border border-[var(--panel-border)] shadow-sm">
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1 flex-wrap">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:flex-1 sm:flex-wrap min-w-0">
           {/* Search box with icon */}
-          <div className="flex h-10 flex-1 sm:max-w-xs items-center gap-2 rounded-xl border border-[var(--panel-border)] bg-[var(--panel-bg-dark)] px-3 text-xs text-[var(--text-primary)] hover:border-cyan-500 focus-within:border-[var(--accent)] focus-within:ring-1 focus-within:ring-[var(--accent)]/40 transition-colors">
+          <div className="flex h-10 w-full sm:w-auto sm:flex-1 sm:max-w-xs shrink-0 items-center gap-2 rounded-xl border border-[var(--panel-border)] bg-[var(--panel-bg-dark)] px-3 text-xs text-[var(--text-primary)] hover:border-cyan-500 focus-within:border-[var(--accent)] focus-within:ring-1 focus-within:ring-[var(--accent)]/40 transition-colors">
             <Search size={15} className="shrink-0 text-[var(--text-muted)]" />
             <input
               type="text"
@@ -297,6 +401,13 @@ export const Monitoring = () => {
                 onChange={(val) => {
                   setFarmFilter(val);
                   setPage(1);
+                  const next = new URLSearchParams(searchParams);
+                  if (val) {
+                    next.set("farmId", val);
+                  } else {
+                    next.delete("farmId");
+                  }
+                  setSearchParams(next, { replace: true });
                 }}
                 icon={<Building2 size={14} className="text-cyan-400" />}
                 placeholder="Lọc theo trại nuôi"
@@ -336,45 +447,44 @@ export const Monitoring = () => {
         <div className="dashboard-card p-6 text-sm text-[var(--text-muted)] text-center">
           Đang tải danh sách vuông nuôi...
         </div>
+      ) : pondsError ? (
+        <div role="alert" className="dashboard-card border-rose-900/50 p-6 text-sm text-[var(--danger-on-subtle)] text-center">
+          Không thể tải danh sách vuông nuôi: {pondsError}
+        </div>
       ) : ponds.length === 0 ? (
         <div className="dashboard-card p-6 text-sm text-[var(--text-muted)] text-center">
           {search || statusFilter || farmFilter ? "Không tìm thấy vuông nuôi phù hợp bộ lọc." : "Bạn chưa được cấp quyền truy cập vuông nuôi nào."}
         </div>
-      ) : pondsError ? (
-        <div className="dashboard-card border-rose-900/50 p-6 text-sm text-rose-300 text-center">
-          Không thể tải danh sách vuông nuôi: {pondsError}
-        </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
-            {/* Cột trái: Danh sách vuông & Thiết bị kết nối */}
-            <div className="lg:col-span-4 flex flex-col gap-4 sm:gap-5">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start min-w-0">
+            {/* Cột trái: Danh sách vuông */}
+            <div className="lg:col-span-4 min-w-0 flex flex-col gap-4 sm:gap-5">
               <PondList
-                ponds={ponds}
+                ponds={pagedPonds}
+                infoPond={infoPond}
                 selectedId={selectedPondId}
                 loading={pondsLoading}
-                onSelect={(id) => setSelectedPondId(id)}
+                onSelect={(id) => {
+                  setSelectedPondId(id);
+                  if (id && !isPondRevoked(id)) {
+                    localStorage.setItem(SELECTED_POND_STORAGE_KEY, id);
+                  }
+                }}
                 pagination={pagination}
                 onPageChange={setPage}
                 showAssignmentInfo={canManage}
                 staffList={staffList}
                 onAssignFarmer={canManage ? handleOpenAssignFarmer : undefined}
               />
-              {pondDevicesError ? (
-                <div role="alert" className="rounded-2xl border border-rose-500/40 bg-rose-950/40 p-4 text-xs text-rose-200">
-                  {pondDevicesError}
-                </div>
-              ) : (
-                <PondDevices devices={pondDevices} />
-              )}
             </div>
 
-            {/* Cột phải: Thông số chi tiết & Thao tác */}
-            <div className="lg:col-span-8 flex flex-col gap-4 sm:gap-5">
+            {/* Cột phải: Thông số chi tiết, Thiết bị kết nối & Thao tác */}
+            <div className="lg:col-span-8 min-w-0 flex flex-col gap-4 sm:gap-5">
               <PondInfo
                 pond={pond}
-                sensorReadings={waterQuality?.sensorReadings}
-                feedingSchedules={feedingSchedules}
+                sensorReadings={pondError || waterQualityError ? [] : waterQuality?.sensorReadings}
+                thresholds={pondError || waterQualityError ? [] : waterQuality?.thresholds}
                 loadingSensors={waterQualityLoading || pondLoading}
                 onEditPond={canManage ? handleEditPond : undefined}
                 onOpenThresholds={handleOpenThresholds}
@@ -384,11 +494,17 @@ export const Monitoring = () => {
                 staffList={staffList}
                 onAssignFarmer={canManage ? handleOpenAssignFarmer : undefined}
               />
+              {pondDevicesError ? (
+                <div role="alert" className="rounded-2xl border border-rose-500/40 bg-[var(--danger-subtle)] p-4 text-xs text-[var(--danger-on-subtle)]">
+                  {pondDevicesError}
+                </div>
+              ) : (
+                <PondDevices
+                  devices={pondDevices}
+                  onReportFault={canReportFault ? handleOpenReportFault : undefined}
+                />
+              )}
             </div>
-          </div>
-
-          <div>
-            <WaterQualitySummary />
           </div>
         </>
       )}
@@ -434,6 +550,27 @@ export const Monitoring = () => {
           }}
         />
       )}
+
+      <ReportFaultModal
+        isOpen={isFaultModalOpen}
+        onClose={() => {
+          setIsFaultModalOpen(false);
+          setFaultDevice(null);
+        }}
+        device={faultDevice}
+        onSubmit={handleSubmitReportFault}
+      />
+
+      <ConfirmModal
+        isOpen={deleteConfirm.isOpen}
+        onClose={() => setDeleteConfirm({ isOpen: false, pond: null, loading: false })}
+        onConfirm={handleConfirmDeletePond}
+        title="Xác nhận xóa vuông nuôi"
+        description={`Bạn có chắc chắn muốn xóa vuông nuôi "${deleteConfirm.pond?.name || deleteConfirm.pond?.pondName || ""}"? Hành động này không thể hoàn tác.`}
+        confirmText="Xóa vuông nuôi"
+        variant="danger"
+        loading={deleteConfirm.loading}
+      />
     </div>
   );
 };

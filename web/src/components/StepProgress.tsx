@@ -90,7 +90,7 @@ export const StepProgress: React.FC<StepProgressProps> = React.memo(({
                                             ? "border-cyan-400 bg-cyan-400/20 shadow-[0_0_12px_rgba(34,211,238,0.6)]"
                                             : isCompleted
                                             ? "border-cyan-500 bg-cyan-500 shadow-[0_0_8px_rgba(6,182,212,0.4)]"
-                                            : "border-slate-600 bg-[#0c242c]"
+                                            : "border-slate-600 bg-[var(--surface-sunken)]"
                                     }`}
                                 >
                                     {step.icon ? (
@@ -133,7 +133,7 @@ export const StepProgress: React.FC<StepProgressProps> = React.memo(({
                                             isCurrent
                                                 ? "text-white"
                                                 : isCompleted
-                                                ? "text-slate-100"
+                                                ? "text-[var(--text-heading)]"
                                                 : "text-slate-400"
                                         }`}
                                     >
@@ -194,7 +194,7 @@ export const StepProgress: React.FC<StepProgressProps> = React.memo(({
                                 } ${
                                     isPassed
                                         ? "border-cyan-400 bg-cyan-400 shadow-[0_0_12px_rgba(34,211,238,0.8)]"
-                                        : "border-slate-500 bg-[#0c242c]"
+                                        : "border-slate-500 bg-[var(--surface-sunken)]"
                                 }`}
                             >
                                 {step.icon ? (
@@ -205,7 +205,7 @@ export const StepProgress: React.FC<StepProgressProps> = React.memo(({
                             {/* Nhãn bước */}
                             <span
                                 className={`mt-3 text-xs md:text-sm font-medium text-center transition-colors duration-300 leading-tight px-1 ${
-                                    isPassed ? "text-slate-100 font-semibold" : "text-slate-400"
+                                    isPassed ? "text-[var(--text-heading)] font-semibold" : "text-slate-400"
                                 }`}
                             >
                                 {step.label || step.title}

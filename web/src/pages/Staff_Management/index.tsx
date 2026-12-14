@@ -13,6 +13,7 @@ import StaffDetailModal from "../../features/Staff_Management/components/StaffDe
 import AssignPondModal from "../../features/Staff_Management/components/AssignPondModal";
 import AssignFarmToManagerModal from "../../features/Staff_Management/components/AssignFarmToManagerModal";
 import ConfirmModal from "../../components/ConfirmModal";
+import Pagination from "../../components/Pagination";
 import type { User, UserStatus } from "../../types/User";
 import type { Pond } from "../../types/Pond";
 import type { Farm } from "../../types/Farm";
@@ -366,7 +367,7 @@ export default function StaffManagement() {
         <span>
           Bạn có chắc chắn muốn thay đổi trạng thái hoạt động của nhân viên{" "}
           <strong className="text-white">{staff.fullName}</strong> sang "
-          <strong className="text-cyan-300">{statusLabel}</strong>"? Dữ liệu trạng thái sẽ được cập nhật trực tiếp vào cơ sở dữ liệu.
+          <strong className="text-[var(--brand-on-subtle)]">{statusLabel}</strong>"? Dữ liệu trạng thái sẽ được cập nhật trực tiếp vào cơ sở dữ liệu.
         </span>
       ),
       confirmText: "Xác nhận thay đổi",
@@ -472,10 +473,10 @@ export default function StaffManagement() {
       {toastMessage && (
         <div
           className={`fixed top-20 right-6 z-[9999] flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-2xl border text-xs sm:text-sm font-semibold animate-slideDown backdrop-blur-md ${toastMessage.type === "success"
-              ? "bg-emerald-950/90 text-emerald-200 border-emerald-500/50"
+              ? "bg-[var(--success-subtle)] text-[var(--success-on-subtle)] border-emerald-500/50"
               : toastMessage.type === "error"
-                ? "bg-rose-950/90 text-rose-200 border-rose-500/50"
-                : "bg-cyan-950/90 text-cyan-200 border-cyan-500/50"
+                ? "bg-[var(--danger-subtle)] text-[var(--danger-on-subtle)] border-rose-500/50"
+                : "bg-[var(--brand-subtle)] text-[var(--brand-on-subtle)] border-cyan-500/50"
             }`}
         >
           {toastMessage.type === "success" ? (
@@ -572,6 +573,7 @@ export default function StaffManagement() {
         <div className="relative z-10">
           <StaffTable
             staffList={filteredStaff}
+            startIndex={(pagination.page - 1) * pagination.limit}
             ponds={ponds}
             farms={farms}
             onViewDetail={handleViewDetail}
@@ -638,13 +640,17 @@ export default function StaffManagement() {
         }}
       />
 
-      {pagination.totalPages > 1 && (
-        <div className="flex items-center justify-end gap-3 text-xs text-[var(--text-muted)]">
-          <button type="button" disabled={pagination.page <= 1} onClick={() => setPage(pagination.page - 1)} className="px-3 py-2 rounded-lg border border-[var(--panel-border)] disabled:opacity-50">Trước</button>
-          <span>Trang {pagination.page}/{pagination.totalPages}</span>
-          <button type="button" disabled={pagination.page >= pagination.totalPages} onClick={() => setPage(pagination.page + 1)} className="px-3 py-2 rounded-lg border border-[var(--panel-border)] disabled:opacity-50">Sau</button>
-        </div>
-      )}
+      {/* Phân trang dùng chung đồng bộ với hệ thống */}
+      <Pagination
+        currentPage={pagination.page}
+        totalPages={pagination.totalPages}
+        pageSize={pagination.limit}
+        totalItems={filteredCount}
+        onPageChange={setPage}
+        onPageSizeChange={setLimit}
+        pageSizeOptions={viewMode === "grid" ? [9, 18, 27, 36] : [10, 20, 50, 100]}
+        itemLabel="nhân sự"
+      />
 
       {/* Action Confirmation Modal */}
       <ConfirmModal

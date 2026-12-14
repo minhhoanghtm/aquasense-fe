@@ -90,6 +90,18 @@ export const assignFarmManager = async (
 };
 
 /**
+ * ADMIN thu hồi phân công Quản lý (Manager) khỏi trại nuôi
+ * PATCH /farms/:farmId/revoke-manager
+ */
+export const revokeFarmManager = async (
+  farmId: string
+): Promise<Farm> => {
+  return api<Farm>(`/farms/${farmId}/revoke-manager`, {
+    method: "PATCH",
+  });
+};
+
+/**
  * Xóa một trại nuôi
  * DELETE /farms/:farmId
  */

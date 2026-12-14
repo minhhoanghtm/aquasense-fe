@@ -9,11 +9,13 @@ import { FarmFormModal } from "../../features/Farms/components/FarmFormModal";
 import { FarmPondsModal } from "../../features/Farms/components/FarmPondsModal";
 import { AssignFarmManagerModal } from "../../features/Farms/components/AssignFarmManagerModal";
 import { ConfirmModal } from "../../components/ConfirmModal";
+import { Pagination } from "../../components/Pagination";
 import {
   getFarms,
   createFarm,
   updateFarm,
   deleteFarm,
+  revokeFarmManager,
 } from "../../services/farmApi";
 import { getStaffList } from "../../services/staffApi";
 import { getCurrentUser } from "../../services/authApi";
@@ -26,8 +28,6 @@ import type {
 import type { User } from "../../types/User";
 import {
   Building2,
-  ChevronLeft,
-  ChevronRight,
   AlertCircle,
   CheckCircle2,
   Loader2,
@@ -50,6 +50,7 @@ export default function FarmManagement() {
   const [search, setSearch] = useState<string>("");
   const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
   const [page, setPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(12);
   const [pagination, setPagination] = useState({
     total: 0,
     totalPages: 1,
@@ -69,6 +70,16 @@ export default function FarmManagement() {
   const [selectedFarmForManager, setSelectedFarmForManager] = useState<Farm | null>(null);
 
   const [deleteConfirm, setDeleteConfirm] = useState<{
+    isOpen: boolean;
+    farm: Farm | null;
+    loading: boolean;
+  }>({
+    isOpen: false,
+    farm: null,
+    loading: false,
+  });
+
+  const [revokeConfirm, setRevokeConfirm] = useState<{
     isOpen: boolean;
     farm: Farm | null;
     loading: boolean;
@@ -108,7 +119,7 @@ export default function FarmManagement() {
     try {
       const res = await getFarms({
         page,
-        limit: 12,
+        limit: pageSize,
         search: search.trim() || undefined,
       });
       setFarms(res.data || []);
@@ -124,7 +135,7 @@ export default function FarmManagement() {
     } finally {
       setLoading(false);
     }
-  }, [page, search]);
+  }, [page, pageSize, search]);
 
   useEffect(() => {
     fetchFarmsList();
@@ -171,11 +182,27 @@ export default function FarmManagement() {
     }
   };
 
+  // Revoke Manager
+  const handleConfirmRevoke = async () => {
+    if (!revokeConfirm.farm) return;
+    setRevokeConfirm((prev) => ({ ...prev, loading: true }));
+    try {
+      await revokeFarmManager(revokeConfirm.farm.farmId);
+      showToast(`Đã thu hồi phân công Quản lý khỏi trại "${revokeConfirm.farm.farmName}" thành công!`, "success");
+      setRevokeConfirm({ isOpen: false, farm: null, loading: false });
+      await fetchFarmsList();
+    } catch (err: any) {
+      const msg = err?.message || "Không thể thu hồi phân công Quản lý!";
+      showToast(msg, "error");
+      setRevokeConfirm((prev) => ({ ...prev, loading: false }));
+    }
+  };
+
   return (
     <div className="w-full mx-auto px-4 sm:px-6 py-4 sm:py-5 flex flex-col gap-4 sm:gap-5 text-left relative animate-fadeIn pb-12">
       {/* Toast notification */}
       {toast && (
-        <div className="fixed top-6 right-6 z-[120] flex items-center gap-3 px-4 py-3 rounded-2xl border bg-[#03161e]/95 backdrop-blur-xl shadow-2xl animate-slideIn">
+        <div className="fixed top-6 right-6 z-[120] flex items-center gap-3 px-4 py-3 rounded-2xl border bg-[var(--surface)] backdrop-blur-xl shadow-2xl animate-slideIn">
           {toast.type === "success" && <CheckCircle2 className="text-emerald-400" size={18} />}
           {toast.type === "error" && <AlertCircle className="text-rose-400" size={18} />}
           {toast.type === "info" && <AlertCircle className="text-cyan-400" size={18} />}
@@ -223,13 +250,13 @@ export default function FarmManagement() {
           </p>
         </div>
       ) : error && farms.length === 0 ? (
-        <div className="dashboard-card border-rose-900/50 p-8 text-center text-rose-300 text-xs sm:text-sm">
+        <div className="dashboard-card border-rose-900/50 p-8 text-center text-[var(--danger-on-subtle)] text-xs sm:text-sm">
           <AlertCircle size={24} className="mx-auto mb-2 text-rose-400" />
           <p className="font-semibold">{error}</p>
           <button
             type="button"
             onClick={fetchFarmsList}
-            className="mt-4 px-4 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border border-rose-500/30 text-xs font-semibold transition"
+            className="mt-4 px-4 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-[var(--danger-on-subtle)] border border-rose-500/30 text-xs font-semibold transition"
           >
             Thử tải lại
           </button>
@@ -279,6 +306,17 @@ export default function FarmManagement() {
                         }
                       : undefined
                   }
+                  onRevokeManager={
+                    isAdmin
+                      ? (f) => {
+                          setRevokeConfirm({
+                            isOpen: true,
+                            farm: f,
+                            loading: false,
+                          });
+                        }
+                      : undefined
+                  }
                   onViewPonds={(f) => {
                     setSelectedFarmForPonds(f);
                     setIsPondsModalOpen(true);
@@ -308,6 +346,7 @@ export default function FarmManagement() {
           ) : (
             <FarmTable
               farms={farms}
+              startIndex={(pagination.page - 1) * (pagination.limit || pageSize)}
               showAssignmentInfo={isAdminOrManager}
               staffList={staffList}
               canAssignManager={isAdmin}
@@ -316,6 +355,17 @@ export default function FarmManagement() {
                   ? (f) => {
                        setSelectedFarmForManager(f);
                        setIsAssignManagerOpen(true);
+                    }
+                  : undefined
+              }
+              onRevokeManager={
+                isAdmin
+                  ? (f) => {
+                      setRevokeConfirm({
+                        isOpen: true,
+                        farm: f,
+                        loading: false,
+                      });
                     }
                   : undefined
               }
@@ -345,36 +395,20 @@ export default function FarmManagement() {
             />
           )}
 
-          {/* Phân trang */}
-          {pagination.totalPages > 1 && (
-            <div className="flex items-center justify-between pt-3 text-xs text-[var(--text-muted)] px-2">
-              <span>
-                Trang <strong className="text-white font-semibold">{pagination.page}</strong> / {pagination.totalPages}
-                {" · "}Tổng cộng {pagination.total} trại nuôi
-              </span>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[var(--panel-border)] bg-[var(--panel-bg-dark)] text-xs text-[var(--text-primary)] hover:border-teal-400 hover:text-white transition disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
-                >
-                  <ChevronLeft size={14} />
-                  <span>Trước</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={page >= pagination.totalPages}
-                  onClick={() => setPage((p) => Math.min(pagination.totalPages, p + 1))}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[var(--panel-border)] bg-[var(--panel-bg-dark)] text-xs text-[var(--text-primary)] hover:border-teal-400 hover:text-white transition disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
-                >
-                  <span>Sau</span>
-                  <ChevronRight size={14} />
-                </button>
-              </div>
-            </div>
-          )}
+          {/* Phân trang dùng chung */}
+          <Pagination
+            currentPage={pagination.page}
+            totalPages={pagination.totalPages}
+            pageSize={pageSize}
+            totalItems={pagination.total}
+            onPageChange={setPage}
+            onPageSizeChange={(newSize) => {
+              setPageSize(newSize);
+              setPage(1);
+            }}
+            pageSizeOptions={[6, 12, 24, 48]}
+            itemLabel="trại nuôi"
+          />
         </div>
       )}
 
@@ -402,6 +436,10 @@ export default function FarmManagement() {
           showToast(`Đã phân quyền Quản lý phụ trách trại "${selectedFarmForManager?.farmName}" thành công!`, "success");
           await fetchFarmsList();
         }}
+        onRevokeSuccess={async () => {
+          showToast(`Đã thu hồi phân công Quản lý khỏi trại "${selectedFarmForManager?.farmName}" thành công!`, "success");
+          await fetchFarmsList();
+        }}
       />
 
       {/* Modal Chi tiết vuông nuôi */}
@@ -412,6 +450,7 @@ export default function FarmManagement() {
           setSelectedFarmForPonds(null);
         }}
         farm={selectedFarmForPonds}
+        onUpdated={fetchFarmsList}
       />
 
       {/* Modal Xác nhận Xóa */}
@@ -424,7 +463,7 @@ export default function FarmManagement() {
           <div>
             Bạn có chắc chắn muốn xóa trại nuôi{" "}
             <strong className="text-white">{deleteConfirm.farm?.farmName}</strong> không?
-            <p className="mt-2 text-rose-300 text-xs">
+            <p className="mt-2 text-[var(--danger-on-subtle)] text-xs">
               Lưu ý: Nếu trại này đang chứa các vuông nuôi, máy chủ sẽ từ chối xóa để bảo vệ toàn vẹn dữ liệu. Bạn cần chuyển hoặc xóa các vuông nuôi trước.
             </p>
           </div>
@@ -433,6 +472,27 @@ export default function FarmManagement() {
         cancelText="Hủy bỏ"
         variant="danger"
         loading={deleteConfirm.loading}
+      />
+
+      {/* Modal Xác nhận Thu hồi Quản lý */}
+      <ConfirmModal
+        isOpen={revokeConfirm.isOpen}
+        onClose={() => setRevokeConfirm({ isOpen: false, farm: null, loading: false })}
+        onConfirm={handleConfirmRevoke}
+        title="Xác nhận thu hồi Quản lý trại nuôi"
+        description={
+          <div>
+            Bạn có chắc chắn muốn thu hồi phân công Quản lý khỏi trại nuôi{" "}
+            <strong className="text-white">{revokeConfirm.farm?.farmName}</strong> không?
+            <p className="mt-2 text-[var(--warning-on-subtle)] text-xs">
+              Sau khi thu hồi, trại nuôi và các vuông nuôi trực thuộc sẽ tạm thời không có Quản lý phụ trách cho đến khi được phân công lại.
+            </p>
+          </div>
+        }
+        confirmText="Thu hồi Quản lý"
+        cancelText="Hủy bỏ"
+        variant="danger"
+        loading={revokeConfirm.loading}
       />
     </div>
   );

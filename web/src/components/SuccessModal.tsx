@@ -1,6 +1,6 @@
-import React from "react";
+import React, { useId } from "react";
 import { CheckCircle2, X } from "lucide-react";
-import { useModalZIndex } from "../utils/modalStack";
+import { useModalEscape, useModalZIndex } from "../utils/modalStack";
 
 export interface SuccessModalProps {
   isOpen: boolean;
@@ -18,32 +18,41 @@ export const SuccessModal: React.FC<SuccessModalProps> = ({
   confirmText = "Đóng",
 }) => {
   const zIndex = useModalZIndex(isOpen, 100);
+  const titleId = useId();
+  useModalEscape(isOpen, onClose);
 
   if (!isOpen) return null;
 
   return (
-    <div style={{ zIndex }} className="fixed inset-0 flex items-center justify-center p-4 bg-[#03161e]/85 backdrop-blur-sm animate-fadeIn">
-      <div className="w-full max-w-sm rounded-3xl border border-emerald-500/40 bg-[#07242e] p-6 shadow-[0_20px_60px_rgba(0,0,0,0.8),0_0_30px_rgba(16,185,129,0.2)] text-center flex flex-col items-center gap-4 relative animate-scaleUp">
+    <div
+      style={{ zIndex }}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      className="fixed inset-x-0 bottom-0 top-14 sm:top-16 flex items-center justify-center p-4 bg-[var(--bg-overlay)] animate-fadeIn"
+    >
+      <div className="w-full max-w-sm max-h-[min(85dvh,48rem)] overflow-y-auto rounded-xl border border-[var(--success-on-subtle)]/30 bg-[var(--surface)] p-6 shadow-2xl text-center flex flex-col items-center gap-4 relative animate-scaleUp">
         {/* Close button top right */}
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 p-1.5 rounded-xl text-[var(--text-muted)] hover:text-white hover:bg-white/10 transition cursor-pointer"
+          aria-label="Đóng"
+          className="absolute top-4 right-4 p-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--panel-highlight)] transition cursor-pointer"
         >
           <X size={18} />
         </button>
 
         {/* Success Icon */}
-        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 shadow-lg shadow-emerald-500/10">
-          <CheckCircle2 size={36} className="text-emerald-400" />
+        <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-[var(--success-subtle)] border border-[var(--success-on-subtle)]/30 text-[var(--success-on-subtle)]">
+          <CheckCircle2 size={32} />
         </div>
 
         {/* Text */}
         <div className="space-y-1.5 px-2">
-          <h3 className="text-lg font-bold text-[var(--text-heading)]">
+          <h3 id={titleId} className="text-lg font-bold text-[var(--text-heading)]">
             {title}
           </h3>
-          <p className="text-xs sm:text-sm text-[var(--text-muted)] leading-relaxed">
+          <p className="text-xs sm:text-sm text-[var(--text-body)] leading-relaxed">
             {message}
           </p>
         </div>
@@ -53,7 +62,7 @@ export const SuccessModal: React.FC<SuccessModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-[#041920] font-bold text-xs sm:text-sm hover:brightness-110 shadow-lg shadow-emerald-500/25 transition cursor-pointer"
+            className="w-full py-2.5 px-4 min-h-[40px] rounded-lg bg-[var(--success-solid)] text-[var(--success-fg)] font-bold text-xs sm:text-sm hover:opacity-90 transition cursor-pointer"
           >
             {confirmText}
           </button>

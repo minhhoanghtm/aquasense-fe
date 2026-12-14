@@ -80,7 +80,7 @@ export default function ManagedPondsTab({ ponds, devices, user }: ManagedPondsTa
 
         <div className="flex flex-wrap items-center gap-3">
           {assignedPonds.length > 0 && assignedPonds.length !== ponds.length && (
-            <div className="flex items-center rounded-xl bg-[#041920] p-1 border border-cyan-900/60 text-xs">
+            <div className="flex items-center rounded-xl bg-[var(--surface-sunken)] p-1 border border-[var(--border-strong)] text-xs">
               <button
                 type="button"
                 onClick={() => setFilterMode("assigned")}
@@ -148,7 +148,7 @@ export default function ManagedPondsTab({ ponds, devices, user }: ManagedPondsTa
                   <div>
                     {isUserAssigned && (
                       <div className="flex items-center gap-1.5 mb-1">
-                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[9px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
+                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[9px] font-bold bg-cyan-500/20 text-[var(--brand-on-subtle)] border border-cyan-500/40">
                           <CheckCircle2 size={9} /> Phụ trách
                         </span>
                       </div>

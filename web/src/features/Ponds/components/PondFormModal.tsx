@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useId } from "react";
 import { X, Droplets, Layers, Ruler, Users, MapPin, Box, Building2 } from "lucide-react";
 import type { Pond, PondStatus } from "../../../types/Pond";
 import type { Farm } from "../../../types/Farm";
 import type { CreatePondPayload } from "../../../services/pondApi";
 import { getCurrentUser } from "../../../services/authApi";
 import Dropdown from "../../../components/Dropdown";
-import { useModalZIndex } from "../../../utils/modalStack";
+import { useModalEscape, useModalZIndex } from "../../../utils/modalStack";
 
 interface PondFormModalProps {
   isOpen: boolean;
@@ -23,6 +23,8 @@ export const PondFormModal: React.FC<PondFormModalProps> = ({
   farms = [],
 }) => {
   const zIndex = useModalZIndex(isOpen, 100);
+  const titleId = useId();
+  useModalEscape(isOpen, onClose);
   const [pondName, setPondName] = useState("");
   const [farmId, setFarmId] = useState<string>("");
   const [areaM2, setAreaM2] = useState<number | "">("");
@@ -68,9 +70,20 @@ export const PondFormModal: React.FC<PondFormModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const currentUser = getCurrentUser();
-    const isManager = currentUser?.role?.toUpperCase() === "MANAGER";
+    const role = currentUser?.role?.toUpperCase();
+    const isManager = role === "MANAGER";
+    const isAdmin = role === "ADMIN";
+    const selectedFarm = farmId ? farms.find((f) => f.farmId === farmId) : undefined;
     if (isManager && !farmId) {
       setErrorMsg("Quản lý bắt buộc phải chọn trang trại phụ trách cho vuông nuôi.");
+      return;
+    }
+    if (!isEditing && isAdmin && selectedFarm && !selectedFarm.ownerId) {
+      setErrorMsg("Trại nuôi này chưa được phân công Quản lý. Vui lòng phân công Quản lý trước khi tạo vuông nuôi thuộc trại.");
+      return;
+    }
+    if (isEditing && initialData?.farmId && farmId && farmId !== initialData.farmId) {
+      setErrorMsg("Vuông nuôi đã thuộc một trang trại khác. Vui lòng gỡ khỏi trại cũ trước khi gán sang trại mới.");
       return;
     }
     if (pondName.trim().length < 2 || pondName.trim().length > 100) {
@@ -97,12 +110,18 @@ export const PondFormModal: React.FC<PondFormModalProps> = ({
     try {
       setSubmitting(true);
       setErrorMsg("");
+      const farmPayload = farmId
+        ? { farmId }
+        : isEditing && initialData?.farmId && !isManager
+          ? { farmId: null }
+          : {};
       await onSubmit({
         pondName: pondName.trim(),
         areaM2: Number(areaM2),
         depthM: Number(depthM),
         shrimpDensity: Number(shrimpDensity),
-        ...(farmId ? { farmId } : {}),
+        ...farmPayload,
+        ...(!isEditing && isAdmin && selectedFarm?.ownerId ? { userId: selectedFarm.ownerId } : {}),
         ...(location.trim() ? { location: location.trim() } : {}),
         ...(capacity !== "" ? { capacity: Number(capacity) } : {}),
         ...(status ? { status } : {}),
@@ -116,16 +135,22 @@ export const PondFormModal: React.FC<PondFormModalProps> = ({
   };
 
   return (
-    <div style={{ zIndex }} className="fixed inset-0 flex items-center justify-center p-4 bg-[#03161e]/85 animate-fadeIn">
-      <div className="w-full max-w-xl overflow-hidden rounded-3xl border border-[var(--panel-border-strong)] bg-[#07242e]/98 shadow-[0_20px_60px_rgba(0,0,0,0.8),0_0_30px_rgba(45,212,195,0.15)] text-left flex flex-col">
+    <div
+      style={{ zIndex }}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      className="fixed inset-x-0 bottom-0 top-14 sm:top-16 flex items-center justify-center p-4 bg-[var(--bg-overlay)] animate-fadeIn"
+    >
+      <div className="w-full max-w-xl max-h-full overflow-y-auto rounded-2xl border border-[var(--panel-border-strong)] bg-[var(--surface)] shadow-2xl text-left flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[var(--divider)] px-6 py-4 bg-[#051c24]">
+        <div className="flex items-center justify-between border-b border-[var(--divider)] px-6 py-4 bg-[var(--surface)]">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-cyan-500/10 text-[var(--accent)] border border-cyan-500/30">
               <Droplets size={18} />
             </div>
             <div>
-              <h3 className="text-base sm:text-lg font-bold text-[var(--text-heading)]">
+              <h3 id={titleId} className="text-base sm:text-lg font-bold text-[var(--text-heading)]">
                 {isEditing ? "Chỉnh sửa vuông nuôi" : "Thêm vuông nuôi mới"}
               </h3>
               <p className="text-xs text-[var(--text-muted)]">
@@ -136,6 +161,7 @@ export const PondFormModal: React.FC<PondFormModalProps> = ({
           <button
             type="button"
             onClick={onClose}
+            aria-label="Đóng"
             className="p-1.5 rounded-xl text-[var(--text-muted)] hover:text-white hover:bg-white/10 transition cursor-pointer"
           >
             <X size={18} />
@@ -145,7 +171,7 @@ export const PondFormModal: React.FC<PondFormModalProps> = ({
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {errorMsg && (
-            <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs">
+            <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-[var(--danger-on-subtle)] text-xs">
               {errorMsg}
             </div>
           )}
@@ -155,7 +181,7 @@ export const PondFormModal: React.FC<PondFormModalProps> = ({
             <label className="block text-xs font-semibold text-[var(--text-body)] mb-1.5">
               Tên vuông nuôi <span className="text-rose-400">*</span>
             </label>
-            <div className="flex items-center gap-2 rounded-xl border border-cyan-800/80 bg-[#051c24] px-3 py-2.5 transition-all duration-200 hover:border-cyan-500 focus-within:border-cyan-400 focus-within:ring-1 focus-within:ring-cyan-400/40 shadow-sm">
+            <div className="flex items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2.5 transition-all duration-200 hover:border-cyan-500 focus-within:border-cyan-400 focus-within:ring-1 focus-within:ring-cyan-400/40 shadow-sm">
               <Droplets size={15} className="text-cyan-400 shrink-0" />
               <input
                 type="text"
@@ -177,13 +203,25 @@ export const PondFormModal: React.FC<PondFormModalProps> = ({
               <Dropdown
                 value={farmId}
                 options={[
-                  { label: "-- Không chọn / Trại riêng --", value: "" },
-                  ...farms.map((f) => ({
-                    label: f.farmName,
-                    description: f.address || undefined,
-                    badge: f.pondCount !== undefined ? `${f.pondCount} ao` : undefined,
-                    value: f.farmId,
-                  })),
+                  ...(getCurrentUser()?.role?.toUpperCase() === "MANAGER"
+                    ? []
+                    : [{ label: "-- Không chọn / Trại riêng --", value: "" }]),
+                  ...farms.map((f) => {
+                    const isLockedByExistingFarm = Boolean(
+                      isEditing && initialData?.farmId && f.farmId !== initialData.farmId,
+                    );
+                    return {
+                      label: f.farmName,
+                      description: f.address || undefined,
+                      badge: isLockedByExistingFarm
+                        ? "Cần gỡ trại cũ"
+                        : f.pondCount !== undefined
+                          ? `${f.pondCount} ao`
+                          : undefined,
+                      value: f.farmId,
+                      disabled: isLockedByExistingFarm,
+                    };
+                  }),
                 ]}
                 onChange={setFarmId}
                 icon={<Building2 size={15} className="text-purple-400" />}
@@ -199,7 +237,7 @@ export const PondFormModal: React.FC<PondFormModalProps> = ({
               <label className="block text-xs font-semibold text-[var(--text-body)] mb-1.5">
                 Diện tích mặt nước (m²) <span className="text-rose-400">*</span>
               </label>
-              <div className="flex items-center gap-2 rounded-xl border border-cyan-800/80 bg-[#051c24] px-3 py-2.5 transition-all duration-200 hover:border-cyan-500 focus-within:border-cyan-400 focus-within:ring-1 focus-within:ring-cyan-400/40 shadow-sm">
+              <div className="flex items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2.5 transition-all duration-200 hover:border-cyan-500 focus-within:border-cyan-400 focus-within:ring-1 focus-within:ring-cyan-400/40 shadow-sm">
                 <Layers size={15} className="text-amber-400 shrink-0" />
                 <input
                   type="number"
@@ -219,7 +257,7 @@ export const PondFormModal: React.FC<PondFormModalProps> = ({
               <label className="block text-xs font-semibold text-[var(--text-body)] mb-1.5">
                 Độ sâu mực nước (m) <span className="text-rose-400">*</span>
               </label>
-              <div className="flex items-center gap-2 rounded-xl border border-cyan-800/80 bg-[#051c24] px-3 py-2.5 transition-all duration-200 hover:border-cyan-500 focus-within:border-cyan-400 focus-within:ring-1 focus-within:ring-cyan-400/40 shadow-sm">
+              <div className="flex items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2.5 transition-all duration-200 hover:border-cyan-500 focus-within:border-cyan-400 focus-within:ring-1 focus-within:ring-cyan-400/40 shadow-sm">
                 <Ruler size={15} className="text-teal-400 shrink-0" />
                 <input
                   type="number"
@@ -242,7 +280,7 @@ export const PondFormModal: React.FC<PondFormModalProps> = ({
               <label className="block text-xs font-semibold text-[var(--text-body)] mb-1.5">
                 Vị trí vuông nuôi
               </label>
-              <div className="flex items-center gap-2 rounded-xl border border-cyan-800/80 bg-[#051c24] px-3 py-2.5 transition-all duration-200 hover:border-cyan-500 focus-within:border-cyan-400 focus-within:ring-1 focus-within:ring-cyan-400/40 shadow-sm">
+              <div className="flex items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2.5 transition-all duration-200 hover:border-cyan-500 focus-within:border-cyan-400 focus-within:ring-1 focus-within:ring-cyan-400/40 shadow-sm">
                 <MapPin size={15} className="text-emerald-400 shrink-0" />
                 <input
                   type="text"
@@ -258,7 +296,7 @@ export const PondFormModal: React.FC<PondFormModalProps> = ({
               <label className="block text-xs font-semibold text-[var(--text-body)] mb-1.5">
                 Sức chứa (m³)
               </label>
-              <div className="flex items-center gap-2 rounded-xl border border-cyan-800/80 bg-[#051c24] px-3 py-2.5 transition-all duration-200 hover:border-cyan-500 focus-within:border-cyan-400 focus-within:ring-1 focus-within:ring-cyan-400/40 shadow-sm">
+              <div className="flex items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2.5 transition-all duration-200 hover:border-cyan-500 focus-within:border-cyan-400 focus-within:ring-1 focus-within:ring-cyan-400/40 shadow-sm">
                 <Box size={15} className="text-cyan-400 shrink-0" />
                 <input
                   type="number"
@@ -280,7 +318,7 @@ export const PondFormModal: React.FC<PondFormModalProps> = ({
               <label className="block text-xs font-semibold text-[var(--text-body)] mb-1.5">
                 Mật độ thả giống (con/m²) <span className="text-rose-400">*</span>
               </label>
-              <div className="flex items-center gap-2 rounded-xl border border-cyan-800/80 bg-[#051c24] px-3 py-2.5 transition-all duration-200 hover:border-cyan-500 focus-within:border-cyan-400 focus-within:ring-1 focus-within:ring-cyan-400/40 shadow-sm">
+              <div className="flex items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2.5 transition-all duration-200 hover:border-cyan-500 focus-within:border-cyan-400 focus-within:ring-1 focus-within:ring-cyan-400/40 shadow-sm">
                 <Users size={15} className="text-purple-400 shrink-0" />
                 <input
                   type="number"

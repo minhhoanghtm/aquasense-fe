@@ -1,0 +1,15 @@
+User-agent: *
+Allow: /login
+Allow: /forgot-password
+Disallow: /dashboard
+Disallow: /farms
+Disallow: /monitoring
+Disallow: /crops
+Disallow: /devices
+Disallow: /alerts
+Disallow: /ai-analysis
+Disallow: /notifications
+Disallow: /staff
+Disallow: /profile
+Disallow: /settings
+Disallow: /403

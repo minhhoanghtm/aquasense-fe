@@ -1,9 +1,9 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useId } from "react";
 import { X, Cpu, Radio, Layers, Wifi, Activity } from "lucide-react";
 import type { Devices } from "../../types/Devices";
 import type { Pond } from "../../types/Pond";
 import Dropdown, { type DropdownOption } from "../../components/Dropdown";
-import { useModalZIndex } from "../../utils/modalStack";
+import { useModalEscape, useModalZIndex } from "../../utils/modalStack";
 
 interface DeviceFormModalProps {
   isOpen: boolean;
@@ -11,7 +11,7 @@ interface DeviceFormModalProps {
   onSubmit: (data: {
     deviceName: string;
     macAddress: string;
-    pondId: string;
+    pondId?: string | null;
     firmwareVersion?: string;
     status?: string;
   }) => Promise<void>;
@@ -32,10 +32,12 @@ export const DeviceFormModal: React.FC<DeviceFormModalProps> = ({
   const [firmwareVersion, setFirmwareVersion] = useState("");
   const [status, setStatus] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const titleId = useId();
+  useModalEscape(isOpen, onClose, submitting);
   const [errorMsg, setErrorMsg] = useState("");
 
   const pondOptions = useMemo<DropdownOption[]>(() => {
-    return ponds.map((p) => {
+    const list = ponds.map((p) => {
       const pId = p.pondId || p.id || "";
       const areaDesc =
         p.areaM2 !== undefined
@@ -49,6 +51,10 @@ export const DeviceFormModal: React.FC<DeviceFormModalProps> = ({
         badge: areaDesc,
       };
     });
+    return [
+      { label: "Chưa gán vào ao nào / Tháo khỏi ao", value: "" },
+      ...list,
+    ];
   }, [ponds]);
 
   const statusOptions: DropdownOption[] = [
@@ -65,7 +71,7 @@ export const DeviceFormModal: React.FC<DeviceFormModalProps> = ({
     if (initialData) {
       setDeviceName(initialData.deviceName || initialData.name || "");
       setMacAddress(initialData.macAddress || "");
-      setPondId(initialData.pondId || ponds[0]?.id || "");
+      setPondId(initialData.pondId || "");
       setFirmwareVersion(initialData.firmwareVersion || "");
       setStatus(initialData.status || "");
     } else {
@@ -90,10 +96,6 @@ export const DeviceFormModal: React.FC<DeviceFormModalProps> = ({
       setErrorMsg("Vui lòng nhập địa chỉ MAC của thiết bị.");
       return;
     }
-    if (!pondId) {
-      setErrorMsg("Vui lòng chọn vuông nuôi để gán thiết bị.");
-      return;
-    }
 
     try {
       setSubmitting(true);
@@ -101,7 +103,7 @@ export const DeviceFormModal: React.FC<DeviceFormModalProps> = ({
       await onSubmit({
         deviceName: deviceName.trim(),
         macAddress: macAddress.trim(),
-        pondId,
+        pondId: pondId || null,
         firmwareVersion: firmwareVersion.trim() || undefined,
         status: status || undefined,
       });
@@ -114,16 +116,22 @@ export const DeviceFormModal: React.FC<DeviceFormModalProps> = ({
   };
 
   return (
-    <div style={{ zIndex }} className="fixed inset-0 flex items-center justify-center p-4 bg-[#03161e]/85 animate-fadeIn">
-      <div className="w-full max-w-xl overflow-hidden rounded-3xl border border-[var(--panel-border-strong)] bg-[#07242e]/98 shadow-[0_20px_60px_rgba(0,0,0,0.8),0_0_30px_rgba(45,212,195,0.15)] text-left flex flex-col">
+    <div
+      style={{ zIndex }}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      className="fixed inset-x-0 bottom-0 top-14 sm:top-16 flex items-center justify-center p-4 bg-[var(--bg-overlay)] animate-fadeIn"
+    >
+      <div className="w-full max-w-xl max-h-full overflow-y-auto rounded-2xl border border-[var(--panel-border-strong)] bg-[var(--surface)] shadow-2xl text-left flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[var(--divider)] px-6 py-4 bg-[#051c24]">
+        <div className="flex items-center justify-between border-b border-[var(--divider)] px-6 py-4 bg-[var(--surface)]">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-cyan-500/10 text-[var(--accent)] border border-cyan-500/30">
               <Cpu size={18} />
             </div>
             <div>
-              <h3 className="text-base sm:text-lg font-bold text-[var(--text-heading)]">
+              <h3 id={titleId} className="text-base sm:text-lg font-bold text-[var(--text-heading)]">
                 {isEditing ? "Chỉnh sửa thiết bị cảm biến" : "Đăng ký thiết bị mới"}
               </h3>
               <p className="text-xs text-[var(--text-muted)]">
@@ -136,6 +144,7 @@ export const DeviceFormModal: React.FC<DeviceFormModalProps> = ({
           <button
             type="button"
             onClick={onClose}
+            aria-label="Đóng"
             className="p-1.5 rounded-xl text-[var(--text-muted)] hover:text-white hover:bg-white/10 transition cursor-pointer"
           >
             <X size={18} />
@@ -145,7 +154,7 @@ export const DeviceFormModal: React.FC<DeviceFormModalProps> = ({
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {errorMsg && (
-            <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs">
+            <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-[var(--danger-on-subtle)] text-xs">
               {errorMsg}
             </div>
           )}
@@ -156,7 +165,7 @@ export const DeviceFormModal: React.FC<DeviceFormModalProps> = ({
               <label className="block text-xs font-semibold text-[var(--text-body)] mb-1.5">
                 Tên thiết bị <span className="text-rose-400">*</span>
               </label>
-              <div className="flex items-center gap-2 rounded-xl border border-cyan-800/80 bg-[#051c24] px-3 py-2.5 transition-all duration-200 hover:border-cyan-500 focus-within:border-cyan-400 focus-within:ring-1 focus-within:ring-cyan-400/40 shadow-sm">
+              <div className="flex items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2.5 transition-all duration-200 hover:border-cyan-500 focus-within:border-cyan-400 focus-within:ring-1 focus-within:ring-cyan-400/40 shadow-sm">
                 <Radio size={15} className="text-cyan-400 shrink-0" />
                 <input
                   type="text"
@@ -173,7 +182,7 @@ export const DeviceFormModal: React.FC<DeviceFormModalProps> = ({
               <label className="block text-xs font-semibold text-[var(--text-body)] mb-1.5">
                 Địa chỉ MAC <span className="text-rose-400">*</span>
               </label>
-              <div className="flex items-center gap-2 rounded-xl border border-cyan-800/80 bg-[#051c24] px-3 py-2.5 transition-all duration-200 hover:border-cyan-500 focus-within:border-cyan-400 focus-within:ring-1 focus-within:ring-cyan-400/40 shadow-sm">
+              <div className="flex items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2.5 transition-all duration-200 hover:border-cyan-500 focus-within:border-cyan-400 focus-within:ring-1 focus-within:ring-cyan-400/40 shadow-sm">
                 <Wifi size={15} className="text-teal-400 shrink-0" />
                 <input
                   type="text"
@@ -190,7 +199,7 @@ export const DeviceFormModal: React.FC<DeviceFormModalProps> = ({
           {/* Row 2: Assigned Pond */}
           <div className="relative z-30">
             <label className="block text-xs font-semibold text-[var(--text-body)] mb-1.5">
-              Vuông nuôi gắn kết <span className="text-rose-400">*</span>
+              Vuông nuôi gắn kết (để trống nếu tháo khỏi ao)
             </label>
             <Dropdown
               value={pondId}
@@ -208,7 +217,7 @@ export const DeviceFormModal: React.FC<DeviceFormModalProps> = ({
               <label className="block text-xs font-semibold text-[var(--text-body)] mb-1.5">
                 Phiên bản Firmware
               </label>
-              <div className="flex items-center gap-2 rounded-xl border border-cyan-800/80 bg-[#051c24] px-3 py-2.5 transition-all duration-200 hover:border-cyan-500 focus-within:border-cyan-400 focus-within:ring-1 focus-within:ring-cyan-400/40 shadow-sm">
+              <div className="flex items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2.5 transition-all duration-200 hover:border-cyan-500 focus-within:border-cyan-400 focus-within:ring-1 focus-within:ring-cyan-400/40 shadow-sm">
                 <Cpu size={15} className="text-purple-400 shrink-0" />
                 <input
                   type="text"

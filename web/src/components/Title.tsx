@@ -1,9 +1,9 @@
 import { memo } from "react";
 import type { Pond } from "../types/Pond";
-import { Droplet, MapPin, Calendar } from "lucide-react";
+import { Droplet, Building2, Calendar } from "lucide-react";
 import { formatVietnamDateTime } from "../utils/date";
 import type { Devices } from "../types/Devices";
-import { getPondConnectionStatus } from "../utils/deviceConnection";
+import { getLatestDeviceConnectionTime, getPondConnectionStatus } from "../utils/deviceConnection";
 
 interface TitleProps {
   title: string,
@@ -24,10 +24,25 @@ const Title = memo(({
   device,
   devices
 }: TitleProps) => {
-  const updatedAt = pond?.updatedAt ?? pond?.createdAt;
+  const pondDevices = devices ?? (device ? [device] : []);
+  const latestDeviceMs = getLatestDeviceConnectionTime(pondDevices);
+  const pondUpdatedMs = pond?.updatedAt || pond?.createdAt ? new Date(pond.updatedAt ?? pond.createdAt ?? "").getTime() : 0;
+  const updatedAt =
+    latestDeviceMs > pondUpdatedMs
+      ? new Date(latestDeviceMs).toISOString()
+      : (pond?.updatedAt ?? pond?.createdAt);
   // Prefer the full pond device list. `device` remains for pages that have not
   // loaded the list yet, and is never used as a browser/WebSocket proxy.
-  const connection = getPondConnectionStatus(devices ?? (device ? [device] : []));
+  const connection = getPondConnectionStatus(pondDevices);
+  const connectionLabel = pondDevices.length === 0 ? "Chưa gắn thiết bị" : connection.label;
+  const badgeToneClass =
+    connection.status === "ONLINE"
+      ? "bg-emerald-500/10 border-emerald-500/30"
+      : connection.status === "OFFLINE"
+        ? "bg-rose-500/10 border-rose-500/30"
+        : connection.status === "MAINTENANCE"
+          ? "bg-amber-500/10 border-amber-500/30"
+          : "bg-[var(--panel-bg-dark)] border-[var(--panel-border)]";
 
   return (
     <div className={`flex flex-col w-full min-h-[58px] ${className}`}>
@@ -51,9 +66,9 @@ const Title = memo(({
               <span>{pond.name}</span>
             </div>
 
-            <div className="flex items-center gap-1.5 whitespace-nowrap">
-              <MapPin size={13} className="text-[var(--accent)]" />
-              <span>{pond.location || "Chưa cập nhật"}</span>
+            <div className="flex items-center gap-1.5 whitespace-nowrap" title="Trang trại">
+              <Building2 size={13} className="text-[var(--accent)]" />
+              <span>{pond.farm?.farmName || pond.farm?.name || pond.farmName || (pond.farmId ? "Đã thuộc trại" : "Chưa thuộc trại")}</span>
             </div>
 
             <div className="flex items-center gap-1.5 whitespace-nowrap">
@@ -63,13 +78,15 @@ const Title = memo(({
               </span>
             </div>
 
-            <div className="flex items-center gap-1.5 whitespace-nowrap">
+            <div className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 ${badgeToneClass}`}>
               <span className="relative flex h-2 w-2">
-                <span className={`animate-ping absolute inline-flex h-full w-full rounded-full ${connection.dotClass} opacity-75`}></span>
+                {connection.status === "ONLINE" && (
+                  <span className={`animate-ping absolute inline-flex h-full w-full rounded-full ${connection.dotClass} opacity-75`}></span>
+                )}
                 <span className={`relative inline-flex rounded-full h-2 w-2 ${connection.dotClass}`}></span>
               </span>
-              <span className={`${connection.colorClass} font-medium`}>
-                {connection.label}
+              <span className={`${connection.colorClass} font-semibold`}>
+                {connectionLabel}
               </span>
             </div>
           </div>

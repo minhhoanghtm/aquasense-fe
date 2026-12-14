@@ -1,75 +1,48 @@
-# React + TypeScript + Vite
+# AquaSense Web Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Frontend quản lý trang trại nuôi tôm thông minh **AquaSense IoT** (React + TypeScript + Vite).
 
-Currently, two official plugins are available:
+## Yêu cầu môi trường
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Node.js >= 20 (đã kiểm thử trên Node v24.13.0)
+- npm >= 10
+- Backend `shrimp-core-backend` đang chạy (mặc định `http://localhost:3000`)
 
-## React Compiler
+## Cài đặt & Chạy Development
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+1. Cài dependencies:
+   ```bash
+   npm install
+   ```
+2. Tạo file `.env` từ mẫu:
+   ```bash
+   cp .env.example .env
+   ```
+3. Khởi động dev server:
+   ```bash
+   npm run dev
+   ```
+   Mặc định ứng dụng chạy tại `http://localhost:5173` và kết nối tới Backend `http://localhost:3000`.
 
-## Expanding the ESLint configuration
+## Cấu hình nhanh qua `.env`
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+Tất cả port, host, API URL, WebSocket URL, namespace và timeout được quản lý tập trung qua `.env` và module [`src/config/env.ts`](src/config/env.ts).
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+- **Đổi port Frontend**: chỉnh `VITE_PORT=5175` trong `.env` và khởi động lại `npm run dev` (không cần sửa `vite.config.ts` hay `package.json`).
+  > Lưu ý: nếu đổi sang port mới (ví dụ `5175`), cần đảm bảo `CORS_ORIGIN` phía Backend cho phép origin mới.
+- **Đổi Backend / WebSocket URL**: chỉnh `VITE_BACKEND_URL` trong `.env` (các biến `VITE_API_BASE_URL`, `VITE_WS_URL`, `VITE_PROXY_TARGET` tự mở rộng theo `${VITE_BACKEND_URL}`).
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+Xem hướng dẫn chi tiết tại:
+- [docs/FRONTEND_ENV_CONFIGURATION.md](docs/FRONTEND_ENV_CONFIGURATION.md)
+- [docs/FRONTEND_ENV_MIGRATION_REPORT.md](docs/FRONTEND_ENV_MIGRATION_REPORT.md)
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Lệnh kiểm tra chất lượng & E2E
 
-```
-
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+npm run lint
+npx tsc --noEmit
+npm run build
+npm run preview
+node --test e2e/env-config.test.mjs
+node --test e2e/aqs204-auth-cors-live.test.mjs e2e/aqs204-auth-hotfix.test.mjs e2e/aqs204-revocation-and-ws.test.mjs
 ```

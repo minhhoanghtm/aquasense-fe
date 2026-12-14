@@ -22,6 +22,7 @@ interface StaffTableProps {
   staffList: User[];
   ponds: Pond[];
   farms?: Farm[];
+  startIndex?: number;
   onViewDetail: (staff: User) => void;
   onEdit: (staff: User) => void;
   onDelete: (staff: User) => void;
@@ -39,6 +40,7 @@ export const StaffTable: React.FC<StaffTableProps> = ({
   staffList,
   ponds,
   farms = [],
+  startIndex = 0,
   onViewDetail,
   onEdit: _onEdit,
   onDelete,
@@ -64,13 +66,13 @@ export const StaffTable: React.FC<StaffTableProps> = ({
       case "ADMIN":
         return {
           label: getRoleLabel(role),
-          color: "bg-amber-500/15 text-amber-300 border-amber-500/30",
+          color: "bg-amber-500/15 text-[var(--warning-on-subtle)] border-amber-500/30",
         };
       case "FARMER":
       default:
         return {
           label: "Nông dân",
-          color: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+          color: "bg-emerald-500/15 text-[var(--success-on-subtle)] border-emerald-500/30",
         };
     }
   };
@@ -87,7 +89,7 @@ export const StaffTable: React.FC<StaffTableProps> = ({
         return {
           label: "Chờ phê duyệt",
           dotColor: "bg-amber-400 animate-ping",
-          badgeColor: "bg-amber-500/15 text-amber-300 border-amber-500/40",
+          badgeColor: "bg-amber-500/15 text-[var(--warning-on-subtle)] border-amber-500/40",
         };
       case "INACTIVE":
       case "ON_LEAVE":
@@ -95,7 +97,7 @@ export const StaffTable: React.FC<StaffTableProps> = ({
         return {
           label: "Không hoạt động",
           dotColor: "bg-rose-500",
-          badgeColor: "bg-rose-500/15 text-rose-300 border-rose-500/30",
+          badgeColor: "bg-rose-500/15 text-[var(--danger-on-subtle)] border-rose-500/30",
         };
     }
   };
@@ -106,6 +108,7 @@ export const StaffTable: React.FC<StaffTableProps> = ({
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="border-b border-[var(--divider)] bg-[var(--panel-bg-dark)] text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              <th className="py-3.5 px-3 text-center w-14">STT</th>
               <th className="py-3.5 px-4 sm:px-5">Nhân sự</th>
               <th className="py-3.5 px-4">Liên hệ</th>
               <th className="py-3.5 px-4">Vai trò & Phòng ban</th>
@@ -115,7 +118,7 @@ export const StaffTable: React.FC<StaffTableProps> = ({
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--divider)] text-xs text-[var(--text-body)]">
-            {staffList.map((staff) => {
+            {staffList.map((staff, index) => {
               const roleInfo = getRoleBadge(staff.role);
               const mayManage = canManage(staff);
               const statusInfo = getStatusBadge(staff.status);
@@ -140,8 +143,13 @@ export const StaffTable: React.FC<StaffTableProps> = ({
               return (
                 <tr
                   key={staff.id}
-                  className="transition-colors hover:bg-cyan-950/30"
+                  className="transition-colors hover:bg-[var(--brand-subtle)]"
                 >
+                  {/* STT */}
+                  <td className="py-3.5 px-3 text-center font-medium text-slate-400">
+                    {startIndex + index + 1}
+                  </td>
+
                   {/* Staff Info */}
                   <td className="py-3.5 px-4 sm:px-5">
                     <div className="flex items-center gap-3">
@@ -173,7 +181,7 @@ export const StaffTable: React.FC<StaffTableProps> = ({
                         {staff.email}
                       </span>
                       {staff.phoneNumber && (
-                        <span className="flex items-center gap-1.5 text-slate-300">
+                        <span className="flex items-center gap-1.5 text-[var(--text-body)]">
                           <Phone size={12} className="text-emerald-400 shrink-0" />
                           {staff.phoneNumber}
                         </span>
@@ -235,14 +243,14 @@ export const StaffTable: React.FC<StaffTableProps> = ({
                         )}
                       </div>
                     ) : isAdmin ? (
-                      <span className="text-[11px] text-amber-300/80 italic">Toàn bộ hệ thống</span>
+                      <span className="text-[11px] text-[var(--warning-on-subtle)]/80 italic">Toàn bộ hệ thống</span>
                     ) : (
                       <div className="flex flex-wrap items-center gap-1 max-w-[240px]">
                         {assignedPonds.length > 0 ? (
                           assignedPonds.slice(0, 3).map((pond) => (
                             <span
                               key={pond.id || pond.pondId}
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] bg-cyan-950/80 border border-cyan-800 text-cyan-200"
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] bg-[var(--brand-subtle)] border border-[var(--border-strong)] text-[var(--brand-on-subtle)]"
                               title={pond.name || pond.pondName}
                             >
                               <span className="h-1 w-1 rounded-full bg-[var(--accent)]" />
@@ -263,7 +271,7 @@ export const StaffTable: React.FC<StaffTableProps> = ({
                           <button
                             type="button"
                             onClick={() => onAssignPond(staff)}
-                            className="p-0.5 rounded bg-cyan-900/30 hover:bg-cyan-800/60 text-cyan-300 text-[10px] cursor-pointer"
+                            className="p-0.5 rounded bg-cyan-900/30 hover:bg-cyan-800/60 text-[var(--brand-on-subtle)] text-[10px] cursor-pointer"
                             title="Phân công vuông nuôi cho Nông dân"
                           >
                             <Plus size={12} />
@@ -308,7 +316,7 @@ export const StaffTable: React.FC<StaffTableProps> = ({
                           className={`relative inline-flex h-5 w-10 shrink-0 items-center rounded-full border transition-colors duration-200 ease-in-out ${
                             (staff.status === "ACTIVE" || (!staff.status && staff.isActive !== false))
                               ? "bg-emerald-500/20 border-emerald-500/60"
-                              : "bg-rose-950/40 border-rose-500/40"
+                              : "bg-[var(--danger-subtle)] border-rose-500/40"
                           }`}
                         >
                           <span
@@ -322,8 +330,8 @@ export const StaffTable: React.FC<StaffTableProps> = ({
                         <span
                           className={`text-xs font-semibold transition-colors ${
                             (staff.status === "ACTIVE" || (!staff.status && staff.isActive !== false))
-                              ? "text-emerald-300"
-                              : "text-rose-300/80"
+                              ? "text-[var(--success-on-subtle)]"
+                              : "text-[var(--danger-on-subtle)]/80"
                           }`}
                         >
                           {(staff.status === "ACTIVE" || (!staff.status && staff.isActive !== false))
@@ -343,7 +351,7 @@ export const StaffTable: React.FC<StaffTableProps> = ({
                         <button
                           type="button"
                           onClick={() => onApprove && onApprove(staff)}
-                          className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 font-semibold cursor-pointer"
+                          className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-500/20 text-[var(--success-on-subtle)] border border-emerald-500/40 hover:bg-emerald-500/30 font-semibold cursor-pointer"
                           title="Phê duyệt"
                         >
                           <CheckCircle2 size={13} />
@@ -352,7 +360,7 @@ export const StaffTable: React.FC<StaffTableProps> = ({
                         {mayManage && <button
                           type="button"
                           onClick={() => onReject && onReject(staff)}
-                          className="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/40 hover:bg-rose-500/30 cursor-pointer"
+                          className="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-rose-500/20 text-[var(--danger-on-subtle)] border border-rose-500/40 hover:bg-rose-500/30 cursor-pointer"
                           title="Từ chối"
                         >
                           <XCircle size={13} />
@@ -368,7 +376,7 @@ export const StaffTable: React.FC<StaffTableProps> = ({
                             isSelf
                               ? "opacity-30 cursor-not-allowed text-gray-500"
                               : staff.isLocked || staff.is_login_locked
-                                ? "text-rose-400 bg-rose-950/40 cursor-pointer"
+                                ? "text-rose-400 bg-[var(--danger-subtle)] cursor-pointer"
                                 : "text-emerald-400/70 cursor-pointer"
                           }`}
                           title={

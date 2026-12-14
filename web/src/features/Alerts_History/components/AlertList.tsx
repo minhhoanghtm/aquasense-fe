@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from "react";
 import AlertItem, { type AlertLevel, type AlertStatus } from "../../../components/AlertItem";
 import Dropdown, { type DropdownOption } from "../../../components/Dropdown";
+import Pagination from "../../../components/Pagination";
 import {
   Calendar,
   Search,
@@ -9,8 +10,6 @@ import {
   X,
   Droplet,
   Info,
-  ChevronLeft,
-  ChevronRight,
 } from "lucide-react";
 import { exportAlertsToExcel } from "../../../utils/exportAlertsExcel";
 
@@ -92,7 +91,7 @@ const AlertList: React.FC<AlertListProps> = ({
   const [endDate, setEndDate] = useState<string>("");
   const [searchKeyword, setSearchKeyword] = useState<string>("");
   const [currentPage, setCurrentPage] = useState<number>(1);
-  const pageSize = 10;
+  const [pageSize, setPageSize] = useState<number>(10);
 
   const safeAlerts = useMemo(() => (Array.isArray(alerts) ? alerts : []), [alerts]);
 
@@ -286,22 +285,6 @@ const AlertList: React.FC<AlertListProps> = ({
     return filteredAlerts.slice(startIndex, startIndex + pageSize);
   }, [filteredAlerts, currentPage, pageSize]);
 
-  // Tạo danh sách số trang hiển thị thông minh
-  const pageNumbers = useMemo(() => {
-    if (totalPages <= 7) {
-      return Array.from({ length: totalPages }, (_, i) => i + 1);
-    }
-    const pages: (number | "...")[] = [];
-    if (currentPage <= 4) {
-      pages.push(1, 2, 3, 4, 5, "...", totalPages);
-    } else if (currentPage >= totalPages - 3) {
-      pages.push(1, "...", totalPages - 4, totalPages - 3, totalPages - 2, totalPages - 1, totalPages);
-    } else {
-      pages.push(1, "...", currentPage - 1, currentPage, currentPage + 1, "...", totalPages);
-    }
-    return pages;
-  }, [totalPages, currentPage]);
-
   const handleResetFilters = () => {
     setActiveFilter("ALL");
     setSelectedPond("ALL");
@@ -312,7 +295,7 @@ const AlertList: React.FC<AlertListProps> = ({
     setCurrentPage(1);
   };
 
-  const handleExportExcel = () => {
+  const handleExportExcel = async () => {
     const selectedPondObj = ponds.find(
       (p) => p.id === selectedPond || p.name === selectedPond
     );
@@ -334,7 +317,7 @@ const AlertList: React.FC<AlertListProps> = ({
     const tabLabel =
       FILTER_TABS.find((t) => t.id === activeFilter)?.label || "Tất cả";
 
-    exportAlertsToExcel(filteredAlerts, {
+    await exportAlertsToExcel(filteredAlerts, {
       pondName: pondDisplay,
       datePreset: dateText,
       startDate: startDate || undefined,
@@ -352,7 +335,7 @@ const AlertList: React.FC<AlertListProps> = ({
 
   return (
     <div
-      className={`dashboard-card p-4 sm:p-5 flex flex-col gap-3.5 text-left shadow-md ${className}`}
+      className={`dashboard-card w-full min-w-0 p-4 sm:p-5 flex flex-col gap-3.5 text-left shadow-md ${className}`}
     >
       {/* Header + Action Buttons */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-1 border-b border-[var(--divider)]">
@@ -450,7 +433,7 @@ const AlertList: React.FC<AlertListProps> = ({
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="px-2.5 py-1 text-xs rounded-lg bg-[#03161e] border border-[var(--panel-border)] text-white focus:outline-none focus:border-teal-400"
+              className="px-2.5 py-1 text-xs rounded-lg bg-[var(--surface-sunken)] border border-[var(--panel-border)] text-white focus:outline-none focus:border-teal-400"
             />
           </div>
           <div className="flex items-center gap-2">
@@ -459,7 +442,7 @@ const AlertList: React.FC<AlertListProps> = ({
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="px-2.5 py-1 text-xs rounded-lg bg-[#03161e] border border-[var(--panel-border)] text-white focus:outline-none focus:border-teal-400"
+              className="px-2.5 py-1 text-xs rounded-lg bg-[var(--surface-sunken)] border border-[var(--panel-border)] text-white focus:outline-none focus:border-teal-400"
             />
           </div>
           {(startDate || endDate) && (
@@ -490,7 +473,7 @@ const AlertList: React.FC<AlertListProps> = ({
                 onClick={() => setActiveFilter(tab.id)}
                 className={`px-3 py-1 rounded-full text-xs font-medium transition-all duration-200 cursor-pointer flex items-center gap-1.5 ${
                   isActive
-                    ? "bg-cyan-950/80 text-cyan-300 border border-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.2)]"
+                    ? "bg-[var(--brand-subtle)] text-[var(--brand-on-subtle)] border border-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.2)]"
                     : "bg-[var(--panel-bg-dark)] text-[var(--text-muted)] border border-[var(--panel-border)] hover:border-[var(--panel-border-strong)] hover:text-[var(--text-primary)]"
                 }`}
               >
@@ -498,7 +481,7 @@ const AlertList: React.FC<AlertListProps> = ({
                 <span
                   className={`text-[10px] px-1.5 py-0.2 rounded-full ${
                     isActive
-                      ? "bg-cyan-400/20 text-cyan-200"
+                      ? "bg-cyan-400/20 text-[var(--brand-on-subtle)]"
                       : "bg-white/10 text-[var(--text-muted)]"
                   }`}
                 >
@@ -515,7 +498,7 @@ const AlertList: React.FC<AlertListProps> = ({
       </div>
 
       {/* Alerts List Container: Hiển thị 10 kết quả theo phân trang */}
-      <div className="flex flex-col gap-2.5">
+      <div className="flex flex-col gap-2.5 min-w-0">
         {paginatedAlerts.length > 0 ? (
           paginatedAlerts.map((alert) => (
             <AlertItem
@@ -550,79 +533,21 @@ const AlertList: React.FC<AlertListProps> = ({
         )}
       </div>
 
-      {/* Phân trang (Pagination) - 10 cảnh báo mỗi trang */}
+      {/* Phân trang (Pagination) */}
       {filteredAlerts.length > 0 && (
-        <div className="pt-3 border-t border-[var(--divider)] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--text-muted)]">
-          <div className="text-[11px] text-[var(--text-muted)]">
-            Hiển thị{" "}
-            <strong className="text-white font-semibold">
-              {(currentPage - 1) * pageSize + 1}
-            </strong>{" "}
-            -{" "}
-            <strong className="text-white font-semibold">
-              {Math.min(currentPage * pageSize, filteredAlerts.length)}
-            </strong>{" "}
-            trên tổng số{" "}
-            <strong className="text-white font-semibold">
-              {filteredAlerts.length}
-            </strong>{" "}
-            cảnh báo
-          </div>
-
-          {totalPages > 1 && (
-            <div className="flex items-center gap-1.5 flex-wrap justify-center">
-              <button
-                type="button"
-                disabled={currentPage <= 1}
-                onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--panel-border)] bg-[var(--panel-bg-dark)] text-xs text-[var(--text-body)] hover:border-teal-400 hover:text-white transition disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
-                title="Trang trước"
-              >
-                <ChevronLeft size={14} />
-                <span>Trước</span>
-              </button>
-
-              {pageNumbers.map((p, idx) => {
-                if (p === "...") {
-                  return (
-                    <span
-                      key={`ellipsis-${idx}`}
-                      className="px-1.5 text-[var(--text-subtle)] select-none"
-                    >
-                      ...
-                    </span>
-                  );
-                }
-                const isCurrent = p === currentPage;
-                return (
-                  <button
-                    key={`page-${p}`}
-                    type="button"
-                    onClick={() => setCurrentPage(p as number)}
-                    className={`min-w-[30px] h-7 px-2 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center justify-center ${
-                      isCurrent
-                        ? "bg-teal-500 text-black shadow-sm font-bold"
-                        : "border border-[var(--panel-border)] bg-[var(--panel-bg-dark)] text-[var(--text-muted)] hover:text-white hover:border-teal-400"
-                    }`}
-                  >
-                    {p}
-                  </button>
-                );
-              })}
-
-              <button
-                type="button"
-                disabled={currentPage >= totalPages}
-                onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--panel-border)] bg-[var(--panel-bg-dark)] text-xs text-[var(--text-body)] hover:border-teal-400 hover:text-white transition disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
-                title="Trang sau"
-              >
-                <span>Sau</span>
-                <ChevronRight size={14} />
-              </button>
-            </div>
-          )}
-        </div>
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          pageSize={pageSize}
+          totalItems={filteredAlerts.length}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={(newSize) => {
+            setPageSize(newSize);
+            setCurrentPage(1);
+          }}
+          pageSizeOptions={[10, 20, 50, 100]}
+          itemLabel="cảnh báo"
+        />
       )}
     </div>
   );

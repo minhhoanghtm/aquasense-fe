@@ -56,7 +56,7 @@ export const getDeviceTypeInfo = (device: Devices): DeviceTypeInfo => {
       key: "do_sensor",
       label: "Cảm biến Oxy hòa tan (DO)",
       shortLabel: "Cảm biến DO",
-      badgeClass: "bg-cyan-500/15 text-cyan-300 border-cyan-500/30",
+      badgeClass: "bg-cyan-500/15 text-[var(--brand-on-subtle)] border-cyan-500/30",
     };
   }
 
@@ -101,7 +101,7 @@ export const getConnectionStatus = (status?: string | null) => {
     isOnline,
     label: isOnline ? "Trực tuyến" : "Ngoại tuyến",
     badgeClass: isOnline
-      ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
+      ? "bg-emerald-500/15 text-[var(--success-on-subtle)] border-emerald-500/30"
       : "bg-slate-700/40 text-slate-400 border-slate-700/60",
     dotClass: isOnline ? "bg-emerald-400" : "bg-slate-500",
   };
@@ -126,7 +126,7 @@ export const getDeviceCondition = (
     return {
       condition: "MAINTENANCE",
       label: "Đang bảo trì",
-      badgeClass: "bg-rose-500/15 text-rose-300 border-rose-500/40",
+      badgeClass: "bg-rose-500/15 text-[var(--danger-on-subtle)] border-rose-500/40",
       dotClass: "bg-rose-400",
     };
   }
@@ -140,7 +140,7 @@ export const getDeviceCondition = (
     return {
       condition: "WARNING",
       label: "Cảnh báo / Pin yếu",
-      badgeClass: "bg-amber-500/15 text-amber-300 border-amber-500/40",
+      badgeClass: "bg-amber-500/15 text-[var(--warning-on-subtle)] border-amber-500/40",
       dotClass: "bg-amber-400",
     };
   }

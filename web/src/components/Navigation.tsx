@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   Building2,
   Waves,
+  Sprout,
   Cpu,
   BellRing,
   Brain,
@@ -29,6 +30,11 @@ const navigation = [
     label: "Quản lý vuông nuôi",
     link: "/monitoring",
     icon: Waves,
+  },
+  {
+    label: "Vụ nuôi & Thu hoạch",
+    link: "/crops",
+    icon: Sprout,
   },
   {
     label: "Cảm biến & Thiết bị",
@@ -98,8 +104,8 @@ export const Navigation = memo(() => {
               transition-colors
               duration-150
               ${isActive
-                ? "bg-[var(--panel-bg-dark)] text-[var(--accent)] border-[var(--panel-border-strong)] shadow-inner font-semibold"
-                : "border-transparent text-[var(--text-body)] hover:bg-[var(--panel-highlight)] hover:text-[var(--text-primary)]"
+                ? "bg-[var(--brand-subtle)] text-[var(--brand-on-subtle)] border-[var(--panel-border-strong)] font-semibold"
+                : "border-transparent text-[var(--text-body)] hover:bg-[var(--panel-highlight)] hover:text-[var(--text-heading)]"
               }
             `}
           >
@@ -149,26 +155,28 @@ export const MobileNavigation = memo(({
             to={item.link}
             onClick={onClose}
             className={`
+              group
               flex
               items-center
               gap-3
+              min-h-[44px]
               rounded-xl
-              px-4
-              py-3
+              px-3.5
+              py-2.5
               text-sm
               font-medium
               transition
               cursor-pointer
               ${
                 isActive
-                  ? "bg-[#0b2f3a] text-cyan-300 font-semibold border border-cyan-500/50 shadow-sm"
-                  : "text-slate-200 hover:bg-[#07242e] hover:text-white border border-transparent"
+                  ? "bg-[var(--brand-subtle)] text-[var(--brand-on-subtle)] font-semibold border border-[var(--panel-border-strong)]"
+                  : "text-[var(--text-body)] hover:bg-[var(--panel-highlight)] hover:text-[var(--text-heading)] border border-transparent"
               }
             `}
           >
             <Icon
               size={18}
-              className={isActive ? "text-[var(--accent)]" : "text-[var(--text-muted)]"}
+              className={isActive ? "text-[var(--brand)]" : "text-[var(--text-muted)] group-hover:text-[var(--text-heading)] transition-colors"}
             />
 
             <span>{item.label}</span>

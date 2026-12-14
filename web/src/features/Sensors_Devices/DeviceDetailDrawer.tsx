@@ -14,6 +14,7 @@ import {
   Trash2,
   TrendingUp,
   RefreshCw,
+  Unlink,
 } from "lucide-react";
 import type { Devices } from "../../types/Devices";
 import {
@@ -37,6 +38,7 @@ interface DeviceDetailDrawerProps {
   onEditDevice?: (device: Devices) => void;
   onDeleteDevice?: (device: Devices) => void;
   onReportFault?: (device: Devices) => void;
+  onUnassignPond?: (device: Devices) => void;
   farmMap?: Record<string, string>;
 }
 
@@ -48,6 +50,7 @@ export const DeviceDetailDrawer: React.FC<DeviceDetailDrawerProps> = ({
   onEditDevice,
   onDeleteDevice,
   onReportFault,
+  onUnassignPond,
   farmMap = {},
 }) => {
   const [copiedMac, setCopiedMac] = useState(false);
@@ -115,12 +118,12 @@ export const DeviceDetailDrawer: React.FC<DeviceDetailDrawerProps> = ({
   );
   const lastActive = formatLastActiveTime(device.lastActiveAt);
 
-  const pondName = device.pond?.pondName || "Chưa gán ao";
+  const pondName = device.pond?.pondName || "-";
   const farmName =
     device.pond?.farm?.farmName ||
     (device.pond?.farmId && farmMap[device.pond.farmId]) ||
     (device.pondId && farmMap[device.pondId]) ||
-    "Chưa gán trại";
+    "-";
 
   const handleCopy = () => {
     navigator.clipboard.writeText(devCode);
@@ -189,21 +192,21 @@ export const DeviceDetailDrawer: React.FC<DeviceDetailDrawerProps> = ({
   const range = maxVal - minVal || 1;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden animate-fadeIn text-left">
+    <div className="fixed inset-x-0 bottom-0 top-14 sm:top-16 z-50 overflow-hidden animate-fadeIn text-left">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity"
+        className="fixed inset-x-0 bottom-0 top-14 sm:top-16 bg-black/60 backdrop-blur-xs transition-opacity"
         onClick={onClose}
       />
 
       {/* Slide-out Drawer Panel */}
-      <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
-        <div className="w-screen max-w-lg lg:max-w-xl bg-[#061b24] border-l border-cyan-800/40 shadow-2xl p-6 flex flex-col justify-between overflow-y-auto custom-scrollbar animate-slideLeft">
+      <div className="fixed top-14 sm:top-16 bottom-0 right-0 max-w-full flex pl-10">
+        <div className="w-screen max-w-lg lg:max-w-xl bg-[var(--surface-sunken)] border-l border-[var(--border-strong)] shadow-2xl p-6 flex flex-col justify-between overflow-y-auto custom-scrollbar animate-slideLeft">
           {/* Header Section */}
           <div className="space-y-5">
             <div className="flex items-start justify-between border-b border-[var(--divider)] pb-4">
               <div className="flex items-center gap-3">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#041920] border border-cyan-500/30 shadow-inner">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[var(--surface-sunken)] border border-cyan-500/30 shadow-inner">
                   {getDeviceIcon(typeInfo.key)}
                 </div>
                 <div>
@@ -233,7 +236,7 @@ export const DeviceDetailDrawer: React.FC<DeviceDetailDrawerProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="p-2 rounded-2xl border border-slate-700/60 text-slate-400 hover:text-white hover:bg-slate-800/60 transition cursor-pointer"
+                className="p-2 rounded-2xl border border-slate-700/60 text-slate-400 hover:text-white hover:bg-[var(--surface-sunken)] transition cursor-pointer"
               >
                 <X size={18} />
               </button>
@@ -263,7 +266,7 @@ export const DeviceDetailDrawer: React.FC<DeviceDetailDrawerProps> = ({
             </div>
 
             {/* Location & Assignment Card */}
-            <div className="p-4 rounded-3xl bg-[#041920] border border-[var(--panel-border)] space-y-3">
+            <div className="p-4 rounded-3xl bg-[var(--surface-sunken)] border border-[var(--panel-border)] space-y-3">
               <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5">
                 <Building2 size={14} className="text-purple-400" />
                 <span>Vị trí gán thiết bị</span>
@@ -275,13 +278,13 @@ export const DeviceDetailDrawer: React.FC<DeviceDetailDrawerProps> = ({
                 </div>
                 <div>
                   <div className="text-[11px] text-[var(--text-subtle)]">Ao nuôi:</div>
-                  <div className="font-semibold text-cyan-300 mt-0.5">{pondName}</div>
+                  <div className="font-semibold text-[var(--brand-on-subtle)] mt-0.5">{pondName}</div>
                 </div>
               </div>
             </div>
 
             {/* Hardware & Specs Card */}
-            <div className="p-4 rounded-3xl bg-[#041920] border border-[var(--panel-border)] space-y-3">
+            <div className="p-4 rounded-3xl bg-[var(--surface-sunken)] border border-[var(--panel-border)] space-y-3">
               <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5">
                 <Cpu size={14} className="text-sky-400" />
                 <span>Thông số kỹ thuật & Kết nối</span>
@@ -289,19 +292,19 @@ export const DeviceDetailDrawer: React.FC<DeviceDetailDrawerProps> = ({
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
                 <div>
                   <div className="text-[11px] text-[var(--text-subtle)]">Firmware:</div>
-                  <div className="font-mono text-slate-200 mt-0.5">
+                  <div className="font-mono text-[var(--text-heading)] mt-0.5">
                     {device.firmwareVersion || "v1.0.0"}
                   </div>
                 </div>
                 <div>
                   <div className="text-[11px] text-[var(--text-subtle)]">Phương thức:</div>
-                  <div className="text-slate-200 mt-0.5">
+                  <div className="text-[var(--text-heading)] mt-0.5">
                     {device.connection_type || "Wi-Fi / MQTT"}
                   </div>
                 </div>
                 <div>
                   <div className="text-[11px] text-[var(--text-subtle)]">Lần hoạt động:</div>
-                  <div className="text-slate-200 mt-0.5 truncate" title={lastActive.full}>
+                  <div className="text-[var(--text-heading)] mt-0.5 truncate" title={lastActive.full}>
                     {lastActive.relative}
                   </div>
                 </div>
@@ -328,8 +331,8 @@ export const DeviceDetailDrawer: React.FC<DeviceDetailDrawerProps> = ({
                     onClick={() => setSelectedMetric(m.key)}
                     className={`p-3 rounded-2xl border text-left transition cursor-pointer ${
                       selectedMetric === m.key
-                        ? "border-cyan-400 bg-cyan-950/40 shadow-sm"
-                        : "border-[var(--panel-border)] bg-[#041920] hover:border-slate-600"
+                        ? "border-cyan-400 bg-[var(--brand-subtle)] shadow-sm"
+                        : "border-[var(--panel-border)] bg-[var(--surface-sunken)] hover:border-slate-600"
                     }`}
                   >
                     <div className="text-[11px] text-[var(--text-subtle)] font-medium">
@@ -352,9 +355,9 @@ export const DeviceDetailDrawer: React.FC<DeviceDetailDrawerProps> = ({
             </div>
 
             {/* Telemetry Trend Chart */}
-            <div className="p-4 rounded-3xl bg-[#041920] border border-[var(--panel-border)] space-y-2.5">
+            <div className="p-4 rounded-3xl bg-[var(--surface-sunken)] border border-[var(--panel-border)] space-y-2.5">
               <div className="flex items-center justify-between text-xs">
-                <div className="font-bold text-slate-200 flex items-center gap-1.5">
+                <div className="font-bold text-[var(--text-heading)] flex items-center gap-1.5">
                   <TrendingUp size={14} className="text-cyan-400" />
                   <span>
                     Xu hướng 24h: {metricsList.find((m) => m.key === selectedMetric)?.name}
@@ -419,10 +422,25 @@ export const DeviceDetailDrawer: React.FC<DeviceDetailDrawerProps> = ({
                   onClose();
                   onReportFault(device);
                 }}
-                className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-2xl border border-rose-500/40 bg-rose-950/40 hover:bg-rose-900/60 text-rose-300 font-bold text-xs shadow-md transition cursor-pointer"
+                className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-2xl border border-rose-500/40 bg-[var(--danger-subtle)] hover:bg-rose-900/60 text-[var(--danger-on-subtle)] font-bold text-xs shadow-md transition cursor-pointer"
               >
                 <AlertTriangle size={15} />
                 <span>Báo cáo sự cố thiết bị</span>
+              </button>
+            )}
+
+            {/* Tháo thiết bị khỏi ao Button (Manager, Admin) */}
+            {canManage && (device.pondId || device.pond) && onUnassignPond && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onUnassignPond(device);
+                }}
+                className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-2xl border border-amber-500/30 bg-[var(--warning-subtle)] hover:bg-amber-900/40 text-[var(--warning-on-subtle)] font-bold text-xs transition cursor-pointer"
+              >
+                <Unlink size={15} />
+                <span>Tháo thiết bị khỏi vuông nuôi</span>
               </button>
             )}
 
@@ -436,7 +454,7 @@ export const DeviceDetailDrawer: React.FC<DeviceDetailDrawerProps> = ({
                       onClose();
                       onEditDevice(device);
                     }}
-                    className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-2xl border border-[var(--panel-border)] bg-[#041a22] hover:bg-cyan-950/50 hover:text-cyan-300 text-slate-200 font-semibold text-xs transition cursor-pointer"
+                    className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-2xl border border-[var(--panel-border)] bg-[var(--surface-sunken)] hover:bg-[var(--brand-subtle)] hover:text-[var(--brand-on-subtle)] text-[var(--text-heading)] font-semibold text-xs transition cursor-pointer"
                   >
                     <Edit3 size={14} />
                     <span>Chỉnh sửa</span>
@@ -450,7 +468,7 @@ export const DeviceDetailDrawer: React.FC<DeviceDetailDrawerProps> = ({
                       onClose();
                       onDeleteDevice(device);
                     }}
-                    className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-2xl border border-rose-500/20 bg-rose-950/20 hover:bg-rose-950/60 text-rose-400 font-semibold text-xs transition cursor-pointer"
+                    className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-2xl border border-rose-500/20 bg-[var(--danger-subtle)] hover:bg-[var(--danger-subtle)] text-rose-400 font-semibold text-xs transition cursor-pointer"
                   >
                     <Trash2 size={14} />
                     <span>Xóa thiết bị</span>

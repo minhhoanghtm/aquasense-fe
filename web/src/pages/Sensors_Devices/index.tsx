@@ -13,15 +13,18 @@ import DevicePagination from "../../features/Sensors_Devices/DevicePagination";
 import DeviceDetailDrawer from "../../features/Sensors_Devices/DeviceDetailDrawer";
 import DeviceFormModal from "../../features/Sensors_Devices/DeviceFormModal";
 import ReportFaultModal from "../../features/Sensors_Devices/ReportFaultModal";
+import { ConfirmModal } from "../../components/ConfirmModal";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { usePonds } from "../../hooks/usePonds";
 import { usePond } from "../../hooks/usePond";
 import { useDevices, invalidateDevicesCache } from "../../hooks/useDevices";
+import { useTelemetryRealtime } from "../../hooks/useTelemetryRealtime";
 import {
   createDevice,
   updateDevice,
   deleteDevice,
   reportDeviceFault,
+  assignDeviceToPond,
 } from "../../services/deviceApi";
 import { getFarms } from "../../services/farmApi";
 import type { Devices as DeviceType } from "../../types/Devices";
@@ -54,9 +57,14 @@ export default function Devices() {
 
   // Data fetching
   const { ponds, loading: pondsLoading } = usePonds();
+  const pondIds = useMemo(
+    () => ponds.map((p) => p.id || p.pondId).filter((id): id is string => Boolean(id)),
+    [ponds],
+  );
   const selectedPondId = ponds.length > 0 ? ponds[0].id || ponds[0].pondId || "" : "";
   const { pond, device } = usePond(selectedPondId);
   const { devices, loading: devicesLoading, error: devicesError, refetch } = useDevices();
+  useTelemetryRealtime(pondIds.length > 0 ? pondIds : (selectedPondId || undefined));
 
   // The Backend limits the farm directory to ADMIN/MANAGER. FARMER filters are
   // derived below from the ponds already returned by the scoped /ponds API.
@@ -174,6 +182,13 @@ export default function Devices() {
     sortBy: "updated_desc",
   });
 
+  const effectiveFilters = useMemo<DeviceFilterValues>(() => {
+    if (!pondsLoading && filters.pondId !== "ALL" && !allowedPondIds.has(filters.pondId)) {
+      return { ...filters, pondId: "ALL" };
+    }
+    return filters;
+  }, [allowedPondIds, filters, pondsLoading]);
+
   const [kpiFilter, setKpiFilter] = useState<KPIFilterType>("ALL");
 
   const handleKpiFilterChange = (newKpi: KPIFilterType) => {
@@ -224,8 +239,8 @@ export default function Devices() {
     let result = [...authorizedDevices];
 
     // 1. Search Query
-    if (filters.search.trim()) {
-      const q = filters.search.trim().toLowerCase();
+    if (effectiveFilters.search.trim()) {
+      const q = effectiveFilters.search.trim().toLowerCase();
       result = result.filter((d) => {
         const name = (d.name || d.deviceName || "").toLowerCase();
         const mac = (d.macAddress || "").toLowerCase();
@@ -247,45 +262,45 @@ export default function Devices() {
     }
 
     // 2. Filter by Farm
-    if (filters.farmId && filters.farmId !== "ALL") {
+    if (effectiveFilters.farmId && effectiveFilters.farmId !== "ALL") {
       result = result.filter((d) => {
         const farmId =
           d.pond?.farmId ||
           (d.pondId &&
             ponds.find((p) => (p.pondId || p.id) === d.pondId)?.farmId);
-        return farmId === filters.farmId;
+        return farmId === effectiveFilters.farmId;
       });
     }
 
     // 3. Filter by Pond
-    if (filters.pondId && filters.pondId !== "ALL") {
-      result = result.filter((d) => d.pondId === filters.pondId);
+    if (effectiveFilters.pondId && effectiveFilters.pondId !== "ALL") {
+      result = result.filter((d) => d.pondId === effectiveFilters.pondId);
     }
 
     // 4. Filter by Device Type
-    if (filters.deviceType && filters.deviceType !== "ALL") {
+    if (effectiveFilters.deviceType && effectiveFilters.deviceType !== "ALL") {
       result = result.filter(
-        (d) => getDeviceTypeInfo(d).key === filters.deviceType
+        (d) => getDeviceTypeInfo(d).key === effectiveFilters.deviceType
       );
     }
 
     // 5. Filter by Connection Status
-    if (filters.connection && filters.connection !== "ALL") {
+    if (effectiveFilters.connection && effectiveFilters.connection !== "ALL") {
       result = result.filter((d) => {
         const conn = getConnectionStatus(d.status);
-        return filters.connection === "ONLINE" ? conn.isOnline : !conn.isOnline;
+        return effectiveFilters.connection === "ONLINE" ? conn.isOnline : !conn.isOnline;
       });
     }
 
     // 6. Filter by Condition / KPI Alert
-    if (filters.condition && filters.condition !== "ALL") {
+    if (effectiveFilters.condition && effectiveFilters.condition !== "ALL") {
       result = result.filter((d) => {
         const cond = getDeviceCondition(
           d.status,
           d.signal_strength,
           d.battery_level
         );
-        return cond.condition === filters.condition;
+        return cond.condition === effectiveFilters.condition;
       });
     } else if (kpiFilter === "ALERT_OR_FAULT") {
       result = result.filter((d) => {
@@ -300,17 +315,17 @@ export default function Devices() {
 
     // 7. Sorting
     result.sort((a, b) => {
-      if (filters.sortBy === "name_asc") {
+      if (effectiveFilters.sortBy === "name_asc") {
         const nameA = a.name || a.deviceName || "";
         const nameB = b.name || b.deviceName || "";
         return nameA.localeCompare(nameB, "vi");
       }
-      if (filters.sortBy === "name_desc") {
+      if (effectiveFilters.sortBy === "name_desc") {
         const nameA = a.name || a.deviceName || "";
         const nameB = b.name || b.deviceName || "";
         return nameB.localeCompare(nameA, "vi");
       }
-      if (filters.sortBy === "status") {
+      if (effectiveFilters.sortBy === "status") {
         const connA = getConnectionStatus(a.status).isOnline ? 1 : 0;
         const connB = getConnectionStatus(b.status).isOnline ? 1 : 0;
         return connB - connA;
@@ -326,7 +341,7 @@ export default function Devices() {
     });
 
     return result;
-  }, [authorizedDevices, filters, kpiFilter, farmMap, ponds]);
+  }, [authorizedDevices, effectiveFilters, kpiFilter, farmMap, ponds]);
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
@@ -364,6 +379,11 @@ export default function Devices() {
 
   const [isFaultModalOpen, setIsFaultModalOpen] = useState(false);
   const [faultDevice, setFaultDevice] = useState<DeviceType | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState<{
+    isOpen: boolean;
+    device: DeviceType | null;
+    loading: boolean;
+  }>({ isOpen: false, device: null, loading: false });
 
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [selectedDevice, setSelectedDevice] = useState<DeviceType | null>(null);
@@ -399,52 +419,84 @@ export default function Devices() {
     refetch();
   };
 
-  const handleDeleteDevice = async (dev: DeviceType) => {
+  const handleDeleteDevice = (dev: DeviceType) => {
     const devId = dev.deviceId || dev.id;
     if (!devId) {
       showToast("Thiết bị không có ID hợp lệ.", "error");
       return;
     }
-    if (
-      window.confirm(
-        `Bạn có chắc chắn muốn xóa thiết bị "${dev.name || dev.deviceName}"?`
-      )
-    ) {
-      try {
-        await deleteDevice(devId);
-        showToast(
-          `Đã xóa thiết bị "${dev.name || dev.deviceName}" thành công!`,
-          "success"
-        );
-        invalidateDevicesCache();
-        refetch();
-        if (selectedDevice?.deviceId === devId) {
-          setIsDrawerOpen(false);
-        }
-      } catch (err: any) {
-        showToast(err.message || "Không thể xóa thiết bị", "error");
+    setDeleteConfirm({ isOpen: true, device: dev, loading: false });
+  };
+
+  const handleConfirmDeleteDevice = async () => {
+    const dev = deleteConfirm.device;
+    const devId = dev?.deviceId || dev?.id;
+    if (!dev || !devId) return;
+    setDeleteConfirm((prev) => ({ ...prev, loading: true }));
+    try {
+      await deleteDevice(devId);
+      showToast(
+        `Đã xóa thiết bị "${dev.name || dev.deviceName}" thành công!`,
+        "success"
+      );
+      setDeleteConfirm({ isOpen: false, device: null, loading: false });
+      invalidateDevicesCache();
+      refetch();
+      if (selectedDevice?.deviceId === devId) {
+        setIsDrawerOpen(false);
       }
+    } catch (err: any) {
+      showToast(err.message || "Không thể xóa thiết bị", "error");
+      setDeleteConfirm((prev) => ({ ...prev, loading: false }));
     }
   };
 
   const handleSaveDevice = async (data: {
     deviceName: string;
     macAddress: string;
-    pondId: string;
+    pondId?: string | null;
     firmwareVersion?: string;
     status?: string;
   }) => {
     if (editingDevice) {
       const devId = editingDevice.deviceId || editingDevice.id;
       if (!devId) throw new Error("Thiết bị không có ID hợp lệ.");
-      await updateDevice(devId, data);
+      await updateDevice(devId, {
+        deviceName: data.deviceName,
+        macAddress: data.macAddress,
+        firmwareVersion: data.firmwareVersion,
+        status: data.status as any,
+      });
+
+      const currentPondId = editingDevice.pondId || editingDevice.pond?.pondId || null;
+      const targetPondId = data.pondId || null;
+      if (targetPondId !== currentPondId) {
+        await assignDeviceToPond(devId, targetPondId);
+      }
+
       showToast(`Đã cập nhật thiết bị "${data.deviceName}" thành công!`, "success");
     } else {
-      await createDevice(data);
+      await createDevice({
+        ...data,
+        pondId: data.pondId || undefined,
+      });
       showToast(`Đã đăng ký thiết bị mới "${data.deviceName}" thành công!`, "success");
     }
     invalidateDevicesCache();
     refetch();
+  };
+
+  const handleUnassignDevice = async (device: DeviceType) => {
+    const devId = device.deviceId || device.id;
+    if (!devId) return;
+    try {
+      await assignDeviceToPond(devId, null);
+      showToast(`Đã tháo thiết bị "${device.deviceName || device.name}" khỏi vuông nuôi thành công!`, "success");
+      invalidateDevicesCache();
+      refetch();
+    } catch (err: any) {
+      showToast(err.message || "Không thể tháo thiết bị khỏi ao nuôi.", "error");
+    }
   };
 
   return (
@@ -454,10 +506,10 @@ export default function Devices() {
         <div
           className={`fixed top-20 right-6 z-50 flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-2xl border text-xs sm:text-sm font-semibold animate-slideDown backdrop-blur-md ${
             toastMessage.type === "success"
-              ? "bg-emerald-950/90 text-emerald-200 border-emerald-500/50 shadow-emerald-950/50"
+              ? "bg-[var(--success-subtle)] text-[var(--success-on-subtle)] border-emerald-500/50 shadow-emerald-950/50"
               : toastMessage.type === "error"
-              ? "bg-rose-950/90 text-rose-200 border-rose-500/50 shadow-rose-950/50"
-              : "bg-cyan-950/90 text-cyan-200 border-cyan-500/50 shadow-cyan-950/50"
+              ? "bg-[var(--danger-subtle)] text-[var(--danger-on-subtle)] border-rose-500/50 shadow-rose-950/50"
+              : "bg-[var(--brand-subtle)] text-[var(--brand-on-subtle)] border-cyan-500/50 shadow-cyan-950/50"
           }`}
         >
           {toastMessage.type === "success" ? (
@@ -485,7 +537,7 @@ export default function Devices() {
             type="button"
             onClick={() => refetch()}
             disabled={devicesLoading}
-            className="flex items-center gap-2 px-3.5 py-2.5 rounded-2xl border border-[var(--panel-border)] bg-[#041a22] text-xs font-semibold text-slate-300 hover:text-white hover:border-cyan-500/40 hover:bg-[#07242f] transition cursor-pointer shadow-md disabled:opacity-50"
+            className="flex items-center gap-2 px-3.5 py-2.5 rounded-2xl border border-[var(--panel-border)] bg-[var(--surface-sunken)] text-xs font-semibold text-[var(--text-body)] hover:text-white hover:border-cyan-500/40 hover:bg-[var(--surface)] transition cursor-pointer shadow-md disabled:opacity-50"
             title="Làm mới dữ liệu thiết bị"
           >
             <RefreshCw
@@ -511,7 +563,7 @@ export default function Devices() {
 
       {/* Thông báo cho Nông dân khi chưa được phân công ao nào */}
       {isFarmer && !pondsLoading && ponds.length === 0 && (
-        <div className="flex items-center gap-3 p-4 rounded-3xl bg-cyan-950/40 border border-cyan-800/60 text-cyan-200 shadow-md">
+        <div className="flex items-center gap-3 p-4 rounded-3xl bg-[var(--brand-subtle)] border border-[var(--border-strong)] text-[var(--brand-on-subtle)] shadow-md">
           <Info className="w-5 h-5 text-cyan-400 shrink-0" />
           <p className="text-xs sm:text-sm">
             Tài khoản Nông dân của bạn hiện chưa được phân công quản lý vuông nuôi nào. Vui lòng liên hệ Quản lý trang trại để được phân công phụ trách vuông nuôi.
@@ -521,7 +573,7 @@ export default function Devices() {
 
       {/* Error Notice if API fails */}
       {devicesError && (
-        <div className="flex items-center justify-between p-4 rounded-3xl bg-rose-950/40 border border-rose-500/40 text-rose-200 text-xs sm:text-sm shadow-md">
+        <div className="flex items-center justify-between p-4 rounded-3xl bg-[var(--danger-subtle)] border border-rose-500/40 text-[var(--danger-on-subtle)] text-xs sm:text-sm shadow-md">
           <div className="flex items-center gap-2.5">
             <AlertCircle className="w-5 h-5 text-rose-400 shrink-0" />
             <span>{devicesError}</span>
@@ -549,7 +601,7 @@ export default function Devices() {
 
       {/* Khu vực C – Bộ lọc và tìm kiếm (Filter Bar with View Mode Toggle) */}
       <DeviceFilterBar
-        filters={filters}
+        filters={effectiveFilters}
         onFilterChange={handleFilterChange}
         farms={filterFarms}
         ponds={ponds}
@@ -563,11 +615,13 @@ export default function Devices() {
       {viewMode === "table" ? (
         <DeviceTableView
           devices={paginatedDevices}
+          startIndex={(currentPage - 1) * pageSize}
           loading={devicesLoading}
           canManage={canManage}
           onViewDetail={handleViewDetail}
           onEditDevice={canManage ? handleEditDevice : undefined}
           onDeleteDevice={canManage ? handleDeleteDevice : undefined}
+          onUnassignPond={canManage ? handleUnassignDevice : undefined}
           onReportFault={handleOpenReportFault}
           farmMap={farmMap}
         />
@@ -579,6 +633,7 @@ export default function Devices() {
           onViewDetail={handleViewDetail}
           onEditDevice={canManage ? handleEditDevice : undefined}
           onDeleteDevice={canManage ? handleDeleteDevice : undefined}
+          onUnassignPond={canManage ? handleUnassignDevice : undefined}
           onReportFault={handleOpenReportFault}
           farmMap={farmMap}
         />
@@ -611,6 +666,7 @@ export default function Devices() {
         canManage={canManage}
         onEditDevice={handleEditDevice}
         onDeleteDevice={handleDeleteDevice}
+        onUnassignPond={canManage ? handleUnassignDevice : undefined}
         onReportFault={handleOpenReportFault}
         farmMap={farmMap}
       />
@@ -633,6 +689,17 @@ export default function Devices() {
         }}
         device={faultDevice}
         onSubmit={handleSubmitReportFault}
+      />
+
+      <ConfirmModal
+        isOpen={deleteConfirm.isOpen}
+        onClose={() => setDeleteConfirm({ isOpen: false, device: null, loading: false })}
+        onConfirm={handleConfirmDeleteDevice}
+        title="Xác nhận xóa thiết bị"
+        description={`Bạn có chắc chắn muốn xóa thiết bị "${deleteConfirm.device?.name || deleteConfirm.device?.deviceName || ""}"? Hành động này không thể hoàn tác.`}
+        confirmText="Xóa thiết bị"
+        variant="danger"
+        loading={deleteConfirm.loading}
       />
     </div>
   );

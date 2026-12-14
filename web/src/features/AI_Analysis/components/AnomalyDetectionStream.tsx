@@ -45,10 +45,10 @@ export const AnomalyDetectionStream: React.FC<AnomalyDetectionStreamProps> = ({
         {anomalies.length > 0 ? anomalies.map((item) => (
           <div
             key={item.id}
-            className="flex items-start gap-3 py-2.5 sm:py-3 first:pt-1.5 last:pb-0.5 transition-colors hover:bg-slate-900/20 px-1.5 rounded-lg"
+            className="flex items-start gap-3 py-2.5 sm:py-3 first:pt-1.5 last:pb-0.5 transition-colors hover:bg-[var(--surface-sunken)] px-1.5 rounded-lg"
           >
             {/* Warning Icon Box */}
-            <div className="flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-xl bg-amber-950/40 border border-amber-500/30 text-amber-400 mt-0.5">
+            <div className="flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-xl bg-[var(--warning-subtle)] border border-amber-500/30 text-amber-400 mt-0.5">
               <AlertTriangle className="h-4 w-4" />
             </div>
 

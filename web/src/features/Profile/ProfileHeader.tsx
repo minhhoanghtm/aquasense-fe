@@ -18,7 +18,7 @@ const ProfileHeader = memo(function ProfileHeader({
   const roleColor =
     user?.role === "MANAGER" || user?.role === "ADMIN"
       ? "bg-purple-500/15 text-purple-300 border-purple-500/30"
-      : "bg-emerald-500/15 text-emerald-300 border-emerald-500/30";
+      : "bg-emerald-500/15 text-[var(--success-on-subtle)] border-emerald-500/30";
 
   const initials = user?.fullName
     ? user.fullName

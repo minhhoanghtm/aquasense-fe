@@ -84,13 +84,13 @@ export const StaffCard: React.FC<StaffCardProps> = ({
       case "ADMIN":
         return {
           label: getRoleLabel(role),
-          color: "bg-amber-500/15 text-amber-300 border-amber-500/30",
+          color: "bg-amber-500/15 text-[var(--warning-on-subtle)] border-amber-500/30",
         };
       case "FARMER":
       default:
         return {
           label: "Nông dân",
-          color: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+          color: "bg-emerald-500/15 text-[var(--success-on-subtle)] border-emerald-500/30",
         };
     }
   };
@@ -107,7 +107,7 @@ export const StaffCard: React.FC<StaffCardProps> = ({
         return {
           label: "Chờ phê duyệt",
           dotColor: "bg-amber-400 animate-ping",
-          badgeColor: "bg-amber-500/15 text-amber-300 border-amber-500/40",
+          badgeColor: "bg-amber-500/15 text-[var(--warning-on-subtle)] border-amber-500/40",
         };
       case "INACTIVE":
       case "ON_LEAVE":
@@ -115,7 +115,7 @@ export const StaffCard: React.FC<StaffCardProps> = ({
         return {
           label: "Không hoạt động",
           dotColor: "bg-rose-500",
-          badgeColor: "bg-rose-500/15 text-rose-300 border-rose-500/30",
+          badgeColor: "bg-rose-500/15 text-[var(--danger-on-subtle)] border-rose-500/30",
         };
     }
   };
@@ -170,14 +170,14 @@ export const StaffCard: React.FC<StaffCardProps> = ({
 
         {staff.department && staff.department !== staff.position && (
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <span className="rounded-xl px-2.5 py-1 text-xs text-[var(--text-subtle)] bg-[#041a22] border border-cyan-950 truncate max-w-[200px]">
+            <span className="rounded-xl px-2.5 py-1 text-xs text-[var(--text-subtle)] bg-[var(--surface-sunken)] border border-cyan-950 truncate max-w-[200px]">
               {staff.department}
             </span>
           </div>
         )}
 
         {/* Contact Info */}
-        <div className="mt-4 flex flex-col gap-2 rounded-2xl bg-[#06222b]/70 border border-cyan-900/30 p-3 text-xs text-[var(--text-body)]">
+        <div className="mt-4 flex flex-col gap-2 rounded-2xl bg-[var(--surface-sunken)] border border-[var(--border-strong)] p-3 text-xs text-[var(--text-body)]">
           <div className="flex items-center gap-2 truncate">
             <Mail size={13} className="text-cyan-400 shrink-0" />
             <span className="truncate">{staff.email}</span>
@@ -259,7 +259,7 @@ export const StaffCard: React.FC<StaffCardProps> = ({
                 </span>
               </div>
               <div className="flex items-center gap-1.5 min-h-[30px]">
-                <span className="text-xs text-amber-200/90 bg-amber-500/10 border border-amber-500/30 px-2.5 py-1 rounded-lg">
+                <span className="text-xs text-[var(--warning-on-subtle)]/90 bg-amber-500/10 border border-amber-500/30 px-2.5 py-1 rounded-lg">
                   Toàn quyền quản trị hệ thống (Tất cả trại & vuông nuôi)
                 </span>
               </div>
@@ -300,7 +300,7 @@ export const StaffCard: React.FC<StaffCardProps> = ({
                     {visiblePonds.map((pond) => (
                       <span
                         key={pond.id || pond.pondId}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs bg-cyan-950/70 border border-cyan-700/50 text-cyan-200 truncate max-w-[140px]"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs bg-[var(--brand-subtle)] border border-cyan-700/50 text-[var(--brand-on-subtle)] truncate max-w-[140px]"
                         title={pond.name || pond.pondName}
                       >
                         <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)] shrink-0" />
@@ -338,7 +338,7 @@ export const StaffCard: React.FC<StaffCardProps> = ({
             {canManage && <button
               type="button"
               onClick={() => onApprove && onApprove(staff)}
-              className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 text-xs font-semibold transition cursor-pointer"
+              className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-emerald-500/20 text-[var(--success-on-subtle)] border border-emerald-500/40 hover:bg-emerald-500/30 text-xs font-semibold transition cursor-pointer"
             >
               <CheckCircle2 size={14} />
               <span>Phê duyệt</span>
@@ -346,7 +346,7 @@ export const StaffCard: React.FC<StaffCardProps> = ({
             {canManage ? <button
               type="button"
               onClick={() => onReject && onReject(staff)}
-              className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/40 hover:bg-rose-500/30 text-xs font-semibold transition cursor-pointer"
+              className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-rose-500/20 text-[var(--danger-on-subtle)] border border-rose-500/40 hover:bg-rose-500/30 text-xs font-semibold transition cursor-pointer"
             >
               <XCircle size={14} />
               <span>Từ chối</span>
@@ -380,7 +380,7 @@ export const StaffCard: React.FC<StaffCardProps> = ({
                 className={`relative inline-flex h-5 w-10 shrink-0 items-center rounded-full border transition-colors duration-200 ease-in-out ${
                   (staff.status === "ACTIVE" || (!staff.status && staff.isActive !== false))
                     ? "bg-emerald-500/20 border-emerald-500/60"
-                    : "bg-rose-950/40 border-rose-500/40"
+                    : "bg-[var(--danger-subtle)] border-rose-500/40"
                 }`}
               >
                 <span
@@ -394,8 +394,8 @@ export const StaffCard: React.FC<StaffCardProps> = ({
               <span
                 className={`text-xs font-semibold transition-colors ${
                   (staff.status === "ACTIVE" || (!staff.status && staff.isActive !== false))
-                    ? "text-emerald-300"
-                    : "text-rose-300/80"
+                    ? "text-[var(--success-on-subtle)]"
+                    : "text-[var(--danger-on-subtle)]/80"
                 }`}
               >
                 {(staff.status === "ACTIVE" || (!staff.status && staff.isActive !== false))
@@ -412,10 +412,10 @@ export const StaffCard: React.FC<StaffCardProps> = ({
                 onClick={() => !isSelf && onToggleLoginLock?.(staff)}
                 className={`p-1.5 rounded-lg flex items-center justify-center transition ${
                   isSelf
-                    ? "bg-[#07252f] opacity-30 cursor-not-allowed text-gray-500 border border-transparent"
+                    ? "bg-[var(--surface-sunken)] opacity-30 cursor-not-allowed text-gray-500 border border-transparent"
                     : staff.isLocked || staff.is_login_locked
-                      ? "bg-rose-950/40 text-rose-400 border border-rose-900/50 cursor-pointer"
-                      : "bg-[#07252f] text-emerald-400/70 border border-transparent cursor-pointer"
+                      ? "bg-[var(--danger-subtle)] text-rose-400 border border-rose-900/50 cursor-pointer"
+                      : "bg-[var(--surface-sunken)] text-emerald-400/70 border border-transparent cursor-pointer"
                 }`}
                 title={
                   isSelf
@@ -431,7 +431,7 @@ export const StaffCard: React.FC<StaffCardProps> = ({
               <button
                 type="button"
                 onClick={() => onViewDetail(staff)}
-                className="p-1.5 rounded-lg bg-[#07252f] text-cyan-400 hover:text-white hover:bg-cyan-900/40 transition cursor-pointer"
+                className="p-1.5 rounded-lg bg-[var(--surface-sunken)] text-cyan-400 hover:text-white hover:bg-cyan-900/40 transition cursor-pointer"
                 title="Xem thông tin chi tiết"
               >
                 <Eye size={15} />
@@ -440,7 +440,7 @@ export const StaffCard: React.FC<StaffCardProps> = ({
                 type="button"
                 disabled={isSelf}
                 onClick={() => !isSelf && onDelete(staff)}
-                className={`p-1.5 rounded-lg bg-[#07252f] transition ${
+                className={`p-1.5 rounded-lg bg-[var(--surface-sunken)] transition ${
                   isSelf
                     ? "opacity-30 cursor-not-allowed text-gray-500"
                     : "text-rose-400 hover:bg-rose-900/40 cursor-pointer"

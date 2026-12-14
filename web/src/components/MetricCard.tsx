@@ -1,7 +1,7 @@
 import React from "react";
 import ProgressCircle from "./ProgressCircle";
 import { getMetricStatus } from "../utils/metricStatus";
-import { formatMetricValue } from "../utils/formatNumber";
+import { AnimatedNumber } from "./AnimatedNumber";
 import {
   DropletsIcon,
   ThermometerIcon,
@@ -39,7 +39,7 @@ const MetricCard = ({
   const dangerMin = threshold?.dangerMin;
   const dangerMax = threshold?.dangerMax;
   const level = hasThreshold
-    ? getMetricStatus(value, { normalMin, normalMax, dangerMin, dangerMax })
+    ? getMetricStatus(value, { normalMin, normalMax, dangerMin, dangerMax }, parameter)
     : undefined;
 
   const iconMap: Record<string, React.ReactNode> = {
@@ -74,9 +74,15 @@ const MetricCard = ({
   };
 
   const currentLevel = level ? levelConfig[level] : null;
+  const cardStatusBorderClass =
+    level === "warning"
+      ? "!border-amber-400/60 !bg-amber-500/10"
+      : level === "danger"
+        ? "!border-rose-500/70 !bg-rose-500/12"
+        : "";
 
   return (
-    <div className="flex flex-col justify-center dashboard-card px-4 py-4">
+    <div className={`flex flex-col justify-center dashboard-card px-4 py-4 ${cardStatusBorderClass}`}>
       {/* Title */}
       <div className="flex flex-wrap items-center justify-between">
         <span className="text-xs sm:text-sm font-semibold text-[var(--text-body)] truncate max-w-[130px]">
@@ -97,10 +103,10 @@ const MetricCard = ({
             min: normalMin,
             max: normalMax,
           }}
-          size={120}
-          strokeWidth={10}
+          size={132}
+          strokeWidth={9}
           status={level}
-      /> : <span className="text-3xl font-semibold text-[var(--text-primary)]">{formatMetricValue(value)} {unit}</span>}
+      /> : <span className="text-3xl font-semibold text-[var(--text-primary)]"><AnimatedNumber value={value} /> {unit}</span>}
       </div>
 
       {/* Threshold */}

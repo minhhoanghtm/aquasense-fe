@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
+import { getApiUrl } from './loadEnv.mjs';
 
-const apiOrigin = 'http://localhost:3000';
+const apiOrigin = getApiUrl();
 const pondA = { pondId: '11111111-1111-4111-8111-111111111111', pondName: 'AQS-101 Pond A', status: 'ACTIVE' };
 const pondB = { pondId: '22222222-2222-4222-8222-222222222222', pondName: 'AQS-101 Pond B', status: 'ACTIVE' };
 const invalidSeedPond = { pondId: '22222222-2222-2222-2222-222222222203', pondName: 'Ao seed lỗi UUID', status: 'ACTIVE' };
@@ -222,7 +223,7 @@ test('AQS202-FE-01: FARMER opens /devices without requesting the restricted farm
   });
 
   await page.goto('/devices');
-  await expect(page.getByText('Cảm biến & Thiết bị')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Cảm biến & Thiết bị' })).toBeVisible();
   await page.waitForTimeout(150);
   expect(farmRequests).toEqual([]);
 });
@@ -247,7 +248,7 @@ test('AQS202-FE-02: ADMIN and MANAGER retain their /devices farm filters', async
     });
 
     await page.goto('/devices');
-    await expect(page.getByText('Cảm biến & Thiết bị')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Cảm biến & Thiết bị' })).toBeVisible();
     await expect.poll(() => farmRequests).toContain('100');
   }
 });
@@ -273,7 +274,7 @@ test('AQS202-FE-04: FARMER can open /monitoring and /ai-analysis without a farm-
   });
 
   await page.goto('/monitoring');
-  await expect(page.getByText('Quản lý vuông nuôi')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Quản lý vuông nuôi' })).toBeVisible();
   await page.goto('/ai-analysis');
   await expect(page.getByText('Lịch sử dự báo AI gần nhất')).toBeVisible();
   expect(farmRequests).toEqual([]);

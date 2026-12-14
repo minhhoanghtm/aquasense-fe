@@ -2,12 +2,13 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import Title from "../../components/Title";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import WaterQualityRiskForecast from "../../features/AI_Analysis/components/WaterQualityRiskForecast";
-import AnomalyDetectionStream from "../../features/AI_Analysis/components/AnomalyDetectionStream";
-import ParameterHealthCard from "../../features/AI_Analysis/components/ParameterHealthCard";
+import WaterQualityForecastMultiHours from "../../features/AI_Analysis/components/WaterQualityForecastMultiHours";
+import DiseaseRiskAssessmentCard from "../../features/AI_Analysis/components/DiseaseRiskAssessmentCard";
 import Dropdown, { type DropdownOption } from "../../components/Dropdown";
 import { usePonds } from "../../hooks/usePonds";
 import { usePond } from "../../hooks/usePond";
 import { useAIAnalysis } from "../../hooks/useAIAnalysis";
+import { useTelemetryRealtime } from "../../hooks/useTelemetryRealtime";
 import {
     triggerPondPrediction,
     triggerActivePondsNow,
@@ -17,11 +18,52 @@ import {
 import { Sparkles, Play, RefreshCw, CheckCircle2, AlertTriangle } from "lucide-react";
 import { getCurrentUser } from "../../services/authApi";
 import { formatVietnamDateTime } from "../../utils/date";
+import {
+    getErrorMessage,
+    isAbortError,
+    isPondResourceRevocationError,
+    isPondRevoked,
+    reportRevokedPond,
+} from "../../services/pondAccessControl";
+
+const formatRiskLevel = (riskLevel?: string) => {
+    switch (riskLevel?.toUpperCase()) {
+        case "CRITICAL":
+            return {
+                label: "Rủi ro nghiêm trọng",
+                className: "bg-[var(--danger-subtle)] text-[var(--danger-on-subtle)] border border-rose-500/30",
+            };
+        case "HIGH":
+        case "DANGER":
+            return {
+                label: "Rủi ro cao",
+                className: "bg-[var(--danger-subtle)] text-[var(--danger-on-subtle)] border border-rose-500/30",
+            };
+        case "MEDIUM":
+        case "WARNING":
+            return {
+                label: "Rủi ro trung bình",
+                className: "bg-[var(--warning-subtle)] text-[var(--warning-on-subtle)] border border-amber-500/30",
+            };
+        case "LOW":
+        case undefined:
+        case "":
+            return {
+                label: "Rủi ro thấp",
+                className: "bg-teal-950 text-teal-300 border border-teal-500/30",
+            };
+        default:
+            return {
+                label: riskLevel,
+                className: "bg-teal-950 text-teal-300 border border-teal-500/30",
+            };
+    }
+};
 
 export default function AIAnalysis() {
     useDocumentTitle("Phân tích AI");
 
-    const { ponds } = usePonds();
+    const { ponds, loading: pondsLoading } = usePonds();
     const [selectedPondId, setSelectedPondId] = useState("");
 
     const pondOptions: DropdownOption[] = useMemo(
@@ -48,6 +90,7 @@ export default function AIAnalysis() {
     const [historyLoading, setHistoryLoading] = useState(false);
     const [historyError, setHistoryError] = useState<string | null>(null);
     const historyRequestId = useRef(0);
+    const historyAbortRef = useRef<AbortController | null>(null);
     const [triggering, setTriggering] = useState(false);
     const [toastMessage, setToastMessage] = useState<{ text: string; type: "success" | "error" } | null>(null);
 
@@ -55,13 +98,24 @@ export default function AIAnalysis() {
     const canTrigger = currentUser?.role === "ADMIN" || currentUser?.role === "MANAGER";
 
     useEffect(() => {
-        if (!selectedPondId && ponds.length > 0) {
-            setSelectedPondId(ponds[0].id || "");
+        if (pondsLoading) return;
+        const validPonds = ponds.filter((p) => !isPondRevoked(p.id || p.pondId));
+        if (validPonds.length === 0) {
+            if (selectedPondId) setSelectedPondId("");
+            return;
         }
-    }, [ponds, selectedPondId]);
+        if (!selectedPondId || isPondRevoked(selectedPondId) || !validPonds.some((p) => (p.id || p.pondId) === selectedPondId)) {
+            setSelectedPondId(validPonds[0].id || validPonds[0].pondId || "");
+        }
+    }, [ponds, pondsLoading, selectedPondId]);
 
-    const { pond, device } = usePond(selectedPondId);
-    const { predictions, anomalies, parameterHealth, available } = useAIAnalysis(selectedPondId || undefined);
+    const { pond, device, devices } = usePond(selectedPondId);
+    const { predictions } = useAIAnalysis(selectedPondId || undefined, false);
+    const selectedPondDeviceIds = useMemo(
+        () => devices.map((d) => d.deviceId || d.id).filter((id): id is string => Boolean(id)),
+        [devices],
+    );
+    useTelemetryRealtime(selectedPondId, selectedPondDeviceIds);
 
     const showToast = (text: string, type: "success" | "error" = "success") => {
         setToastMessage({ text, type });
@@ -69,26 +123,31 @@ export default function AIAnalysis() {
     };
 
     const loadHistory = async (pondId: string) => {
-        if (!pondId) return;
+        if (!pondId || isPondRevoked(pondId)) return;
 
         const requestId = ++historyRequestId.current;
+        historyAbortRef.current?.abort();
+        const controller = new AbortController();
+        historyAbortRef.current = controller;
 
         setHistoryLoading(true);
         setHistoryError(null);
         setHistory([]);
 
         try {
-            const data = await getPredictionHistory(pondId, 10);
-            if (requestId === historyRequestId.current) {
+            const data = await getPredictionHistory(pondId, 10, { signal: controller.signal });
+            if (requestId === historyRequestId.current && !isPondRevoked(pondId)) {
                 setHistory(data);
             }
         } catch (err) {
+            if (isAbortError(err) || controller.signal.aborted) return;
             if (requestId === historyRequestId.current) {
-                setHistoryError(
-                    err instanceof Error
-                        ? err.message
-                        : "Không thể tải lịch sử dự báo."
-                );
+                setHistory([]);
+                const message = getErrorMessage(err, "Không thể tải lịch sử dự báo.");
+                setHistoryError(message);
+                if (isPondResourceRevocationError(err, "http")) {
+                    reportRevokedPond(pondId, message);
+                }
             }
         } finally {
             if (requestId === historyRequestId.current) {
@@ -98,14 +157,41 @@ export default function AIAnalysis() {
     };
 
     useEffect(() => {
-        if (selectedPondId) {
-            loadHistory(selectedPondId);
+        if (selectedPondId && !isPondRevoked(selectedPondId)) {
+            void loadHistory(selectedPondId);
         } else {
             historyRequestId.current += 1;
+            historyAbortRef.current?.abort();
             setHistory([]);
             setHistoryError(null);
             setHistoryLoading(false);
         }
+
+        const handlePondRevoked = (event: Event) => {
+            const revokedId = (event as CustomEvent<{ pondId?: string; message?: string }>).detail?.pondId;
+            if (!revokedId || revokedId !== selectedPondId) return;
+            historyRequestId.current += 1;
+            historyAbortRef.current?.abort();
+            setHistory([]);
+            setHistoryError("Bạn không được phân công cho ao nuôi này!");
+            setHistoryLoading(false);
+        };
+
+        const handleAuthCleared = () => {
+            historyRequestId.current += 1;
+            historyAbortRef.current?.abort();
+            setHistory([]);
+            setHistoryError(null);
+            setHistoryLoading(false);
+        };
+
+        window.addEventListener("pond-access-revoked", handlePondRevoked);
+        window.addEventListener("auth-cleared", handleAuthCleared);
+        return () => {
+            historyAbortRef.current?.abort();
+            window.removeEventListener("pond-access-revoked", handlePondRevoked);
+            window.removeEventListener("auth-cleared", handleAuthCleared);
+        };
     }, [selectedPondId]);
 
     const handleTriggerSingle = async () => {
@@ -173,7 +259,7 @@ export default function AIAnalysis() {
                     className={`rounded-xl border p-3 text-sm flex items-center gap-2 ${
                         toastMessage.type === "success"
                             ? "border-teal-500/40 bg-teal-950/60 text-teal-200"
-                            : "border-rose-500/40 bg-rose-950/60 text-rose-200"
+                            : "border-rose-500/40 bg-[var(--danger-subtle)] text-[var(--danger-on-subtle)]"
                     }`}
                 >
                     {toastMessage.type === "success" ? <CheckCircle2 size={16} /> : <AlertTriangle size={16} />}
@@ -221,24 +307,18 @@ export default function AIAnalysis() {
                 )}
             </div>
 
-            {!available && (
-                <div className="rounded-xl border border-amber-500/40 bg-amber-950/30 p-3 text-sm text-amber-100">
-                    Backend hiện chưa công bố API dữ liệu AI; các khối dưới đây chỉ hiển thị trạng thái chưa có dữ liệu.
-                </div>
+            {/* Dự báo chất lượng nước đa khung giờ (12h - 24h) từ mô hình AI */}
+            {selectedPondId && (
+                <WaterQualityForecastMultiHours pondId={selectedPondId} />
+            )}
+
+            {/* Đánh giá rủi ro dịch bệnh (WSSV & AHPND/EMS) */}
+            {selectedPondId && (
+                <DiseaseRiskAssessmentCard pondId={selectedPondId} />
             )}
 
             {/* Top: Dự báo rủi ro chất lượng nước */}
             <WaterQualityRiskForecast items={forecastItems} />
-
-            {/* Bottom 2-Column: Luồng phát hiện bất thường (Trái) + Sức khỏe thông số (Phải) */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
-                <div className="lg:col-span-7 xl:col-span-8 flex flex-col">
-                    <AnomalyDetectionStream anomalies={anomalies} className="h-full" />
-                </div>
-                <div className="lg:col-span-5 xl:col-span-4 flex flex-col">
-                    <ParameterHealthCard data={parameterHealth} className="h-full" />
-                </div>
-            </div>
 
             {/* Bảng lịch sử dự báo AI */}
             <div className="dashboard-card p-5 sm:p-6 flex flex-col gap-3.5 shadow-md">
@@ -273,6 +353,7 @@ export default function AIAnalysis() {
                         <table className="w-full text-xs text-left">
                             <thead>
                                 <tr className="border-b border-[var(--panel-border)] text-[var(--text-muted)]">
+                                    <th className="py-2.5 px-3 text-center w-12">STT</th>
                                     <th className="py-2.5 px-3">Thời điểm dự báo</th>
                                     <th className="py-2.5 px-3">Oxy DO (mg/L)</th>
                                     <th className="py-2.5 px-3">Độ pH</th>
@@ -282,32 +363,34 @@ export default function AIAnalysis() {
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-[var(--panel-border)]/40">
-                                {history.map((h) => (
+                                {history.map((h, index) => (
                                     <tr key={h.predictionId} className="hover:bg-white/[0.02] transition-colors">
+                                        <td className="py-2.5 px-3 text-center font-medium text-slate-400">
+                                            {index + 1}
+                                        </td>
                                         <td className="py-2.5 px-3 font-mono text-[var(--text-body)]">
                                             {formatVietnamDateTime(h.predictedTime)}
                                         </td>
                                         <td className="py-2.5 px-3 font-semibold text-teal-300">
                                             {h.predictedDO != null ? Number(h.predictedDO).toFixed(2) : "--"}
                                         </td>
-                                        <td className="py-2.5 px-3 font-semibold text-cyan-300">
+                                        <td className="py-2.5 px-3 font-semibold text-[var(--brand-on-subtle)]">
                                             {h.predictedPH != null ? Number(h.predictedPH).toFixed(2) : "--"}
                                         </td>
                                         <td className="py-2.5 px-3">
                                             {h.riskScore != null ? `${(Number(h.riskScore) * 100).toFixed(0)}%` : "--"}
                                         </td>
                                         <td className="py-2.5 px-3">
-                                            <span
-                                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                                                    h.riskLevel === "HIGH"
-                                                        ? "bg-rose-950 text-rose-300 border border-rose-500/30"
-                                                        : h.riskLevel === "MEDIUM"
-                                                        ? "bg-amber-950 text-amber-300 border border-amber-500/30"
-                                                        : "bg-teal-950 text-teal-300 border border-teal-500/30"
-                                                }`}
-                                            >
-                                                {h.riskLevel || "LOW"}
-                                            </span>
+                                            {(() => {
+                                                const risk = formatRiskLevel(h.riskLevel);
+                                                return (
+                                                    <span
+                                                        className={`inline-block whitespace-nowrap px-2 py-0.5 rounded-full text-[10px] font-bold ${risk.className}`}
+                                                    >
+                                                        {risk.label}
+                                                    </span>
+                                                );
+                                            })()}
                                         </td>
                                         <td className="py-2.5 px-3 text-[11px] text-[var(--text-muted)]">
                                             {h.isFallback === true || h.predictionSource === "HEURISTIC_RULE"

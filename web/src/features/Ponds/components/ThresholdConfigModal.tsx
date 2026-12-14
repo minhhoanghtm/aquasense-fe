@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useId } from "react";
 import { X, Sliders, Plus, Trash2, Edit3, AlertCircle, Sparkles } from "lucide-react";
 import Dropdown from "../../../components/Dropdown";
 import ConfirmModal from "../../../components/ConfirmModal";
@@ -13,7 +13,7 @@ import {
 import type { Pond } from "../../../types/Pond";
 import { getCurrentUser } from "../../../services/authApi";
 import { canManagePonds } from "../../../lib/rolePermissions";
-import { useModalZIndex } from "../../../utils/modalStack";
+import { useModalEscape, useModalZIndex } from "../../../utils/modalStack";
 
 interface ThresholdConfigModalProps {
   isOpen: boolean;
@@ -157,6 +157,7 @@ export const ThresholdConfigModal: React.FC<ThresholdConfigModalProps> = ({
         message: `Đã thiết lập cấu hình ngưỡng an toàn cho ${metricLabel} [${minValue} - ${maxValue}].`,
       });
       await fetchConfigs();
+      window.dispatchEvent(new CustomEvent("telemetry-updated", { detail: { pondId } }));
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Lỗi khi thêm cấu hình ngưỡng";
       setErrorMsg(formatThresholdErrorMessage(msg));
@@ -189,6 +190,7 @@ export const ThresholdConfigModal: React.FC<ThresholdConfigModalProps> = ({
         message: `Đã lưu cập nhật khoảng ngưỡng an toàn [${editMin} - ${editMax}] thành công.`,
       });
       await fetchConfigs();
+      window.dispatchEvent(new CustomEvent("telemetry-updated", { detail: { pondId } }));
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Lỗi cập nhật ngưỡng";
       setErrorMsg(formatThresholdErrorMessage(msg));
@@ -201,6 +203,7 @@ export const ThresholdConfigModal: React.FC<ThresholdConfigModalProps> = ({
         isActive: !cfg.isActive,
       });
       await fetchConfigs();
+      window.dispatchEvent(new CustomEvent("telemetry-updated", { detail: { pondId } }));
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : "Lỗi đổi trạng thái");
     }
@@ -228,6 +231,7 @@ export const ThresholdConfigModal: React.FC<ThresholdConfigModalProps> = ({
         message: `Đã xóa cấu hình ngưỡng cảnh báo an toàn cho "${label}".`,
       });
       await fetchConfigs();
+      window.dispatchEvent(new CustomEvent("telemetry-updated", { detail: { pondId } }));
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : "Lỗi khi xóa cấu hình");
     } finally {
@@ -236,24 +240,32 @@ export const ThresholdConfigModal: React.FC<ThresholdConfigModalProps> = ({
   };
 
   const zIndex = useModalZIndex(isOpen, 100);
+  const titleId = useId();
+  useModalEscape(isOpen, onClose);
 
   if (!isOpen) return null;
 
   return (
-    <div style={{ zIndex }} className="fixed inset-0 flex items-center justify-center p-4 bg-[#03161e]/85 animate-fadeIn">
-      <div className="w-full max-w-3xl overflow-hidden rounded-3xl border border-[var(--panel-border-strong)] bg-[#07242e]/98 shadow-[0_20px_60px_rgba(0,0,0,0.8),0_0_30px_rgba(45,212,195,0.15)] text-left flex flex-col max-h-[90vh]">
+    <div
+      style={{ zIndex }}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      className="fixed inset-x-0 bottom-0 top-14 sm:top-16 flex items-center justify-center p-4 bg-[var(--bg-overlay)] animate-fadeIn"
+    >
+      <div className="w-full max-w-3xl overflow-hidden rounded-2xl border border-[var(--panel-border-strong)] bg-[var(--surface)] shadow-2xl text-left flex flex-col max-h-full">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[var(--divider)] px-6 py-4 bg-[#051c24]">
+        <div className="flex items-center justify-between border-b border-[var(--divider)] px-6 py-4 bg-[var(--surface)]">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-cyan-500/10 text-[var(--accent)] border border-cyan-500/30">
               <Sliders size={18} />
             </div>
             <div>
-              <h3 className="text-base sm:text-lg font-bold text-[var(--text-heading)]">
+              <h3 id={titleId} className="text-base sm:text-lg font-bold text-[var(--text-heading)]">
                 Cấu hình ngưỡng cảnh báo an toàn
               </h3>
               <p className="text-xs text-[var(--text-muted)]">
-                Thiết lập khoảng giới hạn an toàn [Min - Max] cho <span className="text-cyan-300 font-semibold">{pond?.name || "Vuông nuôi"}</span>
+                Thiết lập khoảng giới hạn an toàn [Min - Max] cho <span className="text-[var(--brand-on-subtle)] font-semibold">{pond?.name || "Vuông nuôi"}</span>
               </p>
             </div>
           </div>
@@ -269,15 +281,15 @@ export const ThresholdConfigModal: React.FC<ThresholdConfigModalProps> = ({
         {/* Modal Body */}
         <div className="flex-1 overflow-y-auto custom-scrollbar p-6 space-y-5">
           {errorMsg && (
-            <div className="flex items-center gap-2 p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs">
+            <div className="flex items-center gap-2 p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-[var(--danger-on-subtle)] text-xs">
               <AlertCircle size={15} className="shrink-0" />
               <span>{errorMsg}</span>
             </div>
           )}
 
           {/* Add Threshold Form */}
-          {canManage && <form onSubmit={handleCreate} className="relative z-30 p-4 rounded-2xl border border-cyan-900/80 bg-[#051a22] space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-cyan-300 flex items-center gap-1.5">
+          {canManage && <form onSubmit={handleCreate} className="relative z-30 p-4 rounded-2xl border border-[var(--border-strong)] bg-[var(--surface-sunken)] space-y-3">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--brand-on-subtle)] flex items-center gap-1.5">
               <Plus size={13} />
               Thêm ngưỡng cảnh báo chỉ số
             </h4>
@@ -302,7 +314,7 @@ export const ThresholdConfigModal: React.FC<ThresholdConfigModalProps> = ({
                 <label className="block text-[11px] font-semibold text-[var(--text-body)] mb-1">
                   Ngưỡng tối thiểu (Min)
                 </label>
-                <div className="flex items-center gap-2 rounded-xl border border-cyan-800 bg-[#07242e] px-3 py-2 transition-all duration-200 hover:border-cyan-500 focus-within:border-cyan-400 focus-within:ring-1 focus-within:ring-cyan-400/40 shadow-sm">
+                <div className="flex items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 transition-all duration-200 hover:border-cyan-500 focus-within:border-cyan-400 focus-within:ring-1 focus-within:ring-cyan-400/40 shadow-sm">
                   <input
                     type="number"
                     step="0.01"
@@ -320,7 +332,7 @@ export const ThresholdConfigModal: React.FC<ThresholdConfigModalProps> = ({
                   Ngưỡng tối đa (Max)
                 </label>
                 <div className="flex items-center gap-2">
-                  <div className="flex-1 flex items-center gap-2 rounded-xl border border-cyan-800 bg-[#07242e] px-3 py-2 transition-all duration-200 hover:border-cyan-500 focus-within:border-cyan-400 focus-within:ring-1 focus-within:ring-cyan-400/40 shadow-sm">
+                  <div className="flex-1 flex items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 transition-all duration-200 hover:border-cyan-500 focus-within:border-cyan-400 focus-within:ring-1 focus-within:ring-cyan-400/40 shadow-sm">
                     <input
                       type="number"
                       step="0.01"
@@ -355,7 +367,7 @@ export const ThresholdConfigModal: React.FC<ThresholdConfigModalProps> = ({
                 Đang tải danh sách ngưỡng...
               </div>
             ) : configs.length === 0 ? (
-              <div className="p-8 rounded-2xl border border-cyan-900/40 bg-[#051c24] text-center text-xs text-[var(--text-muted)]">
+              <div className="p-8 rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] text-center text-xs text-[var(--text-muted)]">
                 Chưa có cấu hình ngưỡng nào cho vuông nuôi này. Hãy thêm ngưỡng an toàn phía trên!
               </div>
             ) : (
@@ -370,17 +382,17 @@ export const ThresholdConfigModal: React.FC<ThresholdConfigModalProps> = ({
                     <div
                       key={cfg.configId}
                       className={`flex flex-col sm:flex-row items-start sm:items-center justify-between p-3.5 rounded-2xl border transition ${cfg.isActive
-                        ? "border-cyan-900/80 bg-[#062029]"
-                        : "border-slate-800 bg-[#04151c] opacity-60"
+                        ? "border-[var(--border-strong)] bg-[var(--surface-sunken)]"
+                        : "border-slate-800 bg-[var(--surface-sunken)] opacity-60"
                         }`}
                     >
                       <div className="flex items-center gap-3">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-cyan-500/10 text-cyan-300 font-bold text-xs">
+                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-cyan-500/10 text-[var(--brand-on-subtle)] font-bold text-xs">
                           {cfg.metricName.slice(0, 3).toUpperCase()}
                         </div>
                         <div>
                           <div className="text-xs font-bold text-white">{metricInfo.label}</div>
-                          <div className="text-[11px] font-mono text-cyan-300/80 mt-0.5">
+                          <div className="text-[11px] font-mono text-[var(--brand-on-subtle)]/80 mt-0.5">
                             {isEditingThis ? (
                               <div className="flex items-center gap-2 mt-1">
                                 <span>Min:</span>
@@ -389,7 +401,7 @@ export const ThresholdConfigModal: React.FC<ThresholdConfigModalProps> = ({
                                   step="0.01"
                                   value={editMin}
                                   onChange={(e) => setEditMin(Number(e.target.value))}
-                                  className="w-16 rounded border border-cyan-700 bg-[#07242e] px-1.5 py-0.5 text-xs text-white"
+                                  className="w-16 rounded border border-cyan-700 bg-[var(--surface)] px-1.5 py-0.5 text-xs text-white"
                                 />
                                 <span>Max:</span>
                                 <input
@@ -397,7 +409,7 @@ export const ThresholdConfigModal: React.FC<ThresholdConfigModalProps> = ({
                                   step="0.01"
                                   value={editMax}
                                   onChange={(e) => setEditMax(Number(e.target.value))}
-                                  className="w-16 rounded border border-cyan-700 bg-[#07242e] px-1.5 py-0.5 text-xs text-white"
+                                  className="w-16 rounded border border-cyan-700 bg-[var(--surface)] px-1.5 py-0.5 text-xs text-white"
                                 />
                                 <button
                                   type="button"
@@ -428,8 +440,8 @@ export const ThresholdConfigModal: React.FC<ThresholdConfigModalProps> = ({
                           type="button"
                           onClick={() => toggleActive(cfg)}
                           className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border transition cursor-pointer ${cfg.isActive
-                            ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
-                            : "bg-slate-800 text-slate-400 border-slate-700"
+                            ? "bg-emerald-500/15 text-[var(--success-on-subtle)] border-emerald-500/30"
+                            : "bg-[var(--surface-sunken)] text-slate-400 border-slate-700"
                             }`}
                         >
                           {cfg.isActive ? "Đang bật" : "Đã tắt"}
@@ -439,7 +451,7 @@ export const ThresholdConfigModal: React.FC<ThresholdConfigModalProps> = ({
                           <button
                             type="button"
                             onClick={() => startEdit(cfg)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-cyan-300 hover:bg-cyan-500/10 transition cursor-pointer"
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-[var(--brand-on-subtle)] hover:bg-cyan-500/10 transition cursor-pointer"
                             title="Chỉnh sửa giá trị"
                           >
                             <Edit3 size={14} />
@@ -464,11 +476,11 @@ export const ThresholdConfigModal: React.FC<ThresholdConfigModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="border-t border-[var(--divider)] px-6 py-3.5 bg-[#051c24] flex items-center justify-end">
+        <div className="border-t border-[var(--divider)] px-6 py-3.5 bg-[var(--surface)] flex items-center justify-end">
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2 rounded-xl bg-cyan-500/10 text-cyan-300 border border-cyan-500/30 text-xs font-semibold hover:bg-cyan-500/20 transition cursor-pointer"
+            className="px-5 py-2 rounded-xl bg-cyan-500/10 text-[var(--brand-on-subtle)] border border-cyan-500/30 text-xs font-semibold hover:bg-cyan-500/20 transition cursor-pointer"
           >
             Đóng
           </button>

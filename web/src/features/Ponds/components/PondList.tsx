@@ -1,12 +1,16 @@
 import { memo } from "react";
 import PondListItem from "../../../components/PondListItem";
-import { Plus, ChevronLeft, ChevronRight } from "lucide-react";
-import type { Pond as PondType } from "../../../types/Pond";
+import Pagination from "../../../components/Pagination";
+import { Plus } from "lucide-react";
+import type { Pond as PondType, PondWithDevices } from "../../../types/Pond";
 import type { User } from "../../../types/User";
 import { getPondAssignedFarmers } from "../../../utils/assignmentUtils";
+import { getPondConnectionStatus } from "../../../utils/deviceConnection";
+import { getPondDevicesFrom } from "../../../utils/pondPriority";
 
 interface PondListProps {
     ponds?: PondType[];
+    infoPond?: PondWithDevices[];
     selectedId?: string;
     loading?: boolean;
     onSelect?: (id: string) => void;
@@ -25,6 +29,7 @@ interface PondListProps {
 
 const PondList = memo(function PondList({
     ponds = [],
+    infoPond = [],
     selectedId = "",
     loading = false,
     onSelect,
@@ -39,19 +44,27 @@ const PondList = memo(function PondList({
 
     const formattedPonds = ponds
         .filter((p) => p.id || p.pondId)
-        .map((p) => ({
-            raw: p,
-            id: p.id || p.pondId || "",
-            name: p.name || p.pondName || "",
-            area: p.area ?? (p.areaM2 !== undefined ? p.areaM2 / 10000 : 0),
-            density: p.density || "Chưa cập nhật",
-            status: (p.status === "ACTIVE" || p.status === "HARVESTED"
-                ? p.status
-                : "EMPTY") as "ACTIVE" | "HARVESTED" | "EMPTY",
-            assignedFarmers: showAssignmentInfo
-                ? getPondAssignedFarmers(p, staffList)
-                : [],
-        }));
+        .map((p) => {
+            const pondDevices = getPondDevicesFrom(p, infoPond);
+            const connection = getPondConnectionStatus(pondDevices);
+            return {
+                raw: p,
+                id: p.id || p.pondId || "",
+                name: p.name || p.pondName || "",
+                area: p.area ?? (p.areaM2 !== undefined ? p.areaM2 / 10000 : 0),
+                density: p.density || "Chưa cập nhật",
+                status: (p.status === "ACTIVE" || p.status === "HARVESTED"
+                    ? p.status
+                    : "EMPTY") as "ACTIVE" | "HARVESTED" | "EMPTY",
+                connectionLabel: pondDevices.length === 0 ? "Chưa gắn thiết bị" : connection.label,
+                connectionDotClass: connection.dotClass,
+                connectionColorClass: connection.colorClass,
+                isOnline: connection.status === "ONLINE",
+                assignedFarmers: showAssignmentInfo
+                    ? getPondAssignedFarmers(p, staffList)
+                    : [],
+            };
+        });
 
     return (
         <div className="w-full rounded-3xl border border-(--panel-border) bg-(--panel-bg) p-5 sm:p-6 shadow-lg text-left flex flex-col justify-between">
@@ -107,35 +120,16 @@ const PondList = memo(function PondList({
 
             {/* Phân trang đặt trực tiếp bên trong bảng Danh sách ao nuôi */}
             {pagination && pagination.totalPages > 1 && (
-                <div className="mt-4 pt-3.5 border-t border-(--panel-border) flex items-center justify-between gap-2 text-xs text-(--text-muted)">
-                    <span className="text-[11px] text-[var(--text-subtle)]">
-                        Trang <strong className="text-white font-semibold">{pagination.page}</strong> / {pagination.totalPages}
-                    </span>
-
-                    <div className="flex items-center gap-1.5">
-                        <button
-                            type="button"
-                            disabled={pagination.page <= 1}
-                            onClick={() => onPageChange?.(pagination.page - 1)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-(--panel-border) bg-(--panel-bg-dark) text-xs text-(--text-primary) hover:border-teal-400 hover:text-white transition disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
-                            title="Trang trước"
-                        >
-                            <ChevronLeft size={13} />
-                            <span>Trước</span>
-                        </button>
-
-                        <button
-                            type="button"
-                            disabled={pagination.page >= pagination.totalPages}
-                            onClick={() => onPageChange?.(pagination.page + 1)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-(--panel-border) bg-(--panel-bg-dark) text-xs text-(--text-primary) hover:border-teal-400 hover:text-white transition disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
-                            title="Trang sau"
-                        >
-                            <span>Sau</span>
-                            <ChevronRight size={13} />
-                        </button>
-                    </div>
-                </div>
+                <Pagination
+                    currentPage={pagination.page}
+                    totalPages={pagination.totalPages}
+                    pageSize={pagination.limit || 10}
+                    totalItems={pagination.total}
+                    onPageChange={(p) => onPageChange?.(p)}
+                    itemLabel="vuông nuôi"
+                    compact={true}
+                    className="mt-4 pt-3.5 border-t border-(--panel-border)"
+                />
             )}
         </div>
     );

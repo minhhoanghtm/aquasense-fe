@@ -18,22 +18,22 @@ const AlertSummaryBar = ({ data, className = "" }: AlertSummaryBarProps) => {
   return (
     <div className={`w-full flex flex-col gap-3 ${className}`}>
       {/* Alert summary bar */}
-      <div className="flex h-3.5 w-full overflow-hidden rounded-full bg-slate-800/50">
+      <div className="flex h-3.5 w-full overflow-hidden rounded-full bg-[var(--progress-track)]">
         {data.danger > 0 && (
           <div
-            className="bg-rose-400 h-full transition-all duration-300"
+            className="bg-[var(--danger-bg)] h-full transition-all duration-300"
             style={{ width: `${dangerPercentage}%` }}
           />
         )}
         {data.warning > 0 && (
           <div
-            className="bg-amber-400 h-full transition-all duration-300"
+            className="bg-[var(--warning-solid)] h-full transition-all duration-300"
             style={{ width: `${warningPercentage}%` }}
           />
         )}
         {data.resolved > 0 && (
           <div
-            className="bg-teal-400 h-full transition-all duration-300"
+            className="bg-[var(--success-solid)] h-full transition-all duration-300"
             style={{ width: `${resolvedPercentage}%` }}
           />
         )}
@@ -42,21 +42,21 @@ const AlertSummaryBar = ({ data, className = "" }: AlertSummaryBarProps) => {
       {/* Legend */}
       <div className="flex items-center gap-6 text-xs text-(--text-muted) flex-wrap">
         <div className="flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-rose-400 shrink-0" />
+          <span className="h-2.5 w-2.5 rounded-full bg-[var(--danger-bg)] shrink-0" />
           <span>
-            <strong className="font-semibold text-(--text-primary)">{data.danger}</strong> Nguy hiểm
+            <strong className="font-semibold text-(--text-primary) tabular-nums">{data.danger}</strong> Nguy hiểm
           </span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-amber-400 shrink-0" />
+          <span className="h-2.5 w-2.5 rounded-full bg-[var(--warning-solid)] shrink-0" />
           <span>
-            <strong className="font-semibold text-(--text-primary)">{data.warning}</strong> Cảnh báo
+            <strong className="font-semibold text-(--text-primary) tabular-nums">{data.warning}</strong> Cảnh báo
           </span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-teal-400 shrink-0" />
+          <span className="h-2.5 w-2.5 rounded-full bg-[var(--success-solid)] shrink-0" />
           <span>
-            <strong className="font-semibold text-(--text-primary)">{data.resolved}</strong> Đã xử lý
+            <strong className="font-semibold text-(--text-primary) tabular-nums">{data.resolved}</strong> Đã xử lý
           </span>
         </div>
       </div>

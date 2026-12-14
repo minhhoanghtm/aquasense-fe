@@ -92,7 +92,7 @@ export const StaffToolbar: React.FC<StaffToolbarProps> = ({
 
         <div className="flex items-center gap-2.5 w-full sm:w-auto justify-between sm:justify-end">
           {/* View toggle */}
-          <div className="flex items-center bg-[#07242d] border border-[var(--panel-border)] p-1 rounded-xl">
+          <div className="flex items-center bg-[var(--surface-sunken)] border border-[var(--panel-border)] p-1 rounded-xl">
             <button
               type="button"
               onClick={() => onViewModeChange("grid")}
@@ -136,7 +136,7 @@ export const StaffToolbar: React.FC<StaffToolbarProps> = ({
       {/* Filter & Search Controls bar */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-12 gap-3 items-center rounded-2xl border border-[var(--panel-border)] bg-[var(--panel-bg)] p-3 shadow-md relative z-30">
         {/* Search input */}
-        <div className="lg:col-span-3 flex h-[46px] items-center gap-2 rounded-lg border border-cyan-800 bg-[#07252f] px-3 transition-all duration-200 hover:border-cyan-500 focus-within:border-cyan-400 focus-within:ring-1 focus-within:ring-cyan-400/40">
+        <div className="lg:col-span-3 flex h-[46px] items-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-sunken)] px-3 transition-all duration-200 hover:border-cyan-500 focus-within:border-cyan-400 focus-within:ring-1 focus-within:ring-cyan-400/40">
           <Search size={15} className="shrink-0 text-[var(--text-muted)]" />
           <input
             type="text"
@@ -193,8 +193,8 @@ export const StaffToolbar: React.FC<StaffToolbarProps> = ({
             onClick={handleReset}
             disabled={!hasActiveFilters}
             className={`flex h-[46px] w-full items-center justify-center gap-1.5 rounded-lg border px-3 text-xs sm:text-sm font-medium transition cursor-pointer ${hasActiveFilters
-                ? "border-rose-500/40 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 hover:border-rose-500/60 shadow-sm"
-                : "border-cyan-800/40 bg-[#0b3039]/40 text-[var(--text-muted)] opacity-50 cursor-not-allowed"
+                ? "border-rose-500/40 bg-rose-500/10 text-[var(--danger-on-subtle)] hover:bg-rose-500/20 hover:border-rose-500/60 shadow-sm"
+                : "border-[var(--border-strong)] bg-[var(--surface-sunken)] text-[var(--text-muted)] opacity-50 cursor-not-allowed"
               }`}
             title={hasActiveFilters ? "Xóa tất cả bộ lọc hiện tại" : "Không có bộ lọc nào đang được áp dụng"}
           >

@@ -8,6 +8,10 @@ export type PondItemData = {
     area: number;
     density: string;
     status: PondStatus;
+    connectionLabel?: string;
+    connectionDotClass?: string;
+    connectionColorClass?: string;
+    isOnline?: boolean;
     assignedFarmers?: AssignedFarmerInfo[];
 };
 
@@ -42,22 +46,22 @@ export default function PondListItem({
             }}
             className={`w-full rounded-2xl border px-4 py-3 text-left transition-all duration-200 cursor-pointer select-none ${
                 isSelected
-                    ? "bg-cyan-950/60 border-cyan-400 shadow-[0_0_12px_rgba(34,211,238,0.15)]"
-                    : "border-cyan-800/60 hover:bg-cyan-950/40"
+                    ? "bg-[var(--brand-subtle)] border-cyan-400 shadow-[0_0_12px_rgba(34,211,238,0.15)]"
+                    : "border-[var(--border-strong)] hover:bg-[var(--brand-subtle)]"
             }`}
         >
             {/* Tên + mũi tên */}
             <div className="flex items-center justify-between gap-2">
                 <span
                     className={`text-sm transition-colors duration-200 truncate ${
-                        isSelected ? "font-bold text-cyan-300" : "font-semibold text-slate-200"
+                        isSelected ? "font-bold text-[var(--brand-on-subtle)]" : "font-semibold text-[var(--text-heading)]"
                     }`}
                 >
                     {pond.name}
                 </span>
 
                 <div className="flex items-center gap-2 shrink-0">
-                    <span className="rounded-lg border border-cyan-700/50 bg-cyan-950/60 px-2 py-0.5 text-[11px] text-cyan-200">
+                    <span className="rounded-lg border border-cyan-700/50 bg-[var(--brand-subtle)] px-2 py-0.5 text-[11px] text-[var(--brand-on-subtle)]">
                         {pond.status === "ACTIVE"
                             ? "Đang nuôi"
                             : pond.status === "HARVESTED"
@@ -66,7 +70,7 @@ export default function PondListItem({
                     </span>
                     <span
                         className={`text-xl leading-none transition-colors duration-200 ${
-                            isSelected ? "text-cyan-400 font-bold" : "text-slate-300"
+                            isSelected ? "text-cyan-400 font-bold" : "text-[var(--text-body)]"
                         }`}
                     >
                         ›
@@ -74,19 +78,25 @@ export default function PondListItem({
                 </div>
             </div>
 
-            {/* Diện tích + mật độ */}
-            <div className="mt-1.5 flex items-center justify-between">
+            {/* Diện tích + mật độ + kết nối */}
+            <div className="mt-1.5 flex items-center justify-between gap-2">
                 <span className="text-xs text-slate-400">
                     {pond.area} ha · {pond.density}
                 </span>
+                {pond.connectionLabel && (
+                    <span className={`inline-flex items-center gap-1.5 text-[11px] font-medium shrink-0 ${pond.connectionColorClass || "text-slate-400"}`}>
+                        <span className={`h-1.5 w-1.5 rounded-full ${pond.connectionDotClass || "bg-slate-400"} ${pond.isOnline ? "animate-pulse" : ""}`} />
+                        <span>{pond.connectionLabel}</span>
+                    </span>
+                )}
             </div>
 
             {/* Chỉ hiển thị thông tin phân công & nút phân công cho Admin / Manager */}
             {showAssignmentInfo && (
-                <div className="mt-2.5 pt-2 border-t border-cyan-900/50 flex items-center justify-between gap-2">
+                <div className="mt-2.5 pt-2 border-t border-[var(--border-strong)] flex items-center justify-between gap-2">
                     {isAssigned ? (
                         <span
-                            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-medium truncate max-w-[200px]"
+                            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-[var(--success-on-subtle)] text-[11px] font-medium truncate max-w-[200px]"
                             title={`Đã phân công Farmer: ${assignedFarmers.map((f) => f.fullName).join(", ")}`}
                         >
                             <UserCheck size={12} className="shrink-0 text-emerald-400" />
@@ -95,7 +105,7 @@ export default function PondListItem({
                             </span>
                         </span>
                     ) : (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-800/60 border border-slate-700/60 text-slate-400 text-[11px]">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[var(--surface-sunken)] border border-slate-700/60 text-slate-400 text-[11px]">
                             <UserX size={11} className="shrink-0" />
                             <span>Chưa phân công Farmer</span>
                         </span>

@@ -69,6 +69,40 @@
 
   --leaf-highlight: #35e1d0;
   --leaf-shadow: #159d96;
+
+  /* Aliases for components using semantic surface/status tokens (Dark UI) */
+  --canvas: #061c24;
+  --surface: #07242e;
+  --surface-raised: #092b36;
+  --surface-sunken: #041a22;
+  --foreground: #e8f5f7;
+  --muted-foreground: #86a5ad;
+  --subtle-foreground: #64838b;
+  --brand: #2dd4c3;
+  --brand-hover: #35e1d0;
+  --brand-fg: #04151c;
+  --brand-text: #2dd4c3;
+  --brand-subtle: rgba(8, 51, 68, 0.75);
+  --brand-on-subtle: #67e8f9;
+  --border: rgba(45, 212, 195, 0.22);
+  --border-control: rgba(45, 212, 195, 0.30);
+  --border-strong: rgba(45, 212, 195, 0.38);
+  --success-solid: #10b981;
+  --success-fg: #04151c;
+  --success-subtle: rgba(6, 78, 59, 0.65);
+  --success-on-subtle: #6ee7b7;
+  --warning-solid: #f59e0b;
+  --warning-fg: #04151c;
+  --warning-subtle: rgba(120, 53, 15, 0.65);
+  --warning-on-subtle: #fcd34d;
+  --danger-bg: #e11d48;
+  --danger-fg: #ffffff;
+  --danger-subtle: rgba(136, 19, 55, 0.65);
+  --danger-on-subtle: #fda4af;
+  --info-bg: #0891b2;
+  --info-fg: #ffffff;
+  --info-subtle: rgba(22, 78, 99, 0.65);
+  --info-on-subtle: #67e8f9;
 }
 
 body {
@@ -332,4 +366,15 @@ a:focus-visible,
 [role="button"]:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

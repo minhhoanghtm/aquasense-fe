@@ -148,7 +148,7 @@ export const DeviceFilterBar: React.FC<DeviceFilterBarProps> = ({
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Tìm theo tên thiết bị, địa chỉ MAC, mã định danh..."
-            className="w-full pl-10 pr-9 py-2.5 rounded-2xl border border-[var(--panel-border)] bg-[#041a23] text-xs sm:text-sm text-[var(--text-primary)] placeholder-[var(--text-subtle)] focus:border-cyan-400 focus:outline-none focus:ring-1 focus:ring-cyan-400/40 transition-all"
+            className="w-full pl-10 pr-9 py-2.5 rounded-2xl border border-[var(--panel-border)] bg-[var(--surface-sunken)] text-xs sm:text-sm text-[var(--text-primary)] placeholder-[var(--text-subtle)] focus:border-cyan-400 focus:outline-none focus:ring-1 focus:ring-cyan-400/40 transition-all"
           />
           {searchInput && (
             <button
@@ -169,8 +169,8 @@ export const DeviceFilterBar: React.FC<DeviceFilterBarProps> = ({
             onClick={() => setIsAdvancedOpen((prev) => !prev)}
             className={`flex items-center gap-2 px-3.5 py-2.5 rounded-2xl border text-xs font-semibold transition cursor-pointer ${
               activeFiltersCount > 0 || isAdvancedOpen
-                ? "border-cyan-500/50 bg-cyan-950/40 text-cyan-300"
-                : "border-[var(--panel-border)] bg-[#041a23] text-[var(--text-muted)] hover:text-white hover:border-slate-600"
+                ? "border-cyan-500/50 bg-[var(--brand-subtle)] text-[var(--brand-on-subtle)]"
+                : "border-[var(--panel-border)] bg-[var(--surface-sunken)] text-[var(--text-muted)] hover:text-white hover:border-slate-600"
             }`}
           >
             <SlidersHorizontal size={14} />
@@ -183,7 +183,7 @@ export const DeviceFilterBar: React.FC<DeviceFilterBarProps> = ({
           </button>
 
           {/* Segmented View Mode Toggle: [Table] [Card] */}
-          <div className="flex items-center p-1 rounded-2xl border border-[var(--panel-border)] bg-[#03151d] shadow-inner">
+          <div className="flex items-center p-1 rounded-2xl border border-[var(--panel-border)] bg-[var(--surface-sunken)] shadow-inner">
             <button
               type="button"
               onClick={() => onViewModeChange("table")}
@@ -191,7 +191,7 @@ export const DeviceFilterBar: React.FC<DeviceFilterBarProps> = ({
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                 viewMode === "table"
                   ? "bg-cyan-500 text-[#041920] shadow-md font-bold"
-                  : "text-slate-400 hover:text-slate-200"
+                  : "text-slate-400 hover:text-[var(--text-heading)]"
               }`}
             >
               <Table size={14} />
@@ -204,7 +204,7 @@ export const DeviceFilterBar: React.FC<DeviceFilterBarProps> = ({
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                 viewMode === "card"
                   ? "bg-cyan-500 text-[#041920] shadow-md font-bold"
-                  : "text-slate-400 hover:text-slate-200"
+                  : "text-slate-400 hover:text-[var(--text-heading)]"
               }`}
             >
               <LayoutGrid size={14} />
@@ -305,7 +305,7 @@ export const DeviceFilterBar: React.FC<DeviceFilterBarProps> = ({
           <button
             type="button"
             onClick={handleClearAll}
-            className="flex items-center gap-1.5 text-xs text-rose-400 hover:text-rose-300 font-semibold transition cursor-pointer"
+            className="flex items-center gap-1.5 text-xs text-rose-400 hover:text-[var(--danger-on-subtle)] font-semibold transition cursor-pointer"
           >
             <RotateCcw size={13} />
             <span>Xóa tất cả bộ lọc</span>
