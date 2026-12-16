@@ -1,13 +1,6 @@
 import type { Alerts } from "../types/Alerts";
 import { api } from "./api";
 
-export interface AlertRule {
-    id: string;
-    iconType?: string;
-    title: string;
-    subtitle: string;
-}
-
 export interface AlertQuery {
     pondId?: string;
     isResolved?: boolean;
@@ -73,9 +66,4 @@ export const resolveAlert = async (alertId: string, resolutionNote?: string): Pr
         body: JSON.stringify(resolutionNote?.trim() ? { resolutionNote: resolutionNote.trim() } : {}),
     });
     return normalizeAlert(result);
-};
-
-export const getAlertRules = async (): Promise<AlertRule[]> => {
-    // The real backend does not currently expose alert rules.
-    return [];
 };

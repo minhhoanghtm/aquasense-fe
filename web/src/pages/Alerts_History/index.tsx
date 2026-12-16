@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import Title from "../../components/Title";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import WarningSummary from "../../features/Alerts_History/components/WarningSummary";
-import AlertRules from "../../features/Alerts_History/components/AlertRules";
 import AlertList, { type AlertData } from "../../features/Alerts_History/components/AlertList";
 import ResponseTime from "../../features/Alerts_History/components/ResponseTime";
 import type { AlertLevel as AlertItemAlertLevel } from "../../components/AlertItem";
@@ -24,7 +23,7 @@ export default function Alerts() {
     const pondIds = useMemo(() => ponds.map((p) => p.id || p.pondId).filter((id): id is string => Boolean(id)), [ponds]);
     const selectedPondId = ponds.length > 0 ? ponds[0].id : "";
     const { pond, device, devices } = usePond(selectedPondId);
-    const { alerts, rules, summary, loading, error, refetch } = useAlertsHistory();
+    const { alerts, summary, loading, error, refetch } = useAlertsHistory();
     useTelemetryRealtime(pondIds.length > 0 ? pondIds : (selectedPondId || undefined));
 
     const currentUser = getCurrentUser();
@@ -233,7 +232,7 @@ export default function Alerts() {
                 </div>
             )}
 
-            {/* Bottom 2-Column Content: Alert List (Left) + Rules & Response Time (Right) */}
+            {/* Bottom 2-Column Content: Alert List (Left) + Response Time (Right) */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4 items-start min-w-0">
                 <div className="lg:col-span-8 min-w-0">
                     <AlertList
@@ -249,7 +248,6 @@ export default function Alerts() {
                     />
                 </div>
                 <div className="lg:col-span-4 min-w-0 flex flex-col gap-3 sm:gap-4">
-                    <AlertRules rules={rules} />
                     <ResponseTime time={averageResolutionTime} />
                 </div>
             </div>

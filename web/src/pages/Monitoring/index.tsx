@@ -210,23 +210,27 @@ export const Monitoring = () => {
 
   useEffect(() => {
     let cancelled = false;
-    const controller = new AbortController();
+    let activeController: AbortController | null = null;
 
-    setPondDevices([]);
-    setPondDevicesError(null);
+    const loadPondDevices = async ({ silent = false }: { silent?: boolean } = {}) => {
+      activeController?.abort();
+      const controller = new AbortController();
+      activeController = controller;
 
-    if (!selectedPondId || isPondRevoked(selectedPondId)) {
-      return () => {
-        cancelled = true;
-        controller.abort();
-      };
-    }
+      if (!silent) {
+        setPondDevices([]);
+        setPondDevicesError(null);
+      }
 
-    void (async () => {
+      if (!selectedPondId || isPondRevoked(selectedPondId)) {
+        return;
+      }
+
       try {
         const devices = await getDevicesByPondId(selectedPondId, { signal: controller.signal });
 
-        if (!cancelled && !isPondRevoked(selectedPondId)) {
+        if (!cancelled && !controller.signal.aborted && !isPondRevoked(selectedPondId)) {
+          setPondDevicesError(null);
           setPondDevices(devices);
         }
       } catch (error) {
@@ -240,21 +244,31 @@ export const Monitoring = () => {
           }
         }
       }
-    })();
+    };
+
+    void loadPondDevices();
+
+    const handleDevicesUpdated = (event: Event) => {
+      const detail = (event as CustomEvent<{ pondId?: string }>).detail;
+      if (detail?.pondId && detail.pondId !== selectedPondId) return;
+      void loadPondDevices({ silent: true });
+    };
 
     const handleRevoked = (event: Event) => {
       const revokedId = (event as CustomEvent<{ pondId?: string; message?: string }>).detail?.pondId;
       if (revokedId !== selectedPondId) return;
-      controller.abort();
+      activeController?.abort();
       setPondDevices([]);
       setPondDevicesError("Bạn không được phân công cho ao nuôi này!");
     };
 
+    window.addEventListener("devices-updated", handleDevicesUpdated);
     window.addEventListener("pond-access-revoked", handleRevoked);
 
     return () => {
       cancelled = true;
-      controller.abort();
+      activeController?.abort();
+      window.removeEventListener("devices-updated", handleDevicesUpdated);
       window.removeEventListener("pond-access-revoked", handleRevoked);
     };
   }, [selectedPondId]);
