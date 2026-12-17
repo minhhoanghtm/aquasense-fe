@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Building2, RefreshCw, Waves, AlertTriangle } from "lucide-react";
+import { Building2, RefreshCw, Waves, AlertTriangle, Activity, ExternalLink } from "lucide-react";
 import Title from "../../components/Title";
 import WaterQualityGrid from "../../features/Dashboard/components/WaterQualityGrid";
 import WaterQualityChart from "../../features/Dashboard/components/WaterQualityChart";
@@ -184,14 +184,27 @@ if (ponds.length === 0) {
 
 return (
   <div className="w-full mx-auto px-4 sm:px-6 py-4 sm:py-5 flex flex-col gap-4 sm:gap-5">
-    <div>
-      <Title
-        title="Tổng quan"
-        description="Hệ thống giám sát chất lượng nước vuông nuôi tôm sử dụng IoT và AI"
-        pond={pond}
-        device={device}
-        devices={devices}
-      />
+    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+      <div className="flex-1 min-w-0">
+        <Title
+          title="Tổng quan"
+          description="Hệ thống giám sát chất lượng nước vuông nuôi tôm sử dụng IoT và AI"
+          pond={pond}
+          device={device}
+          devices={devices}
+        />
+      </div>
+      <Link
+        to={`/telemetry-logs${selectedPondId ? `?pondId=${encodeURIComponent(selectedPondId)}${device?.deviceId || device?.id ? `&deviceId=${encodeURIComponent(device.deviceId || device.id || "")}` : ""}` : ""}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="shrink-0 self-start inline-flex items-center gap-1.5 rounded-xl border border-[var(--panel-border-strong)] bg-[var(--brand-subtle)] px-3 py-2 text-xs font-semibold text-[var(--brand-on-subtle)] hover:bg-[var(--primary-hover)] transition"
+        title="Mở trang Nhật ký Telemetry & Gửi bù ở tab mới (Real-time qua WebSocket)"
+      >
+        <Activity size={14} />
+        <span>Nhật ký Telemetry</span>
+        <ExternalLink size={12} className="opacity-75" />
+      </Link>
     </div>
     {allAlertsError && (
       <div className="rounded-xl border border-[var(--danger-on-subtle)]/30 bg-[var(--danger-subtle)] p-3 text-sm text-[var(--danger-on-subtle)]">
