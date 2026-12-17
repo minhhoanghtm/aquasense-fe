@@ -243,16 +243,30 @@ export const DeviceCardView: React.FC<DeviceCardViewProps> = ({
                 </button>
 
                 {/* Báo hỏng */}
-                {onReportFault && (
-                  <button
-                    type="button"
-                    onClick={() => onReportFault(device)}
-                    className="p-1.5 rounded-xl border border-rose-500/30 bg-[var(--danger-subtle)] text-[var(--danger-on-subtle)] hover:bg-rose-900/50 hover:text-white transition cursor-pointer"
-                    title="Báo cáo thiết bị hỏng"
-                  >
-                    <AlertTriangle size={13} />
-                  </button>
-                )}
+                {onReportFault && (() => {
+                  const isMaintenance = String(device.status || "").toUpperCase() === "MAINTENANCE";
+                  return (
+                    <button
+                      type="button"
+                      disabled={isMaintenance}
+                      onClick={() => {
+                        if (!isMaintenance) onReportFault(device);
+                      }}
+                      className={`p-1.5 rounded-xl border transition ${
+                        isMaintenance
+                          ? "border-slate-700/60 bg-slate-800/40 text-slate-500 opacity-50 cursor-not-allowed"
+                          : "border-rose-500/30 bg-[var(--danger-subtle)] text-[var(--danger-on-subtle)] hover:bg-rose-900/50 hover:text-white cursor-pointer"
+                      }`}
+                      title={
+                        isMaintenance
+                          ? "Thiết bị đang ở chế độ bảo trì"
+                          : "Báo cáo thiết bị hỏng"
+                      }
+                    >
+                      <AlertTriangle size={13} />
+                    </button>
+                  );
+                })()}
 
                 {/* Tháo khỏi ao (Manager, Admin) */}
                 {canManage && (device.pondId || device.pond) && onUnassignPond && (

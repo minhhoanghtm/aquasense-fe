@@ -210,23 +210,27 @@ export const Monitoring = () => {
 
   useEffect(() => {
     let cancelled = false;
-    const controller = new AbortController();
+    let activeController: AbortController | null = null;
 
-    setPondDevices([]);
-    setPondDevicesError(null);
+    const loadPondDevices = async ({ silent = false }: { silent?: boolean } = {}) => {
+      activeController?.abort();
+      const controller = new AbortController();
+      activeController = controller;
 
-    if (!selectedPondId || isPondRevoked(selectedPondId)) {
-      return () => {
-        cancelled = true;
-        controller.abort();
-      };
-    }
+      if (!silent) {
+        setPondDevices([]);
+        setPondDevicesError(null);
+      }
 
-    void (async () => {
+      if (!selectedPondId || isPondRevoked(selectedPondId)) {
+        return;
+      }
+
       try {
         const devices = await getDevicesByPondId(selectedPondId, { signal: controller.signal });
 
-        if (!cancelled && !isPondRevoked(selectedPondId)) {
+        if (!cancelled && !controller.signal.aborted && !isPondRevoked(selectedPondId)) {
+          setPondDevicesError(null);
           setPondDevices(devices);
         }
       } catch (error) {
@@ -240,21 +244,31 @@ export const Monitoring = () => {
           }
         }
       }
-    })();
+    };
+
+    void loadPondDevices();
+
+    const handleDevicesUpdated = (event: Event) => {
+      const detail = (event as CustomEvent<{ pondId?: string }>).detail;
+      if (detail?.pondId && detail.pondId !== selectedPondId) return;
+      void loadPondDevices({ silent: true });
+    };
 
     const handleRevoked = (event: Event) => {
       const revokedId = (event as CustomEvent<{ pondId?: string; message?: string }>).detail?.pondId;
       if (revokedId !== selectedPondId) return;
-      controller.abort();
+      activeController?.abort();
       setPondDevices([]);
       setPondDevicesError("Bạn không được phân công cho ao nuôi này!");
     };
 
+    window.addEventListener("devices-updated", handleDevicesUpdated);
     window.addEventListener("pond-access-revoked", handleRevoked);
 
     return () => {
       cancelled = true;
-      controller.abort();
+      activeController?.abort();
+      window.removeEventListener("devices-updated", handleDevicesUpdated);
       window.removeEventListener("pond-access-revoked", handleRevoked);
     };
   }, [selectedPondId]);
@@ -457,26 +471,28 @@ export const Monitoring = () => {
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start min-w-0">
-            {/* Cột trái: Danh sách vuông */}
-            <div className="lg:col-span-4 min-w-0 flex flex-col gap-4 sm:gap-5">
-              <PondList
-                ponds={pagedPonds}
-                infoPond={infoPond}
-                selectedId={selectedPondId}
-                loading={pondsLoading}
-                onSelect={(id) => {
-                  setSelectedPondId(id);
-                  if (id && !isPondRevoked(id)) {
-                    localStorage.setItem(SELECTED_POND_STORAGE_KEY, id);
-                  }
-                }}
-                pagination={pagination}
-                onPageChange={setPage}
-                showAssignmentInfo={canManage}
-                staffList={staffList}
-                onAssignFarmer={canManage ? handleOpenAssignFarmer : undefined}
-              />
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch min-w-0">
+            {/* Cột trái: Danh sách vuông luôn co giãn bằng chiều cao cột phải trên desktop */}
+            <div className="lg:col-span-4 min-w-0 flex flex-col lg:relative">
+              <div className="w-full lg:absolute lg:inset-0 flex flex-col">
+                <PondList
+                  ponds={pagedPonds}
+                  infoPond={infoPond}
+                  selectedId={selectedPondId}
+                  loading={pondsLoading}
+                  onSelect={(id) => {
+                    setSelectedPondId(id);
+                    if (id && !isPondRevoked(id)) {
+                      localStorage.setItem(SELECTED_POND_STORAGE_KEY, id);
+                    }
+                  }}
+                  pagination={pagination}
+                  onPageChange={setPage}
+                  showAssignmentInfo={canManage}
+                  staffList={staffList}
+                  onAssignFarmer={canManage ? handleOpenAssignFarmer : undefined}
+                />
+              </div>
             </div>
 
             {/* Cột phải: Thông số chi tiết, Thiết bị kết nối & Thao tác */}

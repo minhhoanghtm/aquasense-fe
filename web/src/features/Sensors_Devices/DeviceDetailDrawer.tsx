@@ -415,19 +415,37 @@ export const DeviceDetailDrawer: React.FC<DeviceDetailDrawerProps> = ({
           {/* Action Footer Buttons */}
           <div className="pt-6 border-t border-[var(--divider)] mt-6 flex flex-col gap-2.5">
             {/* Báo cáo sự cố Button (Tất cả vai trò) */}
-            {onReportFault && (
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onReportFault(device);
-                }}
-                className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-2xl border border-rose-500/40 bg-[var(--danger-subtle)] hover:bg-rose-900/60 text-[var(--danger-on-subtle)] font-bold text-xs shadow-md transition cursor-pointer"
-              >
-                <AlertTriangle size={15} />
-                <span>Báo cáo sự cố thiết bị</span>
-              </button>
-            )}
+            {onReportFault && (() => {
+              const isMaintenance = String(device.status || "").toUpperCase() === "MAINTENANCE";
+              return (
+                <button
+                  type="button"
+                  disabled={isMaintenance}
+                  onClick={() => {
+                    if (isMaintenance) return;
+                    onClose();
+                    onReportFault(device);
+                  }}
+                  className={`w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-2xl border font-bold text-xs transition ${
+                    isMaintenance
+                      ? "border-slate-700/60 bg-slate-800/40 text-slate-500 opacity-60 cursor-not-allowed"
+                      : "border-rose-500/40 bg-[var(--danger-subtle)] hover:bg-rose-900/60 text-[var(--danger-on-subtle)] shadow-md cursor-pointer"
+                  }`}
+                  title={
+                    isMaintenance
+                      ? "Thiết bị đang ở chế độ bảo trì"
+                      : "Báo cáo sự cố thiết bị"
+                  }
+                >
+                  <AlertTriangle size={15} />
+                  <span>
+                    {isMaintenance
+                      ? "Thiết bị đang ở chế độ bảo trì"
+                      : "Báo cáo sự cố thiết bị"}
+                  </span>
+                </button>
+              );
+            })()}
 
             {/* Tháo thiết bị khỏi ao Button (Manager, Admin) */}
             {canManage && (device.pondId || device.pond) && onUnassignPond && (

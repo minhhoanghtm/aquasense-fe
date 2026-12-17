@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { Alerts } from "../types/Alerts";
-import { getAlerts, getAlertRules, type AlertRule } from "../services/alertsApi";
+import { getAlerts } from "../services/alertsApi";
 import { getErrorMessage, isAbortError } from "../services/pondAccessControl";
 
 export const useAlertsHistory = () => {
     const [alerts, setAlerts] = useState<Alerts[]>([]);
-    const [rules, setRules] = useState<AlertRule[]>([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const requestVersion = useRef(0);
@@ -24,16 +23,12 @@ export const useAlertsHistory = () => {
                     setLoading(true);
                     setError(null);
                 }
-                const [alertsData, rulesData] = await Promise.all([
-                    getAlerts(undefined, { signal: controller.signal }),
-                    getAlertRules(),
-                ]);
+                const alertsData = await getAlerts(undefined, { signal: controller.signal });
 
                 if (controller.signal.aborted || requestId !== requestVersion.current) return;
                 hasLoadedRef.current = true;
                 setError(null);
                 setAlerts(alertsData);
-                setRules(rulesData);
             } catch (err) {
                 if (isAbortError(err) || controller.signal.aborted || requestId !== requestVersion.current) return;
                 console.error("Lỗi lấy dữ liệu cảnh báo:", err);
@@ -62,7 +57,6 @@ export const useAlertsHistory = () => {
             activeController.current?.abort();
             activeController.current = null;
             setAlerts([]);
-            setRules([]);
             setError(null);
             setLoading(false);
         };
@@ -101,7 +95,6 @@ export const useAlertsHistory = () => {
 
     return {
         alerts: safeAlerts,
-        rules,
         summary: {
             danger: dangerCount,
             warning: warningCount,

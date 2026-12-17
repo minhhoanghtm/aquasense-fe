@@ -4,7 +4,6 @@ import Title from "../../components/Title";
 import ProfileHeader from "../../features/Profile/ProfileHeader";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { usePonds } from "../../hooks/usePonds";
-import { usePond } from "../../hooks/usePond";
 import { useDevices } from "../../hooks/useDevices";
 import { getCurrentUser, getProfile } from "../../services/authApi";
 import type { User } from "../../types/User";
@@ -29,8 +28,6 @@ export default function ProfileLayout() {
   const [user, setUser] = useState<User | null>(getCurrentUser());
 
   const { ponds } = usePonds();
-  const selectedPondId = ponds.length > 0 ? ponds[0].id : "";
-  const { pond, device } = usePond(selectedPondId);
   const { devices, stats } = useDevices();
 
   // Document title based on current path
@@ -110,8 +107,7 @@ export default function ProfileLayout() {
         <Title
           title="Hồ sơ cá nhân"
           description="Quản lý thông tin tài khoản, bảo mật và các vuông nuôi tôm thuộc quyền phụ trách"
-          pond={pond}
-          device={device}
+          pond={null}
         />
 
         {/* Hero Profile Card */}

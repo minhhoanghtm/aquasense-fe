@@ -2,11 +2,46 @@ import { useEffect, useRef, useState } from "react";
 import { disconnectTelemetrySocket, getTelemetrySocket, subscribeToPond } from "../services/telemetrySocket";
 import { isPondRevoked } from "../services/pondAccessControl";
 
+const extractEventPondId = (payload: unknown): string | undefined => {
+  if (typeof payload !== "object" || payload === null) return undefined;
+  const record = payload as Record<string, unknown>;
+  if (typeof record.pondId === "string" && record.pondId) return record.pondId;
+  if (typeof record.pond_id === "string" && record.pond_id) return record.pond_id;
+  if (typeof record.pond === "object" && record.pond !== null) {
+    const pond = record.pond as Record<string, unknown>;
+    if (typeof pond.pondId === "string" && pond.pondId) return pond.pondId;
+    if (typeof pond.id === "string" && pond.id) return pond.id;
+  }
+  return undefined;
+};
+
+const extractEventDeviceId = (payload: unknown): string | undefined => {
+  if (typeof payload !== "object" || payload === null) return undefined;
+  const record = payload as Record<string, unknown>;
+  if (typeof record.deviceId === "string" && record.deviceId) return record.deviceId;
+  if (typeof record.device_id === "string" && record.device_id) return record.device_id;
+  return undefined;
+};
+
+export const isDeviceFaultAlertPayload = (payload: unknown): boolean => {
+  if (typeof payload !== "object" || payload === null) return false;
+  const record = payload as Record<string, unknown>;
+  const metric = String(record.metricName ?? record.metric_name ?? "").toUpperCase();
+  const message = String(record.message ?? record.title ?? "").toLowerCase();
+  return (
+    metric.includes("THIẾT BỊ") ||
+    metric.includes("FAULT") ||
+    metric.includes("BROKEN") ||
+    message.includes("sự cố thiết bị") ||
+    message.includes("thiết bị hỏng")
+  );
+};
+
 /**
  * Maintains an authenticated Socket.IO connection across all protected routes
  * whenever the current user is active and has pond/farm access (`enabled=true`).
- * Ensures token refresh or `online` recovery reconnects the socket even on routes
- * without pond-specific subscriptions (e.g., `/monitoring`, `/farms`, `/profile`).
+ * Ensures token refresh or `online` recovery reconnects the socket and delivers
+ * realtime `alert:triggered` events globally across all routes and ponds.
  */
 export const useTelemetrySession = (enabled: boolean) => {
   const [socketEpoch, setSocketEpoch] = useState(0);
@@ -28,7 +63,26 @@ export const useTelemetrySession = (enabled: boolean) => {
     }
 
     wasEnabledRef.current = true;
-    getTelemetrySocket();
+    const socket = getTelemetrySocket();
+    if (!socket) return;
+
+    const onAlert = (alert: unknown) => {
+      const alertPondId = extractEventPondId(alert);
+      if (alertPondId && isPondRevoked(alertPondId)) return;
+      window.dispatchEvent(new CustomEvent("alerts-updated", { detail: { pondId: alertPondId, alert } }));
+      if (isDeviceFaultAlertPayload(alert)) {
+        window.dispatchEvent(
+          new CustomEvent("devices-updated", {
+            detail: { source: "alert-socket", pondId: alertPondId, deviceId: extractEventDeviceId(alert) },
+          }),
+        );
+      }
+    };
+
+    socket.on("alert:triggered", onAlert);
+    return () => {
+      socket.off("alert:triggered", onAlert);
+    };
   }, [enabled, socketEpoch]);
 };
 
@@ -61,20 +115,6 @@ export const useTelemetryRealtime = (pondId?: string | string[], allowedDeviceId
       unsubByPond.set(id, subscribeToPond(id));
     });
 
-    const extractEventPondId = (payload: unknown): string | undefined => {
-      if (typeof payload === "object" && payload !== null && "pondId" in payload && typeof payload.pondId === "string") {
-        return payload.pondId;
-      }
-      return undefined;
-    };
-
-    const extractEventDeviceId = (payload: unknown): string | undefined => {
-      if (typeof payload === "object" && payload !== null && "deviceId" in payload && typeof payload.deviceId === "string") {
-        return payload.deviceId;
-      }
-      return undefined;
-    };
-
     const onTelemetry = (data: unknown) => {
       const explicitPondId = extractEventPondId(data);
       const dataPondId = explicitPondId ?? ids[0];
@@ -84,12 +124,6 @@ export const useTelemetryRealtime = (pondId?: string | string[], allowedDeviceId
         if (dataDeviceId && !allowedDeviceIdsRef.current.has(dataDeviceId)) return;
       }
       window.dispatchEvent(new CustomEvent("telemetry-updated", { detail: { pondId: dataPondId, data } }));
-    };
-
-    const onAlert = (alert: unknown) => {
-      const alertPondId = extractEventPondId(alert) ?? ids[0];
-      if (!unsubByPond.has(alertPondId) || isPondRevoked(alertPondId)) return;
-      window.dispatchEvent(new CustomEvent("alerts-updated", { detail: { pondId: alertPondId, alert } }));
     };
 
     const onPondRevoked = (event: Event) => {
@@ -103,12 +137,10 @@ export const useTelemetryRealtime = (pondId?: string | string[], allowedDeviceId
     };
 
     socket.on("telemetry:new", onTelemetry);
-    socket.on("alert:triggered", onAlert);
     window.addEventListener("pond-access-revoked", onPondRevoked);
 
     return () => {
       socket.off("telemetry:new", onTelemetry);
-      socket.off("alert:triggered", onAlert);
       window.removeEventListener("pond-access-revoked", onPondRevoked);
       unsubByPond.forEach((unsub) => unsub());
       unsubByPond.clear();

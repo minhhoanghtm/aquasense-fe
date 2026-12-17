@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { getAlerts } from "../services/alertsApi";
 import { getDevices } from "../services/deviceApi";
 import { isAbortError } from "../services/pondAccessControl";
+import { isDeviceFaultAlertPayload } from "./useTelemetryRealtime";
 import type { Alerts } from "../types/Alerts";
 import type { Devices } from "../types/Devices";
 import type { User } from "../types/User";
@@ -93,17 +94,30 @@ export function useHeaderNotifications(currentUser: User | null, isDropdownOpen:
       }
     };
 
-    const handleDevicesUpdated = () => {
+    const handleDevicesUpdated = (event: Event) => {
+      const detail = (event as CustomEvent<{ source?: string }>).detail;
+      if (detail?.source === "alert-socket") return;
       void fetchNotifications(true);
     };
 
     const handleAlertsUpdated = (event: Event) => {
       const detail = (event as CustomEvent<{ pondId?: string; alert?: Record<string, unknown> }>).detail;
+      let isDeviceFault = false;
       if (detail?.alert) {
         const raw = detail.alert;
+        isDeviceFault = isDeviceFaultAlertPayload(raw);
         const level = String(raw.alertLevel || raw.level || "WARNING").toUpperCase();
         const title = String(raw.title || raw.message || raw.metricName || "Cảnh báo mới từ ao nuôi");
-        const pondName = typeof raw.pondName === "string" ? raw.pondName : undefined;
+        const nestedPond =
+          typeof raw.pond === "object" && raw.pond !== null
+            ? (raw.pond as Record<string, unknown>)
+            : undefined;
+        const pondName =
+          typeof raw.pondName === "string"
+            ? raw.pondName
+            : typeof nestedPond?.pondName === "string"
+              ? nestedPond.pondName
+              : undefined;
         const toastId = String(raw.alertId || raw.id || Date.now());
 
         setLatestToast({ id: toastId, title, pondName, level });
@@ -114,7 +128,7 @@ export function useHeaderNotifications(currentUser: User | null, isDropdownOpen:
           setLatestToast(null);
         }, 6000);
       }
-      void fetchNotifications(hasValidPondsRef.current);
+      void fetchNotifications(hasValidPondsRef.current || isDeviceFault);
     };
 
     const handleFocus = () => {

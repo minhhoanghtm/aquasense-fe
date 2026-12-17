@@ -214,11 +214,10 @@ export default function CropsManagementPage() {
       {/* Toast Notification */}
       {toastMessage && (
         <div
-          className={`fixed top-6 right-6 z-[120] flex items-center gap-2.5 px-4 py-3 rounded-2xl border text-xs sm:text-sm font-semibold shadow-2xl backdrop-blur-xl animate-slideIn ${
-            toastMessage.type === "success"
+          className={`fixed top-6 right-6 z-[120] flex items-center gap-2.5 px-4 py-3 rounded-2xl border text-xs sm:text-sm font-semibold shadow-2xl backdrop-blur-xl animate-slideIn ${toastMessage.type === "success"
               ? "bg-[var(--surface)] text-[var(--success-on-subtle)] border-emerald-500/40"
               : "bg-[var(--surface)] text-[var(--danger-on-subtle)] border-rose-500/40"
-          }`}
+            }`}
         >
           {toastMessage.type === "success" ? <CheckCircle2 size={16} /> : <AlertTriangle size={16} />}
           <span>{toastMessage.text}</span>
@@ -240,10 +239,10 @@ export default function CropsManagementPage() {
               setEditingCrop(null);
               setIsFormOpen(true);
             }}
-            className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-teal-400 to-teal-500 text-[#041920] text-xs sm:text-sm font-bold shadow-lg shadow-teal-500/20 hover:brightness-110 transition cursor-pointer self-start sm:self-auto"
+            className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-teal-400 to-teal-500 text-[#041920] text-xs sm:text-sm font-bold shadow-lg shadow-teal-500/20 hover:brightness-110 transition cursor-pointer self-start sm:self-auto whitespace-nowrap shrink-0"
           >
-            <Plus size={16} />
-            <span>Tạo vụ nuôi mới</span>
+            <Plus size={16} className="shrink-0" />
+            <span>Tạo vụ nuôi</span>
           </button>
         )}
       </div>
@@ -329,11 +328,10 @@ export default function CropsManagementPage() {
                   setStatusFilter(st.value);
                   setPage(1);
                 }}
-                className={`px-3 py-1.5 rounded-lg font-semibold transition cursor-pointer ${
-                  statusFilter === st.value
+                className={`px-3 py-1.5 rounded-lg font-semibold transition cursor-pointer ${statusFilter === st.value
                     ? "bg-teal-500/20 text-teal-300 shadow-sm"
                     : "text-slate-400 hover:text-white"
-                }`}
+                  }`}
               >
                 {st.label}
               </button>
@@ -418,13 +416,12 @@ export default function CropsManagementPage() {
                       <td className="py-4 px-4 font-mono text-xs whitespace-nowrap">
                         <div className="text-white">{formatVietnamDate(crop.stockingDate)}</div>
                         <div
-                          className={`text-[11px] font-semibold mt-0.5 ${
-                            crop.status === "ACTIVE"
+                          className={`text-[11px] font-semibold mt-0.5 ${crop.status === "ACTIVE"
                               ? "text-emerald-400"
                               : crop.status === "HARVESTED"
                                 ? "text-[var(--warning-on-subtle)]/90"
                                 : "text-rose-400"
-                          }`}
+                            }`}
                         >
                           {crop.status === "ACTIVE" ? `Đã nuôi ${doc} ngày` : `Chu kỳ kết thúc`}
                         </div>

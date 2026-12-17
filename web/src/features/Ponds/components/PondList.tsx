@@ -67,10 +67,10 @@ const PondList = memo(function PondList({
         });
 
     return (
-        <div className="w-full rounded-3xl border border-(--panel-border) bg-(--panel-bg) p-5 sm:p-6 shadow-lg text-left flex flex-col justify-between">
+        <div className="w-full h-full rounded-3xl border border-(--panel-border) bg-(--panel-bg) p-5 sm:p-6 shadow-lg text-left flex flex-col justify-between">
             {/* Header + List */}
-            <div>
-                <div className="flex flex-col items-start justify-between mb-4 gap-1">
+            <div className="flex-1 min-h-0 flex flex-col">
+                <div className="shrink-0 flex flex-col items-start justify-between mb-4 gap-1">
                     <div className="flex items-center justify-between w-full">
                         <h2 className="text-lg sm:text-xl font-bold text-(--text-heading)">
                             Danh sách vuông nuôi
@@ -95,9 +95,9 @@ const PondList = memo(function PondList({
                     </p>
                 </div>
 
-                {/* Danh sách có scroll */}
+                {/* Danh sách có scroll, co giãn theo chiều cao panel trên desktop */}
                 <div
-                    className={`max-h-[400px] overflow-y-auto space-y-2.5 pr-2 custom-scrollbar transition-opacity duration-200 ${
+                    className={`flex-1 min-h-0 max-h-[400px] lg:max-h-none overflow-y-auto space-y-2.5 pr-2 custom-scrollbar transition-opacity duration-200 ${
                         loading ? "opacity-60 pointer-events-none" : "opacity-100"
                     }`}
                 >
@@ -128,7 +128,7 @@ const PondList = memo(function PondList({
                     onPageChange={(p) => onPageChange?.(p)}
                     itemLabel="vuông nuôi"
                     compact={true}
-                    className="mt-4 pt-3.5 border-t border-(--panel-border)"
+                    className="shrink-0 mt-4 pt-3.5 border-t border-(--panel-border)"
                 />
             )}
         </div>

@@ -1,30 +1,30 @@
 import { useState, useMemo } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import Title from "../../components/Title";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import WarningSummary from "../../features/Alerts_History/components/WarningSummary";
-import AlertRules from "../../features/Alerts_History/components/AlertRules";
 import AlertList, { type AlertData } from "../../features/Alerts_History/components/AlertList";
 import ResponseTime from "../../features/Alerts_History/components/ResponseTime";
 import type { AlertLevel as AlertItemAlertLevel } from "../../components/AlertItem";
 import { usePonds } from "../../hooks/usePonds";
-import { usePond } from "../../hooks/usePond";
 import { useAlertsHistory } from "../../hooks/useAlertsHistory";
 import { resolveAlert } from "../../services/alertsApi";
 import { getCurrentUser } from "../../services/authApi";
 import { formatVietnamDateTime } from "../../utils/date";
+import { formatMetricNameVi, localizeMetricTextVi } from "../../utils/metricStatus";
 import { useTelemetryRealtime } from "../../hooks/useTelemetryRealtime";
 import { isPondRevoked } from "../../services/pondAccessControl";
 import { CheckCircle2, X, Info, Send } from "lucide-react";
 
 export default function Alerts() {
     useDocumentTitle("Cảnh báo & Lịch sử");
+    const [searchParams, setSearchParams] = useSearchParams();
+    const focusedAlertId = searchParams.get("alertId") || "";
 
     const { ponds } = usePonds();
     const pondIds = useMemo(() => ponds.map((p) => p.id || p.pondId).filter((id): id is string => Boolean(id)), [ponds]);
     const selectedPondId = ponds.length > 0 ? ponds[0].id : "";
-    const { pond, device, devices } = usePond(selectedPondId);
-    const { alerts, rules, summary, loading, error, refetch } = useAlertsHistory();
+    const { alerts, summary, loading, error, refetch } = useAlertsHistory();
     useTelemetryRealtime(pondIds.length > 0 ? pondIds : (selectedPondId || undefined));
 
     const currentUser = getCurrentUser();
@@ -122,15 +122,18 @@ export default function Alerts() {
                 ? formatVietnamDateTime(a.createdAt)
                 : a.time || "";
 
+            const localizedMetric = a.metricName ? formatMetricNameVi(a.metricName) : "";
+            const localizedBody = localizeMetricTextVi(a.title || a.message);
+
             return {
                 id: a.id || a.alertId || "",
                 createdAt: a.createdAt,
                 time: formattedTime,
                 // AI-risk alerts carry a concise metricName plus a detailed message.
                 // Keep both visible so the list does not lose the predicted metric.
-                title: a.metricName && (a.title || a.message)
-                    ? `${a.metricName} — ${a.title || a.message}`
-                    : a.title || a.message || a.metricName || "Cảnh báo chỉ số",
+                title: localizedMetric && localizedBody
+                    ? `${localizedMetric} — ${localizedBody}`
+                    : localizedBody || localizedMetric || "Cảnh báo chỉ số",
                 pondId: pondId,
                 pondName: resolvedPondName,
                 value: a.triggeredValue ?? a.value ?? "",
@@ -141,13 +144,18 @@ export default function Alerts() {
                 status: (a.status === "RESOLVED" || a.status === "Đã xử lý"
                     ? "Đã xử lý"
                     : "Chưa xử lý") as any,
-                metricName: a.metricName,
-                message: a.message || undefined,
+                metricName: localizedMetric || a.metricName,
+                message: localizeMetricTextVi(a.message) || undefined,
                 resolvedAt: a.resolvedAt,
                 resolutionNote: a.resolutionNote,
             };
         });
     }, [authorizedAlerts, pondMap, ponds]);
+
+    const displayedAlerts = useMemo(() => {
+        if (!focusedAlertId) return formattedAlerts;
+        return formattedAlerts.filter((a) => a.id === focusedAlertId);
+    }, [formattedAlerts, focusedAlertId]);
 
     const pondOptions = useMemo(() => {
         return ponds.map((p) => ({
@@ -183,9 +191,7 @@ export default function Alerts() {
             <Title
                 title="Cảnh báo & Lịch sử"
                 description="Hệ thống giám sát chất lượng nước vuông nuôi tôm sử dụng IoT và AI"
-                pond={pond}
-                device={device}
-                devices={devices}
+                pond={null}
             />
 
             {/* Banner liên kết tới Lịch sử thông báo cá nhân */}
@@ -219,12 +225,20 @@ export default function Alerts() {
                 </div>
             )}
 
-            {/* Top Full-Width Summary Card */}
-            <WarningSummary
-                danger={activeSummary.danger}
-                warning={activeSummary.warning}
-                resolved={activeSummary.resolved}
-            />
+            {/* Top Row: Summary (Left) + Response Time KPI (Right) */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4 items-stretch min-w-0">
+                <div className="lg:col-span-9 min-w-0">
+                    <WarningSummary
+                        danger={activeSummary.danger}
+                        warning={activeSummary.warning}
+                        resolved={activeSummary.resolved}
+                        className="h-full justify-between"
+                    />
+                </div>
+                <div className="lg:col-span-3 min-w-0">
+                    <ResponseTime time={averageResolutionTime} className="h-full" />
+                </div>
+            </div>
 
             {loading && <div className="text-sm text-[var(--text-muted)]">Đang tải cảnh báo...</div>}
             {error && (
@@ -233,25 +247,31 @@ export default function Alerts() {
                 </div>
             )}
 
-            {/* Bottom 2-Column Content: Alert List (Left) + Rules & Response Time (Right) */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4 items-start min-w-0">
-                <div className="lg:col-span-8 min-w-0">
-                    <AlertList
-                        alerts={formattedAlerts}
-                        ponds={pondOptions}
-                        onExportSuccess={showToast}
-                        onAlertClick={(alert) => {
-                            if (alert.status !== "Đã xử lý" && alert.status !== "RESOLVED") {
-                                setSelectedAlertForResolve(alert);
-                                setResolutionNote("");
-                            }
-                        }}
-                    />
-                </div>
-                <div className="lg:col-span-4 min-w-0 flex flex-col gap-3 sm:gap-4">
-                    <AlertRules rules={rules} />
-                    <ResponseTime time={averageResolutionTime} />
-                </div>
+            {/* Full-Width Alert List */}
+            <div className="w-full min-w-0 flex flex-col gap-3">
+                {focusedAlertId && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-2xl border border-cyan-500/40 bg-cyan-500/10 text-xs text-[var(--brand-on-subtle)]">
+                        <span>Đang hiển thị đúng cảnh báo được chọn từ thông báo.</span>
+                        <button
+                            type="button"
+                            onClick={() => setSearchParams({})}
+                            className="px-3 py-1 rounded-xl border border-cyan-500/40 bg-[var(--surface)] hover:bg-cyan-500/20 font-semibold transition cursor-pointer"
+                        >
+                            Hiển thị tất cả cảnh báo
+                        </button>
+                    </div>
+                )}
+                <AlertList
+                    alerts={displayedAlerts}
+                    ponds={pondOptions}
+                    onExportSuccess={showToast}
+                    onAlertClick={(alert) => {
+                        if (alert.status !== "Đã xử lý" && alert.status !== "RESOLVED") {
+                            setSelectedAlertForResolve(alert);
+                            setResolutionNote("");
+                        }
+                    }}
+                />
             </div>
 
             {/* Modal Giải quyết cảnh báo */}
