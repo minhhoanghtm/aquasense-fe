@@ -33,6 +33,8 @@ interface DeviceFilterBarProps {
   totalDevices: number;
   viewMode: ViewMode;
   onViewModeChange: (mode: ViewMode) => void;
+  hasFocusedDevice?: boolean;
+  onClearFocusedDevice?: () => void;
 }
 
 export const DeviceFilterBar: React.FC<DeviceFilterBarProps> = ({
@@ -44,6 +46,8 @@ export const DeviceFilterBar: React.FC<DeviceFilterBarProps> = ({
   totalDevices,
   viewMode,
   onViewModeChange,
+  hasFocusedDevice = false,
+  onClearFocusedDevice,
 }) => {
   const [searchInput, setSearchInput] = useState(filters.search);
   const [isAdvancedOpen, setIsAdvancedOpen] = useState(false);
@@ -117,11 +121,13 @@ export const DeviceFilterBar: React.FC<DeviceFilterBarProps> = ({
     if (filters.deviceType && filters.deviceType !== "ALL") count++;
     if (filters.connection && filters.connection !== "ALL") count++;
     if (filters.condition && filters.condition !== "ALL") count++;
+    if (hasFocusedDevice) count++;
     return count;
-  }, [filters]);
+  }, [filters, hasFocusedDevice]);
 
   const handleClearAll = () => {
     setSearchInput("");
+    onClearFocusedDevice?.();
     onFilterChange({
       search: "",
       farmId: "ALL",

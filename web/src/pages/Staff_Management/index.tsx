@@ -2,7 +2,6 @@ import { useState, useEffect, useCallback, useMemo } from "react";
 import Title from "../../components/Title";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { usePonds } from "../../hooks/usePonds";
-import { usePond } from "../../hooks/usePond";
 import { useStaff } from "../../hooks/useStaff";
 import StaffStats from "../../features/Staff_Management/components/StaffStats";
 import StaffToolbar from "../../features/Staff_Management/components/StaffToolbar";
@@ -48,9 +47,6 @@ export default function StaffManagement() {
   useEffect(() => {
     loadFarms();
   }, [loadFarms]);
-
-  const selectedPondId = ponds.length > 0 ? ponds[0].id : "";
-  const { pond, device } = usePond(selectedPondId);
 
   const {
     staffList,
@@ -492,8 +488,7 @@ export default function StaffManagement() {
       <Title
         title="Quản lý nhân viên"
         description="Hệ thống quản lý nhân sự, phê duyệt tài khoản và phân công phụ trách vuông nuôi tôm"
-        pond={pond}
-        device={device}
+        pond={null}
       />
 
       {/* Overview Statistics Cards */}

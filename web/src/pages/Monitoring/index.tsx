@@ -471,26 +471,28 @@ export const Monitoring = () => {
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start min-w-0">
-            {/* Cột trái: Danh sách vuông */}
-            <div className="lg:col-span-4 min-w-0 flex flex-col gap-4 sm:gap-5">
-              <PondList
-                ponds={pagedPonds}
-                infoPond={infoPond}
-                selectedId={selectedPondId}
-                loading={pondsLoading}
-                onSelect={(id) => {
-                  setSelectedPondId(id);
-                  if (id && !isPondRevoked(id)) {
-                    localStorage.setItem(SELECTED_POND_STORAGE_KEY, id);
-                  }
-                }}
-                pagination={pagination}
-                onPageChange={setPage}
-                showAssignmentInfo={canManage}
-                staffList={staffList}
-                onAssignFarmer={canManage ? handleOpenAssignFarmer : undefined}
-              />
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch min-w-0">
+            {/* Cột trái: Danh sách vuông luôn co giãn bằng chiều cao cột phải trên desktop */}
+            <div className="lg:col-span-4 min-w-0 flex flex-col lg:relative">
+              <div className="w-full lg:absolute lg:inset-0 flex flex-col">
+                <PondList
+                  ponds={pagedPonds}
+                  infoPond={infoPond}
+                  selectedId={selectedPondId}
+                  loading={pondsLoading}
+                  onSelect={(id) => {
+                    setSelectedPondId(id);
+                    if (id && !isPondRevoked(id)) {
+                      localStorage.setItem(SELECTED_POND_STORAGE_KEY, id);
+                    }
+                  }}
+                  pagination={pagination}
+                  onPageChange={setPage}
+                  showAssignmentInfo={canManage}
+                  staffList={staffList}
+                  onAssignFarmer={canManage ? handleOpenAssignFarmer : undefined}
+                />
+              </div>
             </div>
 
             {/* Cột phải: Thông số chi tiết, Thiết bị kết nối & Thao tác */}

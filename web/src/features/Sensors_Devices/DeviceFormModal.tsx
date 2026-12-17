@@ -57,15 +57,25 @@ export const DeviceFormModal: React.FC<DeviceFormModalProps> = ({
     ];
   }, [ponds]);
 
-  const statusOptions: DropdownOption[] = [
-    { label: "Chọn trạng thái", value: "" },
-    { label: "Trực tuyến", value: "ONLINE" },
-    { label: "Ngoại tuyến", value: "OFFLINE" },
-    { label: "Bảo trì", value: "MAINTENANCE" },
-  ];
-
   const isEditing = !!initialData;
   const zIndex = useModalZIndex(isOpen, 100);
+
+  const normalStatusValue =
+    initialData?.status === "ONLINE" ? "ONLINE" : "OFFLINE";
+
+  const statusOptions: DropdownOption[] = useMemo(
+    () => [
+      {
+        label:
+          initialData?.status === "MAINTENANCE"
+            ? "Kết thúc bảo trì (Chờ kết nối)"
+            : "Hoạt động bình thường",
+        value: normalStatusValue,
+      },
+      { label: "Đang bảo trì", value: "MAINTENANCE" },
+    ],
+    [initialData?.status, normalStatusValue]
+  );
 
   useEffect(() => {
     if (initialData) {
@@ -73,16 +83,20 @@ export const DeviceFormModal: React.FC<DeviceFormModalProps> = ({
       setMacAddress(initialData.macAddress || "");
       setPondId(initialData.pondId || "");
       setFirmwareVersion(initialData.firmwareVersion || "");
-      setStatus(initialData.status || "");
+      setStatus(
+        initialData.status === "MAINTENANCE"
+          ? "MAINTENANCE"
+          : normalStatusValue
+      );
     } else {
       setDeviceName("");
       setMacAddress("");
       setPondId(ponds[0]?.pondId || ponds[0]?.id || "");
       setFirmwareVersion("");
-      setStatus("");
+      setStatus("OFFLINE");
     }
     setErrorMsg("");
-  }, [initialData, isOpen, ponds]);
+  }, [initialData, isOpen, ponds, normalStatusValue]);
 
   if (!isOpen) return null;
 
@@ -231,15 +245,15 @@ export const DeviceFormModal: React.FC<DeviceFormModalProps> = ({
 
             <div className="relative z-20">
               <label className="block text-xs font-semibold text-[var(--text-body)] mb-1.5">
-                Trạng thái hoạt động
+                Chế độ vận hành
               </label>
               <Dropdown
                 value={status}
                 options={statusOptions}
                 onChange={setStatus}
                 icon={<Activity size={15} className="text-emerald-400" />}
-                placeholder="Chọn trạng thái"
-                searchPlaceholder="Tìm trạng thái..."
+                placeholder="Chọn chế độ"
+                searchPlaceholder="Tìm chế độ..."
               />
             </div>
           </div>

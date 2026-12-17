@@ -151,11 +151,11 @@ export const DeviceTableView: React.FC<DeviceTableViewProps> = ({
               <th className="py-3.5 px-4">Mã thiết bị</th>
               <th className="py-3.5 px-4 hidden md:table-cell">Trại nuôi</th>
               <th className="py-3.5 px-4 hidden sm:table-cell">Ao nuôi</th>
-              <th className="py-3.5 px-4 hidden lg:table-cell">Loại</th>
-              <th className="py-3.5 px-4">Kết nối</th>
-              <th className="py-3.5 px-4">Tình trạng</th>
-              <th className="py-3.5 px-4 hidden xl:table-cell">Cập nhật cuối</th>
-              <th className="py-3.5 px-4 text-right">Thao tác</th>
+              <th className="py-3.5 px-4 hidden lg:table-cell whitespace-nowrap">Loại</th>
+              <th className="py-3.5 px-4 whitespace-nowrap">Kết nối</th>
+              <th className="py-3.5 px-4 whitespace-nowrap">Tình trạng</th>
+              <th className="py-3.5 px-4 hidden xl:table-cell whitespace-nowrap">Cập nhật cuối</th>
+              <th className="py-3.5 px-4 text-right whitespace-nowrap">Thao tác</th>
             </tr>
           </thead>
 
@@ -252,30 +252,30 @@ export const DeviceTableView: React.FC<DeviceTableViewProps> = ({
                   </td>
 
                   {/* Cột 5: Loại thiết bị */}
-                  <td className="py-3.5 px-4 hidden lg:table-cell">
+                  <td className="py-3.5 px-4 hidden lg:table-cell whitespace-nowrap">
                     <span
-                      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold border ${typeInfo.badgeClass}`}
+                      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold border whitespace-nowrap ${typeInfo.badgeClass}`}
                     >
                       {typeInfo.shortLabel}
                     </span>
                   </td>
 
                   {/* Cột 6: Trạng thái Kết nối */}
-                  <td className="py-3.5 px-4">
+                  <td className="py-3.5 px-4 whitespace-nowrap">
                     <span
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${conn.badgeClass}`}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${conn.badgeClass}`}
                     >
-                      <span className={`h-1.5 w-1.5 rounded-full ${conn.dotClass}`} />
+                      <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${conn.dotClass}`} />
                       <span>{conn.label}</span>
                     </span>
                   </td>
 
                   {/* Cột 7: Tình trạng Phần cứng */}
-                  <td className="py-3.5 px-4">
+                  <td className="py-3.5 px-4 whitespace-nowrap">
                     <span
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${cond.badgeClass}`}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${cond.badgeClass}`}
                     >
-                      <span className={`h-1.5 w-1.5 rounded-full ${cond.dotClass}`} />
+                      <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${cond.dotClass}`} />
                       <span>{cond.label}</span>
                     </span>
                   </td>
@@ -304,16 +304,30 @@ export const DeviceTableView: React.FC<DeviceTableViewProps> = ({
                       </button>
 
                       {/* Báo hỏng Button (Cho mọi vai trò) */}
-                      {onReportFault && (
-                        <button
-                          type="button"
-                          onClick={() => onReportFault(device)}
-                          className="p-1.5 rounded-xl border border-rose-500/30 bg-[var(--danger-subtle)] text-[var(--danger-on-subtle)] hover:bg-rose-900/50 hover:text-white transition cursor-pointer"
-                          title="Báo cáo thiết bị hỏng"
-                        >
-                          <AlertTriangle size={13} />
-                        </button>
-                      )}
+                      {onReportFault && (() => {
+                        const isMaintenance = String(device.status || "").toUpperCase() === "MAINTENANCE";
+                        return (
+                          <button
+                            type="button"
+                            disabled={isMaintenance}
+                            onClick={() => {
+                              if (!isMaintenance) onReportFault(device);
+                            }}
+                            className={`p-1.5 rounded-xl border transition ${
+                              isMaintenance
+                                ? "border-slate-700/60 bg-slate-800/40 text-slate-500 opacity-50 cursor-not-allowed"
+                                : "border-rose-500/30 bg-[var(--danger-subtle)] text-[var(--danger-on-subtle)] hover:bg-rose-900/50 hover:text-white cursor-pointer"
+                            }`}
+                            title={
+                              isMaintenance
+                                ? "Thiết bị đang ở chế độ bảo trì"
+                                : "Báo cáo thiết bị hỏng"
+                            }
+                          >
+                            <AlertTriangle size={13} />
+                          </button>
+                        );
+                      })()}
 
                       {/* Menu 3 chấm nếu có quyền sửa/xóa */}
                       {canManage && (

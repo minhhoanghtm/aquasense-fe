@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
+import { useSearchParams } from "react-router-dom";
 import Title from "../../components/Title";
 import DeviceKPIStats, {
   type KPIFilterType,
@@ -16,7 +17,6 @@ import ReportFaultModal from "../../features/Sensors_Devices/ReportFaultModal";
 import { ConfirmModal } from "../../components/ConfirmModal";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { usePonds } from "../../hooks/usePonds";
-import { usePond } from "../../hooks/usePond";
 import { useDevices, invalidateDevicesCache } from "../../hooks/useDevices";
 import { useTelemetryRealtime } from "../../hooks/useTelemetryRealtime";
 import {
@@ -46,6 +46,8 @@ import {
 
 export default function Devices() {
   useDocumentTitle("Cảm biến & Thiết bị – AquaSense");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const focusedDeviceId = searchParams.get("deviceId") || "";
 
   const currentUser = getCurrentUser();
   const roleUpper = currentUser?.role?.toUpperCase();
@@ -62,7 +64,6 @@ export default function Devices() {
     [ponds],
   );
   const selectedPondId = ponds.length > 0 ? ponds[0].id || ponds[0].pondId || "" : "";
-  const { pond, device } = usePond(selectedPondId);
   const { devices, loading: devicesLoading, error: devicesError, refetch } = useDevices();
   useTelemetryRealtime(pondIds.length > 0 ? pondIds : (selectedPondId || undefined));
 
@@ -238,6 +239,11 @@ export default function Devices() {
   const filteredAndSortedDevices = useMemo(() => {
     let result = [...authorizedDevices];
 
+    if (focusedDeviceId) {
+      result = result.filter((d) => (d.deviceId || d.id) === focusedDeviceId);
+      return result;
+    }
+
     // 1. Search Query
     if (effectiveFilters.search.trim()) {
       const q = effectiveFilters.search.trim().toLowerCase();
@@ -341,11 +347,15 @@ export default function Devices() {
     });
 
     return result;
-  }, [authorizedDevices, effectiveFilters, kpiFilter, farmMap, ponds]);
+  }, [authorizedDevices, effectiveFilters, kpiFilter, farmMap, ponds, focusedDeviceId]);
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(() => (viewMode === "card" ? 9 : 10));
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [focusedDeviceId]);
 
   const totalPages = Math.max(
     1,
@@ -526,8 +536,7 @@ export default function Devices() {
         <Title
           title="Cảm biến & Thiết bị"
           description="Theo dõi, quản lý và giám sát thiết bị IoT trong các trại nuôi."
-          pond={pond}
-          device={device}
+          pond={null}
         />
 
         {/* Action Buttons in Header */}
@@ -609,6 +618,8 @@ export default function Devices() {
         totalDevices={authorizedDevices.length}
         viewMode={viewMode}
         onViewModeChange={handleViewModeChange}
+        hasFocusedDevice={Boolean(focusedDeviceId)}
+        onClearFocusedDevice={() => setSearchParams({})}
       />
 
       {/* Khu vực D – Danh sách thiết bị (Table View hoặc Card View) */}

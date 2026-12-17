@@ -1,4 +1,12 @@
 import { formatVietnamDateTime } from "./date";
+import { formatMetricNameVi, localizeMetricTextVi } from "./metricStatus";
+
+const DATE_PRESET_VI: Record<string, string> = {
+  TODAY: "Hôm nay",
+  "7DAYS": "7 ngày qua",
+  "30DAYS": "30 ngày qua",
+  CUSTOM: "Tùy chọn",
+};
 
 export interface ExportAlertItem {
   id: string;
@@ -72,7 +80,7 @@ export const exportAlertsToExcel = async (
   } else if (filterInfo?.endDate) {
     dateRangeText = `Đến ${filterInfo.endDate}`;
   } else if (filterInfo?.datePreset && filterInfo.datePreset !== "ALL") {
-    dateRangeText = filterInfo.datePreset;
+    dateRangeText = DATE_PRESET_VI[filterInfo.datePreset] || filterInfo.datePreset;
   }
 
   /* ==========================================
@@ -125,19 +133,28 @@ export const exportAlertsToExcel = async (
       ? formatVietnamDateTime(alert.resolvedAt)
       : "-";
 
+    const displayMetric = formatMetricNameVi(alert.metricName || alert.title);
+    const rawVal = alert.value;
+    const displayValue =
+      rawVal !== undefined && rawVal !== null && rawVal !== ""
+        ? Number.isFinite(Number(rawVal)) && /\.\d{3,}/.test(String(rawVal))
+          ? Number(rawVal).toFixed(2)
+          : String(rawVal)
+        : "-";
+
     sheet1Data.push([
       index + 1,
       alert.id || "-",
       displayTime,
       alert.pondName || "Ao nuôi",
-      alert.metricName || alert.title || "-",
-      alert.value !== undefined && alert.value !== null ? String(alert.value) : "-",
+      displayMetric,
+      displayValue,
       alert.unit || "-",
       isDanger ? "NGUY HIỂM" : "CẢNH BÁO",
       isResolved ? "ĐÃ XỬ LÝ" : "CHƯA XỬ LÝ",
       displayResolvedAt,
       alert.resolutionNote || "-",
-      alert.message || alert.title || "-",
+      localizeMetricTextVi(alert.message || alert.title) || "-",
     ]);
   });
 
@@ -149,7 +166,7 @@ export const exportAlertsToExcel = async (
     { wch: 20 }, // Mã cảnh báo
     { wch: 22 }, // Thời gian phát hiện
     { wch: 18 }, // Ao nuôi
-    { wch: 18 }, // Thông số
+    { wch: 22 }, // Thông số
     { wch: 14 }, // Giá trị
     { wch: 10 }, // Đơn vị
     { wch: 18 }, // Mức độ

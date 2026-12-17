@@ -20,6 +20,7 @@ import type { User as UserType } from "../types/User";
 import { getRoleLabel } from "../lib/rolePermissions";
 import { useHeaderNotifications } from "../hooks/useHeaderNotifications";
 import { formatVietnamDateTime } from "../utils/date";
+import { localizeMetricTextVi } from "../utils/metricStatus";
 
 const Header = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -200,10 +201,12 @@ const Header = () => {
                         </div>
                       ) : (
                         <>
-                          {maintenanceDevices.slice(0, 5).map((dev) => (
+                          {maintenanceDevices.slice(0, 5).map((dev) => {
+                            const devId = dev.deviceId || dev.id || "";
+                            return (
                             <Link
-                              key={`dev-${dev.deviceId || dev.id}`}
-                              to="/devices"
+                              key={`dev-${devId}`}
+                              to={devId ? `/devices?deviceId=${encodeURIComponent(devId)}` : "/devices"}
                               onClick={() => setIsNotificationsOpen(false)}
                               className="flex items-start gap-2.5 px-4 py-3 hover:bg-[var(--panel-highlight)] transition"
                             >
@@ -217,14 +220,16 @@ const Header = () => {
                                 </p>
                               </div>
                             </Link>
-                          ))}
+                            );
+                          })}
 
                           {alerts.slice(0, 6).map((al) => {
+                            const alertId = al.alertId || al.id || "";
                             const isCritical = String(al.alertLevel || al.level || "").toUpperCase() === "CRITICAL";
                             return (
                               <Link
-                                key={`alert-${al.alertId || al.id}`}
-                                to="/alerts"
+                                key={`alert-${alertId}`}
+                                to={alertId ? `/alerts?alertId=${encodeURIComponent(alertId)}` : "/alerts"}
                                 onClick={() => setIsNotificationsOpen(false)}
                                 className="flex items-start gap-2.5 px-4 py-3 hover:bg-[var(--panel-highlight)] transition"
                               >
@@ -234,7 +239,7 @@ const Header = () => {
                                 />
                                 <div className="min-w-0 flex-1">
                                   <p className="text-xs font-semibold text-[var(--text-heading)] line-clamp-2">
-                                    {al.title || al.message || "Cảnh báo thông số nước"}
+                                    {localizeMetricTextVi(al.title || al.message) || "Cảnh báo thông số nước"}
                                   </p>
                                   <p className="text-[11px] text-[var(--text-muted)] mt-0.5 truncate">
                                     {al.pondName ? `${al.pondName} · ` : ""}

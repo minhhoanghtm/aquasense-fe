@@ -23,6 +23,55 @@ export const normalizeMetricKey = (name?: string | null): string => {
   return CANONICAL_METRIC_MAP[key] || key;
 };
 
+const METRIC_NAME_VI: Record<string, string> = {
+  temperature: "Nhiệt độ",
+  temp: "Nhiệt độ",
+  ph: "Độ pH",
+  dissolvedoxygen: "Oxy hòa tan (DO)",
+  dissolved_oxygen: "Oxy hòa tan (DO)",
+  do: "Oxy hòa tan (DO)",
+  salinity: "Độ mặn",
+  turbidity: "Độ đục",
+  waterlevel: "Mực nước",
+  water_level: "Mực nước",
+  nh3: "Khí độc NH3",
+  no2: "Khí độc NO2",
+  device_fault: "Sự cố thiết bị",
+  devicefault: "Sự cố thiết bị",
+  ai_risk: "Cảnh báo rủi ro AI",
+  disease_risk: "Nguy cơ dịch bệnh (AI)",
+  water_quality: "Chất lượng nước (AI)",
+};
+
+export const formatMetricNameVi = (raw?: string | null): string => {
+  if (!raw) return "-";
+  const normalized = raw.trim().toLowerCase();
+  return METRIC_NAME_VI[normalized] || raw;
+};
+
+const METRIC_TEXT_REPLACEMENTS: Array<[RegExp, string]> = [
+  [/\bdissolved[_\s]?oxygen\b/gi, "Oxy hòa tan (DO)"],
+  [/\bwater[_\s]?level\b/gi, "Mực nước"],
+  [/\btemperature\b/gi, "Nhiệt độ"],
+  [/\bsalinity\b/gi, "Độ mặn"],
+  [/\bturbidity\b/gi, "Độ đục"],
+  [/\bpH\b/g, "Độ pH"],
+  [/\bnh3\b/gi, "Khí độc NH3"],
+  [/\bno2\b/gi, "Khí độc NO2"],
+];
+
+export const localizeMetricTextVi = (text?: string | null): string => {
+  if (!text) return "";
+  let result = text;
+  for (const [pattern, label] of METRIC_TEXT_REPLACEMENTS) {
+    result = result.replace(pattern, label);
+  }
+  return result.replace(/\b\d+\.\d{3,}\b/g, (numStr) => {
+    const parsed = Number(numStr);
+    return Number.isFinite(parsed) ? parsed.toFixed(2) : numStr;
+  });
+};
+
 export interface ThresholdConfigLike {
   metricName?: string;
   parameterId?: string;

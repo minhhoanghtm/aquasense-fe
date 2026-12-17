@@ -129,9 +129,20 @@ const DeviceCard: React.FC<DeviceCardProps> = ({
           {handleReport && (
             <button
               type="button"
-              onClick={handleReport}
-              className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--danger-on-subtle)]/30 bg-[var(--danger-subtle)] text-[var(--danger-on-subtle)] hover:bg-[var(--danger-bg)] hover:text-[var(--danger-fg)] transition cursor-pointer text-xs font-semibold"
-              title="Báo cáo thiết bị hỏng"
+              disabled={isMaintenance}
+              onClick={() => {
+                if (!isMaintenance) handleReport();
+              }}
+              className={`flex items-center gap-1 px-2.5 py-1 rounded-lg border transition text-xs font-semibold ${
+                isMaintenance
+                  ? "border-slate-700/60 bg-slate-800/40 text-slate-500 opacity-50 cursor-not-allowed"
+                  : "border-[var(--danger-on-subtle)]/30 bg-[var(--danger-subtle)] text-[var(--danger-on-subtle)] hover:bg-[var(--danger-bg)] hover:text-[var(--danger-fg)] cursor-pointer"
+              }`}
+              title={
+                isMaintenance
+                  ? "Thiết bị đang ở chế độ bảo trì"
+                  : "Báo cáo thiết bị hỏng"
+              }
             >
               <AlertTriangle size={12} className="shrink-0" />
               <span>Báo hỏng</span>

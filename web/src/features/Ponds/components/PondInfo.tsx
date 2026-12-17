@@ -1,6 +1,5 @@
 import { memo } from "react";
 import { SensorCard } from "../../../components/SensorCard";
-import StepProgress from "../../../components/StepProgress";
 import type { Pond } from "../../../types/Pond";
 import type { User } from "../../../types/User";
 import {
@@ -78,7 +77,6 @@ export const PondInfo = memo(({
         })
         : [];
 
-    const currentGrowthStage = pond.growthStage;
     const pondStatusLabel = pond.status === "ACTIVE" ? "Đang nuôi" : pond.status === "HARVESTED" ? "Đã thu hoạch" : "Ao trống";
     const assignedFarmers = showAssignmentInfo ? getPondAssignedFarmers(pond, staffList) : [];
 
@@ -185,16 +183,6 @@ export const PondInfo = memo(({
                         </button>
                     )}
                 </div>
-            </div>
-
-            {/* Growth Stage Progress */}
-            <div>
-                {currentGrowthStage ? (
-                <StepProgress
-                    steps={["Thả giống", "Tôm giống", "Tôm tăng trưởng", "Thu hoạch"]}
-                    currentStep={currentGrowthStage}
-                />
-                ) : <p className="text-sm text-(--text-muted)">Chưa có dữ liệu giai đoạn nuôi.</p>}
             </div>
 
             {/* Sensor Cards Section */}
