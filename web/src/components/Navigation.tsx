@@ -6,7 +6,6 @@ import {
   Waves,
   Sprout,
   Cpu,
-  Activity,
   BellRing,
   Brain,
   Users,
@@ -41,11 +40,6 @@ const navigation = [
     label: "Cảm biến & Thiết bị",
     link: "/devices",
     icon: Cpu,
-  },
-  {
-    label: "Nhật ký Telemetry",
-    link: "/telemetry-logs",
-    icon: Activity,
   },
   {
     label: "Cảnh báo & Lịch sử",

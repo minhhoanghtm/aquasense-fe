@@ -9,7 +9,6 @@ const StaffManagement = lazy(() => import("../pages/Staff_Management"));
 const FarmManagement = lazy(() => import("../pages/Farm_Management"));
 const CropsManagement = lazy(() => import("../pages/Crops_Management"));
 const NotificationHistory = lazy(() => import("../pages/Notification_History"));
-const TelemetryLogs = lazy(() => import("../pages/Telemetry_Logs"));
 const Login = lazy(() => import("../pages/Login"));
 const ForgotPassword = lazy(() => import("../pages/ForgotPassword"));
 const ProfileLayout = lazy(() => import("../pages/Profile/ProfileLayout"));
@@ -95,10 +94,6 @@ export const routes: RouteConfig[] = [
   {
     path: "/devices",
     element: Devices,
-  },
-  {
-    path: "/telemetry-logs",
-    element: TelemetryLogs,
   },
   {
     path: "/ai-analysis",
