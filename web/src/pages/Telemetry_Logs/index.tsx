@@ -137,6 +137,7 @@ export default function TelemetryLogsPage() {
 
   const [sourceFilter, setSourceFilter] = useState<SourceFilter>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
+  const [filteredPage, setFilteredPage] = useState(1);
   const [selectedMetric, setSelectedMetric] = useState<ChartMetricKey>("dissolvedOxygen");
 
   const [streamEnabled, setStreamEnabled] = useState(true);
@@ -150,6 +151,8 @@ export default function TelemetryLogsPage() {
   pageRef.current = page;
   const pageSizeRef = useRef(pageSize);
   pageSizeRef.current = pageSize;
+  const sourceFilterRef = useRef(sourceFilter);
+  sourceFilterRef.current = sourceFilter;
 
   const pondMap = useMemo(() => {
     const map = new Map<string, Pond>();
@@ -208,7 +211,7 @@ export default function TelemetryLogsPage() {
     return pondMap.get(selectedDevice.pondId) ?? null;
   }, [selectedDevice, pondMap]);
 
-  // Fetch paginated history ONLY when device/page/pageSize changes or user clicks Refresh
+  // Fetch paginated history ONLY when device/page/pageSize/sourceFilter changes or user clicks Refresh
   const fetchLogs = useCallback(async () => {
     if (!selectedDeviceId) return;
     setLoadingLogs(true);
@@ -217,6 +220,7 @@ export default function TelemetryLogsPage() {
       const res = await getTelemetryHistory(selectedDeviceId, {
         page,
         limit: pageSize,
+        isBuffered: sourceFilter === "BUFFERED" ? true : sourceFilter === "LIVE" ? false : undefined,
       });
       const rawList = Array.isArray(res?.data) ? res.data : [];
       const normalized = rawList.map((item) => normalizeTelemetryLog(item, "history"));
@@ -231,7 +235,7 @@ export default function TelemetryLogsPage() {
     } finally {
       setLoadingLogs(false);
     }
-  }, [selectedDeviceId, page, pageSize]);
+  }, [selectedDeviceId, page, pageSize, sourceFilter]);
 
   useEffect(() => {
     fetchLogs();
@@ -269,7 +273,14 @@ export default function TelemetryLogsPage() {
         ),
       );
 
-      // Only prepend live items when viewing page 1
+      // Only prepend live items when viewing page 1 and matching the active source filter
+      const activeFilter = sourceFilterRef.current;
+      const matchesFilter =
+        activeFilter === "ALL" ||
+        (activeFilter === "BUFFERED" && incoming.isBuffered) ||
+        (activeFilter === "LIVE" && !incoming.isBuffered);
+      if (!matchesFilter) return;
+
       if (pageRef.current !== 1) return;
 
       setLogs((prev) => {
@@ -308,6 +319,8 @@ export default function TelemetryLogsPage() {
     };
   }, [logs]);
 
+  const isSearchActive = searchQuery.trim().length > 0;
+
   const filteredLogs = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return logs.filter((item) => {
@@ -321,6 +334,22 @@ export default function TelemetryLogsPage() {
       return true;
     });
   }, [logs, sourceFilter, searchQuery]);
+
+  useEffect(() => {
+    setFilteredPage(1);
+  }, [sourceFilter, searchQuery, page, pageSize, selectedDeviceId]);
+
+  const filteredTotalPages = useMemo(
+    () => Math.max(1, Math.ceil(filteredLogs.length / pageSize)),
+    [filteredLogs.length, pageSize],
+  );
+
+  const displayedLogs = useMemo(() => {
+    if (!isSearchActive) return filteredLogs;
+    const safePage = Math.min(filteredPage, filteredTotalPages);
+    const start = (safePage - 1) * pageSize;
+    return filteredLogs.slice(start, start + pageSize);
+  }, [isSearchActive, filteredLogs, filteredPage, filteredTotalPages, pageSize]);
 
   const activeMetricMeta = useMemo(
     () => CHART_METRICS.find((m) => m.key === selectedMetric) ?? CHART_METRICS[0],
@@ -689,15 +718,18 @@ export default function TelemetryLogsPage() {
             </span>
             {(
               [
-                { id: "ALL", label: `Tất cả (${stats.inPage})` },
-                { id: "LIVE", label: `Trực tiếp (${stats.liveCount})` },
-                { id: "BUFFERED", label: `Gửi bù (${stats.bufferedCount})` },
+                { id: "ALL", label: sourceFilter === "ALL" ? `Tất cả (${total.toLocaleString("vi-VN")})` : "Tất cả" },
+                { id: "LIVE", label: sourceFilter === "LIVE" ? `Trực tiếp (${total.toLocaleString("vi-VN")})` : "Trực tiếp" },
+                { id: "BUFFERED", label: sourceFilter === "BUFFERED" ? `Gửi bù (${total.toLocaleString("vi-VN")})` : "Gửi bù" },
               ] as const
             ).map((tab) => (
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setSourceFilter(tab.id)}
+                onClick={() => {
+                  setSourceFilter(tab.id);
+                  setPage(1);
+                }}
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
                   sourceFilter === tab.id
                     ? tab.id === "BUFFERED"
@@ -756,14 +788,16 @@ export default function TelemetryLogsPage() {
                     Đang tải nhật ký dữ liệu cảm biến...
                   </td>
                 </tr>
-              ) : filteredLogs.length === 0 ? (
+              ) : displayedLogs.length === 0 ? (
                 <tr>
                   <td colSpan={9} className="py-10 text-center text-[var(--text-muted)]">
-                    Không có bản ghi nào khớp với bộ lọc hiện tại.
+                    {isSearchActive
+                      ? `Không có bản ghi nào khớp với từ khóa "${searchQuery.trim()}" trên trang ${page}.`
+                      : "Không có bản ghi nào."}
                   </td>
                 </tr>
               ) : (
-                filteredLogs.map((item) => (
+                displayedLogs.map((item) => (
                   <tr
                     key={`${item.id}-${item.messageId}`}
                     className={`transition-colors hover:bg-[var(--panel-highlight)] ${
@@ -837,14 +871,18 @@ export default function TelemetryLogsPage() {
       </div>
 
       <Pagination
-        currentPage={page}
-        totalPages={totalPages}
+        currentPage={isSearchActive ? Math.min(filteredPage, filteredTotalPages) : page}
+        totalPages={isSearchActive ? filteredTotalPages : totalPages}
         pageSize={pageSize}
-        totalItems={total}
-        onPageChange={setPage}
+        totalItems={isSearchActive ? filteredLogs.length : total}
+        onPageChange={(nextPage) => {
+          if (isSearchActive) setFilteredPage(nextPage);
+          else setPage(nextPage);
+        }}
         onPageSizeChange={(size) => {
           setPageSize(size);
           setPage(1);
+          setFilteredPage(1);
         }}
         pageSizeOptions={[20, 30, 50, 100]}
         itemLabel="bản tin"

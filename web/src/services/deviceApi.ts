@@ -199,13 +199,14 @@ export const getLatestTelemetry = async (
  */
 export const getTelemetryHistory = async (
   deviceId: string,
-  query: { page?: number; limit?: number; startDate?: string; endDate?: string } = {}
+  query: { page?: number; limit?: number; startDate?: string; endDate?: string; isBuffered?: boolean } = {}
 ) => {
   const params = new URLSearchParams();
   if (query.page) params.set("page", String(query.page));
   if (query.limit) params.set("limit", String(query.limit));
   if (query.startDate) params.set("startDate", query.startDate);
   if (query.endDate) params.set("endDate", query.endDate);
+  if (typeof query.isBuffered === "boolean") params.set("isBuffered", String(query.isBuffered));
 
   return api<{ total: number; page: number; limit: number; totalPages?: number; success?: boolean; data: any[] }>(
     `/telemetry/device/${deviceId}/history?${params.toString()}`
