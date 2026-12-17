@@ -13,6 +13,7 @@ interface TitleProps {
   className?: string;
   device?: Devices | null;
   devices?: Devices[];
+  actions?: React.ReactNode;
 }
 
 const Title = memo(({
@@ -22,7 +23,8 @@ const Title = memo(({
   // dropdown,
   className = "",
   device,
-  devices
+  devices,
+  actions
 }: TitleProps) => {
   const pondDevices = devices ?? (device ? [device] : []);
   const latestDeviceMs = getLatestDeviceConnectionTime(pondDevices);
@@ -46,15 +48,20 @@ const Title = memo(({
 
   return (
     <div className={`flex flex-col w-full min-h-[58px] ${className}`}>
-      {/* Top Row: Title*/}
-      <div className="flex items-center justify-between w-full">
+      {/* Top Row: Title & Actions */}
+      <div className="flex flex-wrap items-center justify-between gap-3 w-full">
         <h1 className="m-0 text-left text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-heading)]">
           {title}
         </h1>
+        {actions ? (
+          <div className="flex items-center gap-2 shrink-0">
+            {actions}
+          </div>
+        ) : null}
       </div>
 
       {/* Bottom Row: Info Details */}
-      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-y-1.5 gap-x-4 text-xs text-[var(--text-muted)]">
+      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-y-1.5 gap-x-4 w-full text-xs text-[var(--text-muted)]">
         <span>
           {description}
         </span>
