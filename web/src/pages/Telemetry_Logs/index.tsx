@@ -25,6 +25,7 @@ import {
   YAxis,
 } from "recharts";
 import Title from "../../components/Title";
+import { Dropdown, type DropdownOption } from "../../components/Dropdown";
 import { Pagination } from "../../components/Pagination";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { useTelemetryRealtime } from "../../hooks/useTelemetryRealtime";
@@ -351,12 +352,38 @@ export default function TelemetryLogsPage() {
   };
 
   const deviceStatusUpper = String(selectedDevice?.status || "").toUpperCase();
+  const formatDeviceStatusLabel = (status?: string | null) => {
+    switch (String(status || "").toUpperCase()) {
+      case "ONLINE":
+        return "Đang kết nối";
+      case "OFFLINE":
+        return "Mất kết nối";
+      case "MAINTENANCE":
+        return "Bảo trì";
+      default:
+        return "Chưa xác định";
+    }
+  };
+
+  const deviceOptions = useMemo<DropdownOption[]>(
+    () =>
+      devices.map((dev) => {
+        const devId = dev.id || dev.deviceId || "";
+        const pondName = dev.pondId ? pondMap.get(dev.pondId)?.name : null;
+        const statusTag = formatDeviceStatusLabel(dev.status);
+        return {
+          value: devId,
+          label: `[${statusTag}] ${dev.name}${pondName ? ` — ${pondName}` : ""}`,
+        };
+      }),
+    [devices, pondMap],
+  );
 
   return (
     <div className="w-full mx-auto px-4 sm:px-6 py-4 sm:py-5 flex flex-col gap-5 pb-10">
       <Title
-        title="Nhật ký Telemetry & Dữ liệu Gửi bù (Real-time)"
-        description="Nhận trực tiếp gói tin LIVE và bản tin gửi bù BUFFERED qua WebSocket (không polling HTTP, không gây giới hạn 429)."
+        title="Nhật ký dữ liệu cảm biến & Gửi bù"
+        description="Theo dõi dữ liệu đo trực tiếp và dữ liệu gửi bù tự động theo thời gian thực khi thiết bị có kết nối lại."
         pond={selectedPond}
         device={selectedDevice}
       />
@@ -370,36 +397,22 @@ export default function TelemetryLogsPage() {
           >
             Thiết bị IoT
           </label>
-          <select
-            id="telemetry-device-select"
-            value={selectedDeviceId}
-            onChange={(e) => {
-              setSelectedDeviceId(e.target.value);
-              setPage(1);
-              setSocketPacketsCount(0);
-            }}
-            disabled={loadingDevices || devices.length === 0}
-            className="flex-1 max-w-xl px-3.5 py-2.5 rounded-xl border border-[var(--border-control)] bg-[var(--surface-sunken)] text-sm font-medium text-[var(--text-heading)] focus:border-[var(--brand)] focus:outline-none cursor-pointer"
-          >
-            {devices.length === 0 ? (
-              <option value="">Không có thiết bị nào</option>
-            ) : (
-              devices.map((dev) => {
-                const devId = dev.id || dev.deviceId || "";
-                const pondName = dev.pondId ? pondMap.get(dev.pondId)?.name : null;
-                const statusTag = String(dev.status || "UNKNOWN").toUpperCase();
-                return (
-                  <option
-                    key={devId}
-                    value={devId}
-                    className="bg-[var(--surface)] text-[var(--text-heading)]"
-                  >
-                    [{statusTag}] {dev.name} {pondName ? `— ${pondName}` : ""}
-                  </option>
-                );
-              })
-            )}
-          </select>
+          <div id="telemetry-device-select" className="flex-1 max-w-xl min-w-0">
+            <Dropdown
+              value={selectedDeviceId}
+              options={deviceOptions}
+              onChange={(val) => {
+                setSelectedDeviceId(val);
+                setPage(1);
+                setSocketPacketsCount(0);
+              }}
+              disabled={loadingDevices || devices.length === 0}
+              placeholder={devices.length === 0 ? "Không có thiết bị nào" : "Chọn thiết bị IoT..."}
+              searchable
+              searchPlaceholder="Tìm tên thiết bị, ao nuôi hoặc trạng thái..."
+              emptyMessage="Không tìm thấy thiết bị phù hợp"
+            />
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -411,7 +424,7 @@ export default function TelemetryLogsPage() {
               </strong>
               {socketPacketsCount > 0 && (
                 <span className="ml-1.5 text-emerald-400 font-semibold">
-                  (+{socketPacketsCount} gói WS)
+                  (+{socketPacketsCount} bản tin mới)
                 </span>
               )}
             </span>
@@ -425,7 +438,7 @@ export default function TelemetryLogsPage() {
                 ? "bg-[var(--success-subtle)] border-emerald-500/40 text-[var(--success-on-subtle)]"
                 : "bg-[var(--surface-sunken)] border-[var(--border-control)] text-[var(--text-body)] hover:border-[var(--brand)]"
             }`}
-            title="Nhận gói tin mới tức thì qua Socket.IO (0 HTTP request)"
+            title="Tự động cập nhật dữ liệu mới theo thời gian thực"
           >
             {streamEnabled ? (
               <>
@@ -434,12 +447,12 @@ export default function TelemetryLogsPage() {
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
                 </span>
                 <Pause size={13} />
-                <span>WebSocket: ĐANG NHẬN</span>
+                <span>Đang nhận trực tiếp</span>
               </>
             ) : (
               <>
                 <Play size={13} />
-                <span>WebSocket: TẠM DỪNG</span>
+                <span>Đang tạm dừng</span>
               </>
             )}
           </button>
@@ -451,7 +464,7 @@ export default function TelemetryLogsPage() {
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-[var(--border-strong)] bg-[var(--brand-subtle)] text-[var(--brand-on-subtle)] hover:bg-[var(--primary-hover)] disabled:opacity-50 transition cursor-pointer"
           >
             <RefreshCw size={14} className={loadingLogs ? "animate-spin" : ""} />
-            <span>Tải lại DB</span>
+            <span>Tải lại dữ liệu</span>
           </button>
         </div>
       </div>
@@ -475,27 +488,27 @@ export default function TelemetryLogsPage() {
 
         <div className="p-4 rounded-2xl border border-emerald-500/30 bg-[var(--panel-bg)]">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[var(--text-muted)]">Gửi trực tiếp (LIVE)</span>
+            <span className="text-xs font-medium text-[var(--text-muted)]">Gửi trực tiếp</span>
             <Radio size={16} className="text-emerald-400" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
             <span className="text-2xl font-bold text-[var(--success-on-subtle)] tabular-nums">
               {stats.liveCount}
             </span>
-            <span className="text-xs text-[var(--text-muted)]">isBuffered = false</span>
+            <span className="text-xs text-[var(--text-muted)]">Dữ liệu tức thời</span>
           </div>
         </div>
 
         <div className="p-4 rounded-2xl border border-amber-500/35 bg-[var(--panel-bg)]">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[var(--text-muted)]">Gửi bù ngoại tuyến (BUFFERED)</span>
+            <span className="text-xs font-medium text-[var(--text-muted)]">Gửi bù ngoại tuyến</span>
             <DatabaseBackup size={16} className="text-amber-400" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
             <span className="text-2xl font-bold text-[var(--warning-on-subtle)] tabular-nums">
               {stats.bufferedCount}
             </span>
-            <span className="text-xs text-[var(--text-muted)]">isBuffered = true</span>
+            <span className="text-xs text-[var(--text-muted)]">Lưu tạm khi mất mạng</span>
           </div>
         </div>
 
@@ -520,7 +533,7 @@ export default function TelemetryLogsPage() {
                     : "bg-rose-500/15 border-rose-500/40 text-rose-300"
               }`}
             >
-              {deviceStatusUpper || "CHƯA XÁC ĐỊNH"}
+              {formatDeviceStatusLabel(selectedDevice?.status)}
             </span>
             <span className="text-xs text-[var(--text-muted)] truncate">
               {selectedDevice?.lastActiveAt
@@ -541,11 +554,11 @@ export default function TelemetryLogsPage() {
             <div className="mt-1 flex flex-wrap items-center gap-4 text-xs text-[var(--text-muted)]">
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-[#2dd4c3] inline-block" />
-                Trực tiếp (LIVE)
+                Gửi trực tiếp
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-3 w-3 rounded-full bg-[#f59e0b] ring-2 ring-amber-400/40 inline-block" />
-                Gửi bù từ bộ đệm LittleFS (BUFFERED)
+                Gửi bù từ bộ nhớ thiết bị
               </span>
             </div>
           </div>
@@ -613,11 +626,11 @@ export default function TelemetryLogsPage() {
                         <div className="mt-1">
                           {point.isBuffered ? (
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">
-                              GỬI BÙ (BUFFERED)
+                              Gửi bù
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
-                              TRỰC TIẾP (LIVE)
+                              Gửi trực tiếp
                             </span>
                           )}
                         </div>
@@ -709,7 +722,7 @@ export default function TelemetryLogsPage() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Tìm theo messageId hoặc giờ..."
+              placeholder="Tìm theo mã bản tin hoặc giờ..."
               className="w-full pl-8 pr-3 py-2 rounded-xl border border-[var(--border-control)] bg-[var(--surface-sunken)] text-xs text-[var(--text-heading)] placeholder:text-[var(--text-subtle)] focus:border-[var(--brand)] focus:outline-none"
             />
           </div>
@@ -733,7 +746,7 @@ export default function TelemetryLogsPage() {
                 <th className="py-3 px-3 text-right">Độ mặn (ppt)</th>
                 <th className="py-3 px-3 text-right">Độ đục (NTU)</th>
                 <th className="py-3 px-3 text-right">Mực nước (m)</th>
-                <th className="py-3 px-4">Message ID</th>
+                <th className="py-3 px-4">Mã bản tin</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--divider)] text-xs">
@@ -766,12 +779,12 @@ export default function TelemetryLogsPage() {
                       {item.isBuffered ? (
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/20 border border-amber-500/45 text-amber-300">
                           <DatabaseBackup size={12} />
-                          <span>GỬI BÙ (OFFLINE)</span>
+                          <span>Gửi bù</span>
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 border border-emerald-500/35 text-emerald-300">
                           <Radio size={12} />
-                          <span>TRỰC TIẾP (LIVE)</span>
+                          <span>Gửi trực tiếp</span>
                         </span>
                       )}
                     </td>
@@ -803,8 +816,8 @@ export default function TelemetryLogsPage() {
                             type="button"
                             onClick={() => handleCopyMessageId(item.messageId)}
                             className="p-1 rounded hover:bg-[var(--panel-highlight)] text-[var(--text-muted)] hover:text-[var(--text-heading)] cursor-pointer"
-                            title="Sao chép Message ID"
-                            aria-label="Sao chép Message ID"
+                            title="Sao chép mã bản tin"
+                            aria-label="Sao chép mã bản tin"
                           >
                             {copiedId === item.messageId ? (
                               <Check size={12} className="text-emerald-400" />
